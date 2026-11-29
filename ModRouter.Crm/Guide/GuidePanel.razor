@@ -7,7 +7,7 @@
         </span>
         <div class="min-w-0 flex-1 leading-tight">
             <p class="text-sm font-semibold text-foreground">ModRouter</p>
-            <p class="text-xs text-foreground3">A guided tour in eight short chapters</p>
+            <p class="text-xs text-foreground3">A guided tour in eight short chapters · <a href="@Chapters.DocsUrl" target="_blank" rel="noopener" class="crm-link font-medium">Docs</a></p>
         </div>
         <nav class="flex items-center gap-1.5" aria-label="Chapters">
             @foreach (var chapter in Chapters.All)
@@ -81,6 +81,11 @@
                 <span class="mt-0.5 shrink-0 text-brandForeground"><UiIcon Icon="@Icons.Outlined.Info" Size="Size.Small" /></span>
                 <p><b class="font-semibold text-foreground">Watch:</b> @Chapter.Watch</p>
             </div>
+
+            <p class="mt-4 text-sm text-foreground3">
+                Go deeper: <a href="@Chapters.LessonUrl(Tour.Current)" target="_blank" rel="noopener" class="crm-link">lesson @Tour.Current in the docs</a>
+                walks through this chapter's code, with an exercise.
+            </p>
         </div>
     </div>
 

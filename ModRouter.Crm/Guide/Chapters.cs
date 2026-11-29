@@ -15,6 +15,19 @@ public sealed record Chapter(int Number, string Title, string Hook, string[] Par
 /// <summary>The eight chapters, in order. Each adds one idea and unlocks one more part of the CRM.</summary>
 public static class Chapters
 {
+    /// <summary>The ModRouter documentation site; the CRM itself is published under it, at <c>crm/</c>.</summary>
+    public const string DocsUrl = "https://modrouter.github.io/blazor-modrouter/";
+
+    // The lesson page of each chapter, in chapter order (ModRouter/docs/lessons/*.md): the lessons follow the chapters one to one.
+    static readonly string[] LessonPages =
+    [
+        "01-a-url-is-a-screen", "02-parameters", "03-nested-routes", "04-the-query-string",
+        "05-guards", "06-loaders", "07-leave-guards", "08-names-and-redirects",
+    ];
+
+    /// <summary>The address of the lesson that goes with chapter <paramref name="number"/>.</summary>
+    public static string LessonUrl(int number) => $"{DocsUrl}ModRouter/docs/lessons/{LessonPages[number - 1]}.html";
+
     public static readonly IReadOnlyList<Chapter> All =
     [
         new(1, "A URL is a screen", "Every screen has an address.",

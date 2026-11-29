@@ -35,6 +35,8 @@
   href: ../../ModRouter/docs/routing.md
 - name: Navigation
   href: ../../ModRouter/docs/navigation.md
+- name: Organizing routes
+  href: ../../ModRouter/docs/organizing-routes.md
 - name: Route sources
   href: ../../ModRouter/docs/route-sources.md
 - name: Typed routes

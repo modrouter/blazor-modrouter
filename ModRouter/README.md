@@ -7,6 +7,28 @@ ambiguous or invalid routes fails at startup with a code and a message. It also 
 It is for Blazor WebAssembly apps, and Blazor Web Apps with server rendering, that need nested layouts, guards and loaders, named routes or readable routing
 diagnostics. The router needs nothing but Blazor.
 
+## Why use it instead of the built-in router
+
+Blazor's built-in `Router` finds the `@page` component for an address and shows it. Everything around a navigation is left to each app:
+who may enter, what data the page needs, whether to ask before leaving, how to build a link without typing its URL. ModRouter makes
+those parts of the route itself, so one declaration says everything about a page:
+
+- **Nested pages.** A child route renders inside its parent's `<ModRouterOutlet />`, and the parent stays on screen, with its state,
+  when only the child changes. The built-in router has flat pages and shares a frame only through layouts.
+- **Links built from names, checked by the compiler.** `RouteLink`, `GetRouteUrl` and generated helpers such as `NavigateToCustomerAsync(42)`
+  build every URL from a route name and its values, so changing an address never means hunting for strings.
+- **A route table that cannot be ambiguous.** Precedence is decided by the table, never by declaration order, and routes that cannot be
+  told apart stop the app at startup with a code and a message, instead of surprising a visitor later. `Explain` says why an address matched.
+- **Checks and data before the page appears.** Guards allow, cancel, redirect or deny per route level (`[Authorize]` included, decided exactly
+  like `AuthorizeRouteView`); loaders fetch the data while the old page stays, with deferred values, streams and a cache. Leave guards ask
+  before unsaved work is lost.
+- **Safe by default.** A redirect from a guard stays inside the application unless it asks to leave, so a `returnUrl` cannot become an open redirect.
+- **Visible behavior.** A history of navigations with each stage's time, structured log events and tracing show what the router did and why.
+
+ModRouter replaces only the `Router`: `@page` components, `@layout`, `NavLink`, `NavigationManager` and `NavigationLock` keep working, and the
+compatibility layer lets an existing app switch by renaming four tags. For a small app with no nested pages, guards or shared loading, the
+built-in router is enough. [Why ModRouter](docs/why-modrouter.md) compares the two in full, with the costs.
+
 **New here?** Try the **[sample CRM](https://modrouter.github.io/blazor-modrouter/crm/)**, a guided tour of the router you can click through, then
 follow them in code in the [guided lessons](docs/lessons.md). Start with [Getting started](docs/getting-started.md) to put ModRouter in an app,
 read [Concepts](docs/concepts.md) for the picture, or see [Why ModRouter](docs/why-modrouter.md) for how it differs from the built-in router.
@@ -68,6 +90,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 |---|---|
 | [Routing](docs/routing.md) | Templates, constraints, precedence, the compiled table, matching, URL generation, `Explain` and how the router renders a chain |
 | [Navigation](docs/navigation.md) | Guards, loaders, redirects and error states; route links, breadcrumbs, the document title, focus, scroll and announcements |
+| [Organizing routes](docs/organizing-routes.md) | Best practices for a large app: routes on the pages, a small fluent map per feature area for the structure, naming, and testing the table |
 | [Route sources](docs/route-sources.md) | `@page` discovery and the `Route*` attributes, the `<Routes>` markup facade, the route table holder, canonical templates and trimming |
 | [Typed routes](docs/typed-routes.md) | The source generator that turns `[Route]` and `[RouteName]` into route-name constants and typed `Get...Url` and `NavigateTo...Async` helpers |
 | [Authorization](docs/authorization.md) | `[Authorize]` and `[AllowAnonymous]` as a route guard, re-checked when the user signs in or out |
