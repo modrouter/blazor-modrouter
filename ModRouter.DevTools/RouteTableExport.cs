@@ -135,8 +135,7 @@ public static class RouteTableExport
 
         for (var i = info.Properties.Count - 1; i >= 0; i--)
         {
-            // The definition is an object graph for the inspector, not data; a required property that is ignored would also fail validation.
-            if (info.Properties[i].Name is "source" or "definition")
+            if (info.Properties[i].Name == "source")
             {
                 info.Properties.RemoveAt(i);
             }

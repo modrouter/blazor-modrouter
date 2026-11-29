@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using ModRouter.Core.Definitions;
 
 namespace ModRouter.DevTools;
@@ -54,7 +53,6 @@ public sealed record RouteNode
     /// <summary>The child routes, in declaration order.</summary>
     public IReadOnlyList<RouteNode> Children { get; init; } = [];
 
-    /// <summary>The definition this node describes, for comparing with the levels of a matched chain.</summary>
-    [JsonIgnore]
-    public required RouteDefinition Definition { get; init; }
+    // The definition this node describes, for comparing with the levels of a matched chain; internal, so the record stays plain data.
+    internal RouteDefinition Definition { get; init; } = default!;
 }

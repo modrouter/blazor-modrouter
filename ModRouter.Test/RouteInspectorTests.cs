@@ -63,6 +63,23 @@ public sealed class RouteInspectorTests
     }
 
     [Test]
+    public async Task The_tree_follows_a_table_the_router_replaces_after_the_inspector_rendered()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx);
+        var cut = Render();
+        var holder = _ctx.Services.GetRequiredService<Core.Compilation.RouteTableHolder>();
+        var map = Core.Definitions.RouteMap.Create();
+        RouterHarness.Routes(map);
+        var replaced = Core.Compilation.RouteCompiler.Compile(map.Route("/added", typeof(ShowProbe), name: "added").Build());
+
+        holder.Freeze(replaced);
+        await router.GoAsync("http://localhost/about");
+
+        await EventuallyAsync(() => All(cut, "li[data-route-template='/added']").Count, Is.EqualTo(1));
+    }
+
+    [Test]
     public void Before_the_first_navigation_nothing_is_highlighted_and_nothing_throws()
     {
         _ctx.Services.AddModRouterDevTools();

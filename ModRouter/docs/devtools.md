@@ -17,11 +17,20 @@ Install it in the project that calls `AddModRouter` (the WebAssembly app, or the
 Opt in at startup, only in development. Without this call the inspector renders nothing, so a page that forgets to check the environment still shows nothing in production:
 
 ```csharp
+// Blazor WebAssembly (Program.cs of the app or of the .Client project)
 if (builder.HostEnvironment.IsDevelopment())
 {
     builder.Services.AddModRouterDevTools();
 }
+
+// Server rendering (Program.cs of the server project)
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddModRouterDevTools();
+}
 ```
+
+A Blazor Web App that prerenders a WebAssembly or Auto page registers it in both projects, like `AddModRouter` itself: the prerendered pass runs on the server and the interactive pass in the browser, and a panel opted in on one side only is empty on the other.
 
 Then place the component on a development page, or in the layout:
 

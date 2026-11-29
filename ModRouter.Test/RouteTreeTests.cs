@@ -98,6 +98,14 @@ public sealed class RouteTreeTests
     }
 
     [Test]
+    public void The_tree_serializes_with_default_json_options()
+    {
+        var roots = RouteTree.From(Table());
+
+        Assert.That(() => System.Text.Json.JsonSerializer.Serialize(roots), Throws.Nothing);
+    }
+
+    [Test]
     public void An_empty_table_has_no_nodes()
     {
         Assert.That(RouteTree.From(RouteCompiler.Compile([])), Is.Empty);

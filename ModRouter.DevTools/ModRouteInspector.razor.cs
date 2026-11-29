@@ -17,6 +17,7 @@ namespace ModRouter.DevTools;
 public sealed partial class ModRouteInspector : ComponentBase, IDisposable
 {
     InspectorTab _tab;
+    CompiledRouteTable? _table;
     IReadOnlyList<RouteNode> _nodes = [];
     HashSet<RouteDefinition> _current = new(ReferenceEqualityComparer.Instance);
 
@@ -53,7 +54,7 @@ public sealed partial class ModRouteInspector : ComponentBase, IDisposable
         }
 
         _tab = Tab;
-        _nodes = RouteTree.From(Routes.Table);
+        RefreshTree();
         ReadCurrent();
         _address = Navigation.Current?.Path is { Length: > 0 } path ? path : "/";
         Explain();
@@ -77,9 +78,23 @@ public sealed partial class ModRouteInspector : ComponentBase, IDisposable
     IEnumerable<NavigationRecord> History => Diagnostics.History.Reverse();
 
     void OnRouteStateChanged(RouteState state)
+        => _ = InvokeAsync(() =>
+        {
+            RefreshTree();
+            ReadCurrent();
+            StateHasChanged();
+        });
+
+    // The router may replace the table after the inspector first rendered (markup <Routes> entries compile at its first render).
+    void RefreshTree()
     {
-        ReadCurrent();
-        _ = InvokeAsync(StateHasChanged);
+        var table = Routes.Table;
+
+        if (!ReferenceEquals(table, _table))
+        {
+            _table = table;
+            _nodes = RouteTree.From(table);
+        }
     }
 
     void ReadCurrent()
