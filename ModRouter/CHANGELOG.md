@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
 
 ## Unreleased
 
+## 0.1.0-preview.4
+
+Keeps redirects inside the application and adds an optional default stylesheet. One breaking change: a guard or stage that
+redirects to another site with `Redirect(url)` must now use `RedirectExternal(url)`.
+
 ### Added
 
 - **An optional default stylesheet.** `_content/ModRouter/mod-router.css` styles the progress bar, breadcrumb, route links and the default
