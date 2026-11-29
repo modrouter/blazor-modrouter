@@ -999,6 +999,14 @@ internal sealed class NavigationCoordinator
 
         if (!BaseUriHelper.TryGetBaseRelative(_adapter.BaseUri, target, out var location))
         {
+            // Leaving the application must be asked for (RedirectExternal): a target built from user input, such as a
+            // returnUrl, must never send the user to another site. Thrown here, it fails the navigation like a throwing stage.
+            if (!redirect.AllowsExternal)
+            {
+                throw new InvalidOperationException(
+                    $"The navigation was redirected outside the application, to {RouterTelemetry.WithoutQuery(target)}. Redirect only goes to URLs inside the application; use RedirectExternal to leave it on purpose.");
+            }
+
             trace?.End(NavigationRecordOutcome.Redirected, "external " + RouterTelemetry.WithoutQuery(target));
             Settle(context.NavigationId, new NavigationResult(NavigationStatus.Redirected, target));
             _adapter.NavigateTo(target, replaceHistory: false, forceLoad: true);
@@ -1026,7 +1034,9 @@ internal sealed class NavigationCoordinator
         // Ended before NavigateTo: a platform that runs the next hop synchronously must not see this hop as ambient.
         trace?.End(NavigationRecordOutcome.Redirected, RouterTelemetry.PathOnly(key));
         Settle(context.NavigationId, new NavigationResult(NavigationStatus.Redirected, target));
-        _adapter.NavigateTo(redirect.RedirectTarget!, redirect.ReplaceHistory ?? replaceDefault);
+        // The URL that was checked, not the raw target: a browser parses some strings differently from Uri (it reads
+        // "/\host" as "//host"), so handing it the raw text could leave the application after the check said inside.
+        _adapter.NavigateTo(target, redirect.ReplaceHistory ?? replaceDefault);
 
         return NavigationOutcome.Redirected;
     }

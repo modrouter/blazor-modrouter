@@ -96,7 +96,7 @@ public sealed class SamePageRedirectTests
         Assert.Multiple(() =>
         {
             Assert.That(p.Adapter.History, Is.EqualTo(new[] { Base, Base + "a" }));
-            Assert.That(p.Adapter.NavigateCalls.Select(c => c.Uri), Is.EqualTo(new[] { "to-a" }), "only the first hop navigated");
+            Assert.That(p.Adapter.NavigateCalls.Select(c => c.Uri), Is.EqualTo(new[] { "http://localhost/to-a" }), "only the first hop navigated");
             Assert.That(p.Commits, Has.Count.EqualTo(commits));
             Assert.That(p.Current, Is.SameAs(shown));
             Assert.That(p.Store.IsNavigating, Is.False);
@@ -131,7 +131,7 @@ public sealed class SamePageRedirectTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(p.Adapter.NavigateCalls.Select(c => (c.Uri, c.ReplaceHistory)), Is.EqualTo(new[] { ("a#top", false) }), "a push: the same-page jump is kept");
+            Assert.That(p.Adapter.NavigateCalls.Select(c => (c.Uri, c.ReplaceHistory)), Is.EqualTo(new[] { ("http://localhost/a#top", false) }), "a push: the same-page jump is kept");
             Assert.That(p.Adapter.History, Is.EqualTo(new[] { Base, Base + "a", Base + "a#top" }));
             Assert.That(p.Current, Is.SameAs(shown), "a fragment jump commits nothing");
             Assert.That(p.Store.IsNavigating, Is.False);
@@ -189,7 +189,7 @@ public sealed class SamePageRedirectTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(p.Adapter.NavigateCalls.Select(c => c.Uri), Is.EqualTo(new[] { "c" }));
+            Assert.That(p.Adapter.NavigateCalls.Select(c => c.Uri), Is.EqualTo(new[] { "http://localhost/c" }));
             Assert.That((p.Current.Path, p.Current.Trigger), Is.EqualTo(("/c", NavigationTrigger.Redirect)), "the screen shows the location the platform shows");
             Assert.That(p.Store.IsNavigating, Is.False);
         });

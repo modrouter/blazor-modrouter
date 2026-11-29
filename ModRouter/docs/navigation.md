@@ -27,10 +27,18 @@ order, one at a time, and must pass `context.CancellationToken` to anything they
 |---|---|
 | `RouteGuardResult.Allow()` | continue |
 | `Cancel()` | the old page and URL stay (link click, `NavigateTo`, back and forward alike) |
-| `Redirect(url)` / `RedirectToRoute(name, parameters, query, fragment)` | navigate somewhere else instead (an absolute URL outside the app is a full page load) |
+| `Redirect(url)` / `RedirectToRoute(name, parameters, query, fragment)` | navigate somewhere else in the application instead |
+| `RedirectExternal(url)` | navigate to a URL that may be outside the application (a full page load there, such as an external sign-in page) |
 | `NotAuthorized(message)` | the navigation commits; levels above render, the denied level shows its not-authorized content |
 
 A guard that throws is a bug in the app: it commits a `GuardFailed` error at that level and is logged.
+
+**Redirects stay in the application.** `Redirect(url)` from a guard, a leave guard or a stage (`StageResult.Redirect`) only goes to a URL
+inside the application base. A target outside it fails the navigation (`NavigationStatus.Failed`, logged as event 1004) and the page
+stays, so a `returnUrl` taken from the query cannot send the user to another site (an open redirect). The check resolves the target
+against the base as the browser will, so `//evil.example`, `https://app.example.evil.example` or `javascript:` are all outside, and the
+platform is handed the URL that was checked, not the raw text. Leaving the application must be asked for with `RedirectExternal(url)`
+(`RouteGuardResult`, `RouteLeaveResult`, `StageResult`); never pass it a URL taken from user input unchecked.
 
 **Leave guards** implement `IRouteLeaveGuard` and ask before a level that is on screen is left: the "unsaved changes" check.
 They are declared like guards (`.LeaveGuard<T>()`, `[RouteLeaveGuard<T>]`, `<ModRouteEntry LeaveGuard="typeof(T)">`) and run

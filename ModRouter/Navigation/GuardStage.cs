@@ -78,7 +78,7 @@ internal sealed class GuardStage(RouteTableHolder holder, ILogger logger) : INav
     {
         if (result.Url is { } url)
         {
-            return StageResult.Redirect(url, result.ReplaceHistory);
+            return result.AllowsExternal ? StageResult.RedirectExternal(url) : StageResult.Redirect(url, result.ReplaceHistory);
         }
 
         if (!holder.Table.TryGenerateUrl(result.RouteName!, result.Parameters, result.Query, result.Fragment, null, out var generated, out var error))

@@ -79,12 +79,29 @@ public sealed class RouteLeaveResult
     /// <summary>Keep the old page and URL; the navigation is prevented.</summary>
     public static RouteLeaveResult Cancel() => CancelResult;
 
-    /// <summary>Navigate somewhere else instead (an absolute URL outside the app does a full page load).</summary>
+    /// <summary>True for a result made by <see cref="RedirectExternal"/>: its <see cref="Url"/> may be outside the application.</summary>
+    public bool AllowsExternal { get; private init; }
+
+    /// <summary>
+    /// Navigate somewhere else instead. The URL must be inside the application: one outside it fails the navigation. Use
+    /// <see cref="RedirectExternal"/> to leave the application on purpose.
+    /// </summary>
     public static RouteLeaveResult Redirect(string url, bool? replaceHistory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
 
         return new RouteLeaveResult(RouteLeaveOutcome.Redirect) { Url = url, ReplaceHistory = replaceHistory };
+    }
+
+    /// <summary>
+    /// Navigate to <paramref name="url"/>, which may be outside the application (a full page load there). Never pass a URL
+    /// taken from user input unchecked.
+    /// </summary>
+    public static RouteLeaveResult RedirectExternal(string url)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(url);
+
+        return new RouteLeaveResult(RouteLeaveOutcome.Redirect) { Url = url, AllowsExternal = true };
     }
 }
 

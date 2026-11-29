@@ -89,12 +89,30 @@ public sealed class RouteGuardResult
     /// <summary>Keep the old page and URL; the navigation is prevented.</summary>
     public static RouteGuardResult Cancel() => CancelResult;
 
-    /// <summary>Navigate somewhere else instead (an absolute URL outside the app does a full page load).</summary>
+    /// <summary>True for a result made by <see cref="RedirectExternal"/>: its <see cref="Url"/> may be outside the application.</summary>
+    public bool AllowsExternal { get; private init; }
+
+    /// <summary>
+    /// Navigate somewhere else instead. The URL must be inside the application: one outside it fails the navigation, so a
+    /// <c>returnUrl</c> taken from the query cannot send the user to another site. Use <see cref="RedirectExternal"/> to
+    /// leave the application on purpose.
+    /// </summary>
     public static RouteGuardResult Redirect(string url, bool? replaceHistory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
 
         return new RouteGuardResult(RouteGuardOutcome.Redirect) { Url = url, ReplaceHistory = replaceHistory };
+    }
+
+    /// <summary>
+    /// Navigate to <paramref name="url"/>, which may be outside the application (a full page load there, such as an
+    /// external sign-in page). Never pass a URL taken from user input unchecked.
+    /// </summary>
+    public static RouteGuardResult RedirectExternal(string url)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(url);
+
+        return new RouteGuardResult(RouteGuardOutcome.Redirect) { Url = url, AllowsExternal = true };
     }
 
     /// <summary>Navigate to a named route instead. <paramref name="parameters"/> may be an anonymous object.</summary>

@@ -223,7 +223,7 @@ public sealed class TelemetryTests
             configure: o => o.Diagnostics.HistorySize = 20,
             stages: [new DelegateStage(context => ValueTask.FromResult(
                 context.To.Contains("/customers/1?", StringComparison.Ordinal) ? StageResult.Redirect("customers/2?email=a@b.c#code=hop")
-                : context.To.Contains("/customers/8", StringComparison.Ordinal) ? StageResult.Redirect("https://user:pw@login.example.com/authorize?state=s#x")
+                : context.To.Contains("/customers/8", StringComparison.Ordinal) ? StageResult.RedirectExternal("https://user:pw@login.example.com/authorize?state=s#x")
                 : StageResult.Continue))]);
         await p.Coordinator.NavigateInitialAsync();
         collector.Clear();

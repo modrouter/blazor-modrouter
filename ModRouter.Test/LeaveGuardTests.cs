@@ -63,6 +63,16 @@ public sealed class LeaveGuardTests
         public ValueTask<RouteLeaveResult> CanDeactivateAsync(RouteLeaveContext context) => ValueTask.FromResult(RouteLeaveResult.Redirect("about"));
     }
 
+    public sealed class OffsiteLeaveGuard : IRouteLeaveGuard
+    {
+        public ValueTask<RouteLeaveResult> CanDeactivateAsync(RouteLeaveContext context) => ValueTask.FromResult(RouteLeaveResult.Redirect("https://evil.example/"));
+    }
+
+    public sealed class ExternalLeaveGuard : IRouteLeaveGuard
+    {
+        public ValueTask<RouteLeaveResult> CanDeactivateAsync(RouteLeaveContext context) => ValueTask.FromResult(RouteLeaveResult.RedirectExternal("https://sso.example/logout"));
+    }
+
     public sealed class ThrowingLeaveGuard : IRouteLeaveGuard
     {
         public ValueTask<RouteLeaveResult> CanDeactivateAsync(RouteLeaveContext context) => throw new InvalidOperationException("boom");
@@ -114,6 +124,8 @@ public sealed class LeaveGuardTests
         .LeaveGuard<ParentGuard>()
         .Route("/hop", typeof(ShowProbe), name: "hop").LeaveGuard<RedirectingLeaveGuard>()
         .Route("/thrower", typeof(ShowProbe), name: "thrower").LeaveGuard<ThrowingLeaveGuard>()
+        .Route("/offsite", typeof(ShowProbe), name: "offsite").LeaveGuard<OffsiteLeaveGuard>()
+        .Route("/external", typeof(ShowProbe), name: "external").LeaveGuard<ExternalLeaveGuard>()
         .Route("/waiter", typeof(ShowProbe), name: "waiter").LeaveGuard<WaitingLeaveGuard>()
         .Route("/broken", typeof(ShowProbe), name: "broken").Loader<ThrowingLoader>().LeaveGuard<UnsavedChangesGuard>()
         .Redirect("/old", "about");
@@ -278,6 +290,29 @@ public sealed class LeaveGuardTests
         Assert.That(result.Status, Is.EqualTo(NavigationStatus.Failed));
         Assert.That(result.Exception, Is.TypeOf<InvalidOperationException>());
         Assert.That(Navigation.Current!.Path, Is.EqualTo("/thrower"));
+    }
+
+    [Test]
+    public async Task A_redirect_to_another_site_fails_the_navigation_and_the_page_stays()
+    {
+        await Navigation.NavigateToAsync("offsite");
+
+        var result = await Navigation.NavigateToAsync("about");
+
+        Assert.That(result.Status, Is.EqualTo(NavigationStatus.Failed));
+        Assert.That(result.Exception!.Message, Does.Contain("RedirectExternal"));
+        Assert.That(Navigation.Current!.Path, Is.EqualTo("/offsite"));
+    }
+
+    [Test]
+    public async Task RedirectExternal_leaves_the_application()
+    {
+        await Navigation.NavigateToAsync("external");
+
+        var result = await Navigation.NavigateToAsync("about");
+
+        Assert.That(result.Status, Is.EqualTo(NavigationStatus.Redirected));
+        Assert.That(result.RedirectedTo, Is.EqualTo("https://sso.example/logout"));
     }
 
     [Test]

@@ -8,11 +8,12 @@ namespace ModRouter.Navigation;
 /// <summary>What a stage tells the coordinator. Create redirects with <see cref="Redirect"/>.</summary>
 public sealed class StageResult
 {
-    StageResult(bool isCancel, string? target, bool? replaceHistory)
+    StageResult(bool isCancel, string? target, bool? replaceHistory, bool allowsExternal = false)
     {
         IsCancel = isCancel;
         RedirectTarget = target;
         ReplaceHistory = replaceHistory;
+        AllowsExternal = allowsExternal;
     }
 
     /// <summary>Carry on with the next stage.</summary>
@@ -23,13 +24,26 @@ public sealed class StageResult
 
     /// <summary>
     /// Stop and navigate to <paramref name="target"/> instead (a URL, base-relative or absolute). The history entry is
-    /// pushed unless this is the initial load or <paramref name="replaceHistory"/> says otherwise.
+    /// pushed unless this is the initial load or <paramref name="replaceHistory"/> says otherwise. The target must be
+    /// inside the application: one outside it fails the navigation, so a URL taken from user input (a <c>returnUrl</c>)
+    /// cannot send the user to another site. Use <see cref="RedirectExternal"/> to leave the application on purpose.
     /// </summary>
     public static StageResult Redirect(string target, bool? replaceHistory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(target);
 
         return new StageResult(false, target, replaceHistory);
+    }
+
+    /// <summary>
+    /// Stop and navigate to <paramref name="url"/>, which may be outside the application (a full page load there). Never
+    /// pass a URL taken from user input unchecked.
+    /// </summary>
+    public static StageResult RedirectExternal(string url)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(url);
+
+        return new StageResult(false, url, null, allowsExternal: true);
     }
 
     /// <summary>True for <see cref="Cancel"/>: the navigation stops and the platform keeps the old page and URL.</summary>
@@ -40,6 +54,9 @@ public sealed class StageResult
 
     /// <summary>The URL a redirect result sends the navigation to; null unless <see cref="IsRedirect"/>.</summary>
     public string? RedirectTarget { get; }
+
+    /// <summary>True for a result made by <see cref="RedirectExternal"/>: its target may be outside the application.</summary>
+    public bool AllowsExternal { get; }
 
     /// <summary>
     /// The history behavior a redirect asked for: true replaces the current entry, false pushes one, null uses the

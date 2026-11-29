@@ -33,7 +33,7 @@ A guard answers with one of four results:
 |---|---|
 | `Allow()` | The navigation goes on. |
 | `Cancel()` | The old page and address stay. |
-| `Redirect(url)`, `RedirectToRoute(name, ...)` | A new navigation starts for the target instead. |
+| `Redirect(url)`, `RedirectToRoute(name, ...)` | A new navigation starts for the target instead. It must be inside the app; leaving it takes `RedirectExternal(url)`. |
 | `NotAuthorized(message)` | The navigation commits, but the denied level shows "not authorized" content. |
 
 The billing guard uses the last one. A signed-in rep is not sent anywhere; they are told why:

@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
 
 ## Unreleased
 
+### Changed
+
+- **Redirects stay in the application (breaking).** `Redirect(url)` on `RouteGuardResult`, `RouteLeaveResult` and `StageResult` now fails the
+  navigation when the target is outside the application base, and the page stays, so a `returnUrl` from the query cannot become an open
+  redirect. Use the new `RedirectExternal(url)` to leave the application on purpose (an external sign-in page). A redirect now hands the platform
+  the absolute URL the router checked instead of the raw target, so a string a browser parses differently (`/\host`) cannot leave the application.
+
 ## 0.1.0-preview.3
 
 Renames the server package.

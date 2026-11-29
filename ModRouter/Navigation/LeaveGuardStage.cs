@@ -91,6 +91,7 @@ internal sealed class LeaveGuardStage : INavigationStage
     {
         RouteLeaveOutcome.Allow => null,
         RouteLeaveOutcome.Cancel => StageResult.Cancel,
+        _ when result.AllowsExternal => StageResult.RedirectExternal(result.Url!),
         _ => StageResult.Redirect(result.Url!, result.ReplaceHistory),
     };
 }

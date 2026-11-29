@@ -523,7 +523,7 @@ public sealed class AuthorizationRecheckTests
         await StartAsync("http://localhost/secure", stage: new RedirectingStage("?go", "/login"));
         _adapter.ExecuteNavigateTo = false;
         Assert.That(await _adapter.NavigateAsync("/?go", intercepted: true), Is.False, "the stage redirected: the platform does not move to the redirecting URL");
-        Assert.That(_adapter.NavigateCalls.Select(c => c.Uri), Is.EqualTo(new[] { "/login" }), "the redirect is on its way, not yet arrived");
+        Assert.That(_adapter.NavigateCalls.Select(c => c.Uri), Is.EqualTo(new[] { "http://localhost/login" }), "the redirect is on its way, not yet arrived");
 
         _session.Admin = false;
         _provider.Notify();
@@ -562,7 +562,7 @@ public sealed class AuthorizationRecheckTests
         await StartAsync("http://localhost/secure", stage: new RedirectingStage("?go", "/secure#details"));
         _adapter.ExecuteNavigateTo = false;
         Assert.That(await _adapter.NavigateAsync("/?go", intercepted: true), Is.False);
-        Assert.That(_adapter.NavigateCalls.Select(c => c.Uri), Is.EqualTo(new[] { "/secure#details" }));
+        Assert.That(_adapter.NavigateCalls.Select(c => c.Uri), Is.EqualTo(new[] { "http://localhost/secure#details" }));
         _session.Admin = false;
         _provider.Notify();
         await _coordinator.AuthorizationRecheck;

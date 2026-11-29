@@ -155,16 +155,59 @@ public sealed class GuardPipelineTests
     }
 
     [Test]
-    public async Task Redirect_to_an_external_url_does_a_full_page_load()
+    public async Task RedirectExternal_to_another_site_does_a_full_page_load()
     {
         using var p = await StartAsync();
-        p.Guards.Set("auth", RouteGuardResult.Redirect("https://login.example.com/start"));
+        p.Guards.Set("auth", RouteGuardResult.RedirectExternal("https://login.example.com/start"));
 
         var allowed = await p.GoAsync("customers");
 
         Assert.That(allowed, Is.False);
         Assert.That(p.Adapter.NavigateCalls.Last(), Is.EqualTo(("https://login.example.com/start", false, true, (string?)null)));
         Assert.That(p.Commits, Has.Count.EqualTo(1));
+    }
+
+    [TestCase("https://evil.example/phish")]
+    [TestCase("//evil.example/phish")]
+    [TestCase("https://localhost.evil.example/")]
+    [TestCase("javascript:alert(1)")]
+    public async Task Redirect_to_a_url_outside_the_application_fails_the_navigation_and_the_page_stays(string url)
+    {
+        using var p = await StartAsync();
+        var before = p.Adapter.NavigateCalls.Count;
+        p.Guards.Set("auth", RouteGuardResult.Redirect(url));
+
+        var allowed = await p.GoAsync("customers");
+
+        Assert.That(allowed, Is.False);
+        Assert.That(p.Adapter.NavigateCalls, Has.Count.EqualTo(before), "nothing was navigated to");
+        Assert.That(p.Commits, Has.Count.EqualTo(1), "only the first load committed");
+        Assert.That(p.Current.Path, Is.EqualTo("/"));
+    }
+
+    [Test]
+    public async Task A_redirect_hands_the_platform_the_url_it_checked_so_a_browser_cannot_read_it_as_another_host()
+    {
+        using var p = await StartAsync();
+        var before = p.Adapter.NavigateCalls.Count;
+        p.Guards.Set("auth", context => ValueTask.FromResult(context.To.EndsWith("/customers") ? RouteGuardResult.Redirect("/\\evil.example/phish") : RouteGuardResult.Allow()));
+
+        await p.GoAsync("customers");
+
+        // Uri resolves "/\evil.example" to a path of this application; a browser given the raw text would read "//evil.example".
+        Assert.That(p.Adapter.NavigateCalls.Skip(before).Select(c => c.Uri), Is.EqualTo(new[] { "http://localhost//evil.example/phish" }));
+    }
+
+    [Test]
+    public async Task Redirect_to_an_absolute_url_inside_the_application_still_works()
+    {
+        using var p = await StartAsync();
+        p.Guards.Set("auth", context => ValueTask.FromResult(context.To.EndsWith("/customers") ? RouteGuardResult.Redirect(Base + "customers/9") : RouteGuardResult.Allow()));
+
+        await p.GoAsync("customers");
+        await p.Adapter.SettledAsync();
+
+        Assert.That(p.Current.Path, Is.EqualTo("/customers/9"));
     }
 
     [Test]
