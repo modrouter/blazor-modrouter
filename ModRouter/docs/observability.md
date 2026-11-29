@@ -124,6 +124,60 @@ numbers and enums. With 0 nothing is recorded or allocated, and with neither a l
 instrumentation's cost is not measurable (the spike measured 3.1–4.7 µs per navigation against a 3.3–4.1 µs baseline; a
 history of 50 adds about 1 µs, a listener sampling everything 2–10 µs).
 
+### An analytics tap
+
+Page views belong on `INavigationService.RouteStateChanged`: it is raised once per committed navigation, so a redirect hop,
+a canceled navigation and a superseded one are never counted. A small scoped service subscribes to it:
+
+```csharp
+public sealed class AnalyticsTap : IDisposable
+{
+    readonly INavigationService _navigation;
+    readonly IAnalytics _analytics;   // your sender: GA, Plausible, App Insights, a POST to your API
+
+    public AnalyticsTap(INavigationService navigation, IAnalytics analytics)
+    {
+        _navigation = navigation;
+        _analytics = analytics;
+        _navigation.RouteStateChanged += OnCommitted;
+    }
+
+    void OnCommitted(RouteState state)
+    {
+        if (state.Chain is not { } chain)
+        {
+            _analytics.Track("not_found", new { path = state.Path });
+            return;
+        }
+
+        // Report the route, not the raw URL: "/customers/{id}" groups pages and keeps ids and query values out.
+        _analytics.Track("page_view", new
+        {
+            route = chain.Leaf.Route.Name,
+            template = chain.CanonicalTemplate,
+            title = state.Title,
+            trigger = state.Trigger.ToString(),   // Link, Programmatic, HistoryRestore, InitialLoad, ...
+        });
+    }
+
+    public void Dispose() => _navigation.RouteStateChanged -= OnCommitted;
+}
+```
+
+Register it with `services.AddScoped<AnalyticsTap>()` and create it once by injecting it into the root layout or `App`.
+The handler runs inside the router's state store, so it must not block: queue the event, or start an async send without
+awaiting it. A few things to keep in mind:
+
+- A query-only navigation commits too. To count a filter or tab change as the same page, skip the event when
+  `chain.CanonicalTemplate` equals the previous one.
+- Scoped means per app in WebAssembly and per circuit on Blazor Server, so the tap is per user either way.
+- A server prerender commits the first load as well. Send from the interactive pass only, or the first page is counted twice.
+- Do not tap with a custom stage: stages run before the commit and would count navigations that end canceled or redirected.
+
+For more than page views, use the hooks above: `RouterDiagnostics.Changed` (with `HistorySize` above 0) for durations,
+outcomes, redirect chains and stage timings; the `ActivitySource` for distributed tracing; and the committed `RouteState`'s
+`Failure` and `Error.Kind` for not-found pages, redirect loops, denials and failed loads.
+
 ### The outlet warning
 
 Event 1410 (`OutletNotRendered`, Warning) names a route whose component never rendered an `ModRouterOutlet` while a child
