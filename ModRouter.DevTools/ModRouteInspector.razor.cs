@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModRouter.Core.Compilation;
 using ModRouter.Core.Definitions;
 using ModRouter.Core.Matching;
+using ModRouter.Diagnostics;
 using ModRouter.Navigation;
 
 namespace ModRouter.DevTools;
@@ -27,6 +28,9 @@ public sealed partial class ModRouteInspector : ComponentBase, IDisposable
 
     [Inject]
     RouteTableHolder Routes { get; set; } = default!;
+
+    [Inject]
+    RouterDiagnostics Diagnostics { get; set; } = default!;
 
     /// <summary>The tab shown first. Default: <see cref="InspectorTab.Routes"/>.</summary>
     [Parameter]
@@ -54,16 +58,23 @@ public sealed partial class ModRouteInspector : ComponentBase, IDisposable
         _address = Navigation.Current?.Path is { Length: > 0 } path ? path : "/";
         Explain();
         Navigation.RouteStateChanged += OnRouteStateChanged;
+        Diagnostics.Changed += OnHistoryChanged;
     }
 
-    /// <summary>Stops following navigations.</summary>
+    /// <summary>Stops following navigations and the history.</summary>
     public void Dispose()
     {
         if (Enabled)
         {
             Navigation.RouteStateChanged -= OnRouteStateChanged;
+            Diagnostics.Changed -= OnHistoryChanged;
         }
     }
+
+    void OnHistoryChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>The recorded navigations, newest first.</summary>
+    IEnumerable<NavigationRecord> History => Diagnostics.History.Reverse();
 
     void OnRouteStateChanged(RouteState state)
     {

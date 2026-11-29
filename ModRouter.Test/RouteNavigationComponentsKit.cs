@@ -39,9 +39,10 @@ internal sealed class RouterHarness : IAsyncDisposable
         BunitContext context,
         Action<RouteMap>? routes = null,
         string uri = "http://localhost/",
-        string baseUri = "http://localhost/")
+        string baseUri = "http://localhost/",
+        Action<ModRouterOptions>? configure = null)
     {
-        context.Services.AddModRouter(routes ?? Routes);
+        context.Services.AddModRouter(routes ?? Routes, configure);
         var adapter = new FakeNavigationAdapter(baseUri, uri) { ExecuteNavigateTo = true };
         context.Services.AddSingleton<INavigationPlatformAdapter>(adapter);
 

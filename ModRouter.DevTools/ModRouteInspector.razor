@@ -74,6 +74,32 @@
                 }
             }
         }
+        else if (!Diagnostics.IsEnabled)
+        {
+            <p class="mod-inspector-empty">
+                The history is off. Turn it on in <code>AddModRouter(routes, options =&gt; options.Diagnostics.HistorySize = 50)</code>.
+            </p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr><th>Target</th><th>Trigger</th><th>Outcome</th><th>Time</th><th>Stages</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var record in History)
+                    {
+                        <tr data-navigation-id="@record.NavigationId">
+                            <td><code>@record.Target</code></td>
+                            <td>@record.Trigger</td>
+                            <td>@record.Outcome@(record.OutcomeDetail is null ? null : ": " + record.OutcomeDetail)</td>
+                            <td>@record.Duration.TotalMilliseconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) ms</td>
+                            <td><small class="mod-inspector-source">@string.Join(" · ", record.Stages.Select(s => $"{s.Name} {s.Duration.TotalMilliseconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}"))</small></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </section>
 }
 

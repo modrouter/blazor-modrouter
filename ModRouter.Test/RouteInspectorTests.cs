@@ -147,4 +147,48 @@ public sealed class RouteInspectorTests
 
         Assert.That(One(cut, "#mod-inspector-address").GetAttribute("value"), Is.EqualTo("/customers/42"));
     }
+
+    // ---- history ----------------------------------------------------------------------------------------------------
+
+    [Test]
+    public async Task With_history_off_the_tab_explains_how_to_turn_it_on()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx);
+
+        Assert.That(Render(InspectorTab.History).Markup, Does.Contain("options.Diagnostics.HistorySize"));
+    }
+
+    [Test]
+    public async Task Each_navigation_is_a_row_with_its_outcome_and_stage_times()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx, configure: o => o.Diagnostics.HistorySize = 20);
+        await router.GoAsync("http://localhost/about");
+        await router.GoAsync("http://localhost/customers/7");
+
+        var cut = Render(InspectorTab.History);
+        var rows = All(cut, "tr[data-navigation-id]");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rows, Has.Count.EqualTo(3));
+            Assert.That(rows[0].TextContent, Does.Contain("/customers/7"), "newest first");
+            Assert.That(rows[0].TextContent, Does.Contain("Committed"));
+            Assert.That(rows[0].TextContent, Does.Contain("loader"));
+        });
+    }
+
+    [Test]
+    public async Task A_new_navigation_adds_a_row_while_the_tab_is_open()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx, configure: o => o.Diagnostics.HistorySize = 20);
+        var cut = Render(InspectorTab.History);
+        var before = All(cut, "tr[data-navigation-id]").Count;
+
+        await router.GoAsync("http://localhost/about");
+
+        await EventuallyAsync(() => All(cut, "tr[data-navigation-id]").Count, Is.EqualTo(before + 1));
+    }
 }
