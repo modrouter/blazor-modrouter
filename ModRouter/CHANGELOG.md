@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
 
 ### Added
 
-- **`ModRouter.DevTools`, a development-only package.** `<ModRouteInspector />` shows the compiled route table as a tree (with where each route
+- **`ModRouter.DevTools`, a development-only package.** `<ModRouteInspector />`, a launcher that opens a drawer over the page, shows the compiled route table as a tree (with where each route
   was declared and the route on screen highlighted), explains how any address matches, and lists the recent navigations; it renders only after
   `AddModRouterDevTools()`. `RouteTableExport` turns the table into Markdown, Mermaid or JSON for snapshot tests and diagrams. See [DevTools](docs/devtools.md).
 

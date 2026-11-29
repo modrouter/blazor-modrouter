@@ -32,7 +32,7 @@ if (builder.Environment.IsDevelopment())
 
 A Blazor Web App that prerenders a WebAssembly or Auto page registers it in both projects, like `AddModRouter` itself: the prerendered pass runs on the server and the interactive pass in the browser, and a panel opted in on one side only is empty on the other.
 
-Then place the component on a development page, or in the layout:
+Then place the component once, in the layout (or in `App.razor`):
 
 ```razor
 @using ModRouter.DevTools
@@ -40,13 +40,15 @@ Then place the component on a development page, or in the layout:
 <ModRouteInspector />
 ```
 
-It has three tabs:
+It stays out of the way: a small, half-transparent launcher in the bottom-right corner of the window. Clicking it slides a panel in from the right, docked to the edge like the browser's own devtools, that covers part of the page without changing its layout (it is fixed to the window, with no backdrop, so the page stays usable beside it). Escape or the close button closes it, and focus moves into the drawer and back to the launcher. Set `Open="true"` to start with it open.
 
-- **Routes:** the compiled table as a tree, in declaration order. Each route shows its full template, its name, its component, and badges for index, group, guards, leave guards, loader and redirect rules, with the place it was declared under it (`fluent: AppRoutes.cs:12`, `page: App.Pages.Customers (App)`, `markup: ...`). The levels of the page on screen are highlighted and follow every navigation.
+The drawer has three tabs:
+
+- **Routes:** the compiled table as a tree, in declaration order. Each route shows its full template, its name, its component, and badges for index, group, guards, leave guards, loader and redirect rules, with the place it was declared under it (`fluent: AppRoutes.cs:12`, `page: App.Pages.Customers (App)`, `markup: ...`). The levels of the page on screen are highlighted and follow every navigation. Click a route to go there: a route with parameters is a link only on the branch of the page on screen, where its values come from that page (on `/customers/42`, `/customers/{id:int}/orders` uses 42); elsewhere it stays plain text.
 - **Explain:** an address box (without the base path), filled with the page on screen. It lists every candidate route with its verdict (`Matched`, `LostOnPrecedence`, `SegmentMismatch`, `ConstraintFailed`), the per-segment reasons and the route that won, from `CompiledRouteTable.Explain`. The query and the fragment are ignored, as in matching.
-- **History:** the recent navigations, newest first, with their trigger, outcome, duration and the time of each stage, from `RouterDiagnostics`. It needs the history turned on: `AddModRouter(routes, options => options.Diagnostics.HistorySize = 50)`. See [Observability](observability.md).
+- **History:** the recent navigations, newest first (click one to go back to its address), with their trigger, outcome, duration and the time of each stage, from `RouterDiagnostics`. It needs the history turned on: `AddModRouter(routes, options => options.Diagnostics.HistorySize = 50)`. See [Observability](observability.md).
 
-The panel's styles are scoped to it (Blazor CSS isolation) and keep their own colors, light and dark, so they do not clash with the app's. They arrive through the app's CSS-isolation bundle, `<link href="{YourApp}.styles.css" rel="stylesheet" />`, which the Blazor project templates already put in `index.html` or `App.razor`; without that link the panel works but looks unstyled. `Tab` picks the tab shown first and `Class` adds classes to its root. The sample app shows it at `/devtools` when run with `dotnet run`.
+The panel's styles are scoped to it (Blazor CSS isolation) and keep their own colors, light and dark, so they do not clash with the app's. They arrive through the app's CSS-isolation bundle, `<link href="{YourApp}.styles.css" rel="stylesheet" />`, which the Blazor project templates already put in `index.html` or `App.razor`; without that link the panel works but looks unstyled. `Tab` picks the tab shown first and `Class` adds classes to the drawer. The sample app shows the launcher on every page when run with `dotnet run`.
 
 ### Exporting the route table
 

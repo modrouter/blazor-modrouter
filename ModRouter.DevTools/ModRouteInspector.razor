@@ -3,156 +3,196 @@
 
 @if (Enabled)
 {
-    <section class="mod-inspector @Class" aria-label="Route inspector">
-        <div class="mod-inspector-tabs" role="tablist">
-            @foreach (var tab in Enum.GetValues<InspectorTab>())
-            {
-                var current = tab;
-                <button type="button" role="tab" data-tab="@current" aria-selected="@(_tab == current ? "true" : "false")" @onclick="() => Select(current)">@current</button>
-            }
-        </div>
+    <button type="button" class="mod-launcher @(_open ? "is-hidden" : null)" title="Route inspector" aria-label="Open the route inspector" aria-controls="mod-inspector-drawer"
+            aria-expanded="@(_open ? "true" : "false")" aria-hidden="@(_open ? "true" : null)" tabindex="@(_open ? "-1" : null)" @ref="_launcher" @onclick="Toggle">
+        @* The ModRouter logo (docs-site/images/logo.svg). *@
+        <svg viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+            <rect width="512" height="512" rx="112" fill="#6753EE" />
+            <path d="M140 350V170Q140 154 152 166L256 272L360 166Q372 154 372 170V350" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="140" cy="350" r="27" fill="#6753EE" stroke="#fff" stroke-width="15" />
+            <circle cx="372" cy="350" r="27" fill="#6753EE" stroke="#fff" stroke-width="15" />
+        </svg>
+    </button>
 
-        @if (_tab == InspectorTab.Routes)
-        {
-            if (_nodes.Count == 0)
-            {
-                <p class="mod-inspector-empty">No routes.</p>
-            }
-            else
-            {
-                <ul class="mod-inspector-tree">
-                    @foreach (var node in _nodes)
-                    {
-                        RenderNode(node);
-                    }
-                </ul>
-            }
-        }
-        else if (_tab == InspectorTab.Explain)
-        {
-            <label class="mod-inspector-label" for="mod-inspector-address">Address (without the base path)</label>
-            <input id="mod-inspector-address" value="@_address" spellcheck="false" autocomplete="off" @oninput="OnAddress" />
-
-            if (_explanation is { } explanation)
-            {
-                if (explanation.IsMalformed)
+    <section id="mod-inspector-drawer" class="mod-inspector @(_open ? "is-open" : null) @Class" aria-label="Route inspector" inert="@(!_open)" @onkeydown="OnKey">
+        <header class="mod-toolbar">
+            <div class="mod-toolbar-row">
+                <div class="mod-toolbar-heading">
+                    <span class="mod-toolbar-title">Route Inspector</span>
+                    <span class="mod-toolbar-subtitle">@RouteCountText</span>
+                </div>
+                <button type="button" class="mod-close" aria-label="Close the route inspector" title="Close (Esc)" @ref="_closeButton" @onclick="Close">
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+                </button>
+            </div>
+            <div class="mod-segmented" role="tablist" aria-label="View">
+                @foreach (var tab in Enum.GetValues<InspectorTab>())
                 {
-                    <p class="mod-inspector-empty">The address has an invalid percent-escape.</p>
+                    var current = tab;
+                    <button type="button" role="tab" data-tab="@current" aria-selected="@(_tab == current ? "true" : "false")" @onclick="() => Select(current)">@current</button>
+                }
+            </div>
+        </header>
+
+        <div class="mod-content">
+            @if (_tab == InspectorTab.Routes)
+            {
+                if (_nodes.Count == 0)
+                {
+                    <p class="mod-inspector-empty">No routes.</p>
                 }
                 else
                 {
-                    <p class="mod-inspector-summary">
-                        @if (explanation.SelectedTemplate is null)
+                    <ul class="mod-group">
+                        @foreach (var (node, depth, onBranch) in Rows)
                         {
-                            <text>No route matches.</text>
-                        }
-                        else
-                        {
-                            <text>Selected: </text><code>@explanation.SelectedTemplate</code>
-                        }
-                    </p>
-                    <ul class="mod-inspector-tree">
-                        @foreach (var candidate in explanation.Candidates)
-                        {
-                            var selected = candidate.Template == explanation.SelectedTemplate;
-                            <li data-candidate="@candidate.Template" data-verdict="@candidate.Verdict" class="@(selected ? "is-selected" : null)">
-                                <div class="mod-inspector-route">
-                                    <code class="mod-inspector-template">@candidate.Template</code>
-                                    @if (candidate.RouteName is not null)
+                            var current = IsCurrent(node);
+                            var href = RouteHref(node, onBranch);
+                            <li data-route-template="@node.FullTemplate" class="mod-row @(current ? "is-current" : null) @(href is null ? null : "is-link")" style="--depth: @depth" aria-current="@(current ? "location" : null)">
+                                @if (href is not null)
+                                {
+                                    <a class="mod-row-link" href="@href" aria-label="Go to @href"></a>
+                                }
+                                <span class="mod-row-marker" aria-hidden="true"></span>
+                                <div class="mod-row-main">
+                                    <code class="mod-row-title">@node.FullTemplate</code>
+                                    <span class="mod-row-subtitle">
+                                        @if (node.Name is not null)
+                                        {
+                                            <span class="mod-row-name">@node.Name</span>
+                                        }
+                                        <span>@node.ComponentName</span>
+                                    </span>
+                                    @if (node.Source is not null)
                                     {
-                                        <span class="mod-inspector-name">@candidate.RouteName</span>
-                                    }
-                                    <span class="mod-inspector-badge">@candidate.Verdict</span>
-                                    @if (candidate.IsAlias)
-                                    {
-                                        <span class="mod-inspector-badge">alias</span>
+                                        <small class="mod-inspector-source" title="@node.Source">@DisplaySource(node.Source)</small>
                                     }
                                 </div>
-                                <small class="mod-inspector-source">@string.Join(" · ", candidate.Verdicts)@(candidate.PrecedenceReason is null ? null : " — " + candidate.PrecedenceReason)</small>
+                                <div class="mod-row-accessories">
+                                    @if (node.IsIndex)
+                                    {
+                                        <span class="mod-badge">index</span>
+                                    }
+                                    @if (node.IsGroup)
+                                    {
+                                        <span class="mod-badge">group</span>
+                                    }
+                                    @foreach (var guard in node.Guards)
+                                    {
+                                        <span class="mod-badge mod-badge--guard" title="Guard">@guard</span>
+                                    }
+                                    @foreach (var guard in node.LeaveGuards)
+                                    {
+                                        <span class="mod-badge mod-badge--leave" title="Leave guard">@guard</span>
+                                    }
+                                    @if (node.Loader is not null)
+                                    {
+                                        <span class="mod-badge mod-badge--loader" title="Loader">@node.Loader</span>
+                                    }
+                                    @if (node.RedirectTo is not null)
+                                    {
+                                        <span class="mod-badge mod-badge--redirect" title="Redirect rule">to @node.RedirectTo</span>
+                                    }
+                                </div>
                             </li>
                         }
                     </ul>
                 }
             }
-        }
-        else if (!Diagnostics.IsEnabled)
-        {
-            <p class="mod-inspector-empty">
-                The history is off. Turn it on in <code>AddModRouter(routes, options =&gt; options.Diagnostics.HistorySize = 50)</code>.
-            </p>
-        }
-        else
-        {
-            <table>
-                <thead>
-                    <tr><th>Target</th><th>Trigger</th><th>Outcome</th><th>Time</th><th>Stages</th></tr>
-                </thead>
-                <tbody>
+            else if (_tab == InspectorTab.Explain)
+            {
+                <div class="mod-search">
+                    <svg class="mod-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.8 10.8 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                    <label class="mod-visually-hidden" for="mod-inspector-address">Address, without the base path</label>
+                    <input id="mod-inspector-address" type="search" value="@_address" placeholder="Address, without the base path" spellcheck="false" autocomplete="off" @oninput="OnAddress" />
+                </div>
+
+                if (_explanation is { } explanation)
+                {
+                    if (explanation.IsMalformed)
+                    {
+                        <p class="mod-inspector-empty">The address has an invalid percent-escape.</p>
+                    }
+                    else
+                    {
+                        <p class="mod-group-header">
+                            @if (explanation.SelectedTemplate is null)
+                            {
+                                <text>No route matches.</text>
+                            }
+                            else
+                            {
+                                <text>@explanation.Candidates.Count candidates · selected </text><code>@explanation.SelectedTemplate</code>
+                            }
+                        </p>
+                        <ul class="mod-group">
+                            @foreach (var candidate in explanation.Candidates)
+                            {
+                                var selected = candidate.Template == explanation.SelectedTemplate;
+                                <li data-candidate="@candidate.Template" data-verdict="@candidate.Verdict" class="mod-row @(selected ? "is-selected" : null)">
+                                    <div class="mod-row-main">
+                                        <code class="mod-row-title">@candidate.Template</code>
+                                        <span class="mod-row-subtitle">
+                                            @if (candidate.RouteName is not null)
+                                            {
+                                                <span class="mod-row-name">@candidate.RouteName</span>
+                                            }
+                                            <span>@string.Join(" · ", candidate.Verdicts)</span>
+                                        </span>
+                                        @if (candidate.PrecedenceReason is not null)
+                                        {
+                                            <small class="mod-inspector-source">@candidate.PrecedenceReason</small>
+                                        }
+                                    </div>
+                                    <div class="mod-row-accessories">
+                                        @if (candidate.IsAlias)
+                                        {
+                                            <span class="mod-badge">alias</span>
+                                        }
+                                        <span class="mod-badge @VerdictClass(candidate.Verdict)">@VerdictText(candidate.Verdict)</span>
+                                        @if (selected)
+                                        {
+                                            <svg class="mod-check" viewBox="0 0 16 16" width="14" height="14" role="img" aria-label="Selected"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                        }
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                }
+            }
+            else if (!Diagnostics.IsEnabled)
+            {
+                <p class="mod-inspector-empty">
+                    The history is off. Turn it on with <code>AddModRouter(routes, options =&gt; options.Diagnostics.HistorySize = 50)</code>.
+                </p>
+            }
+            else
+            {
+                <ul class="mod-group">
                     @foreach (var record in History)
                     {
-                        <tr data-navigation-id="@record.NavigationId">
-                            <td><code>@record.Target</code></td>
-                            <td>@record.Trigger</td>
-                            <td>@record.Outcome@(record.OutcomeDetail is null ? null : ": " + record.OutcomeDetail)</td>
-                            <td>@record.Duration.TotalMilliseconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) ms</td>
-                            <td><small class="mod-inspector-source">@string.Join(" · ", record.Stages.Select(s => $"{s.Name} {s.Duration.TotalMilliseconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}"))</small></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
-    </section>
-}
-
-@{
-    void RenderNode(RouteNode node)
-    {
-        <li data-route-template="@node.FullTemplate" class="@(IsCurrent(node) ? "is-current" : null)">
-            <div class="mod-inspector-route">
-                <code class="mod-inspector-template">@node.FullTemplate</code>
-                @if (node.Name is not null)
-                {
-                    <span class="mod-inspector-name">@node.Name</span>
-                }
-                <span class="mod-inspector-component">@node.ComponentName</span>
-                @if (node.IsIndex)
-                {
-                    <span class="mod-inspector-badge">index</span>
-                }
-                @if (node.IsGroup)
-                {
-                    <span class="mod-inspector-badge">group</span>
-                }
-                @foreach (var guard in node.Guards)
-                {
-                    <span class="mod-inspector-badge" title="guard">@guard</span>
-                }
-                @foreach (var guard in node.LeaveGuards)
-                {
-                    <span class="mod-inspector-badge" title="leave guard">leave: @guard</span>
-                }
-                @if (node.Loader is not null)
-                {
-                    <span class="mod-inspector-badge" title="loader">loader: @node.Loader</span>
-                }
-                @if (node.RedirectTo is not null)
-                {
-                    <span class="mod-inspector-badge" title="redirect rule">→ @node.RedirectTo</span>
-                }
-            </div>
-            @if (node.Source is not null)
-            {
-                <small class="mod-inspector-source">@node.Source</small>
-            }
-            @if (node.Children.Count > 0)
-            {
-                <ul>
-                    @foreach (var child in node.Children)
-                    {
-                        RenderNode(child);
+                        <li data-navigation-id="@record.NavigationId" class="mod-row is-link">
+                            <a class="mod-row-link" href="@record.Target" aria-label="Go to @record.Target"></a>
+                            <div class="mod-row-main">
+                                <code class="mod-row-title">@record.Target</code>
+                                <span class="mod-row-subtitle">
+                                    <span>@record.Trigger</span>
+                                    <span class="mod-num">@Milliseconds(record.Duration)</span>
+                                    @if (record.OutcomeDetail is not null)
+                                    {
+                                        <span>@record.OutcomeDetail</span>
+                                    }
+                                </span>
+                                <small class="mod-inspector-source">@string.Join(" · ", record.Stages.Select(s => $"{s.Name} {Milliseconds(s.Duration)}"))</small>
+                            </div>
+                            <div class="mod-row-accessories">
+                                <span class="mod-badge @OutcomeClass(record.Outcome)">@record.Outcome</span>
+                            </div>
+                        </li>
                     }
                 </ul>
             }
-        </li>
-    }
+        </div>
+    </section>
 }

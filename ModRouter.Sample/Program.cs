@@ -120,10 +120,9 @@ static void FluentOnly(RouteMap routes)
     => routes
     .Route("/loop-a", typeof(HomePage), name: "loop-a").Guard<LoopAGuard>()
     .Route("/loop-b", typeof(HomePage), name: "loop-b").Guard<LoopBGuard>()
-    .Route("/blocked", typeof(HomePage), name: "blocked").Guard<BlockedGuard>()
-    .Route("/devtools", typeof(DevToolsPage), name: "devtools", title: "DevTools");
+    .Route("/blocked", typeof(HomePage), name: "blocked").Guard<BlockedGuard>();
 
-// The route inspector on /devtools: development only, so the published sample renders nothing there.
+// The route inspector (a launcher in the corner of every page, see MainLayout): development only, so the published sample shows nothing.
 if (builder.HostEnvironment.IsDevelopment())
 {
     builder.Services.AddModRouterDevTools();

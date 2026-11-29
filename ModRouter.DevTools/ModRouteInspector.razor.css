@@ -1,148 +1,511 @@
-/* The inspector keeps its own colors so it stays readable on any app background. */
+/*
+ * The inspector as an Apple-style inspector panel: a small launcher in the bottom-right corner, and a drawer that slides in
+ * from the right over the page (fixed, so the page's layout never moves) with a toolbar, a segmented control and inset
+ * grouped lists in the system font and Apple's semantic colors. Text colors use the higher-contrast variants so every label
+ * passes WCAG AA; the panel keeps its own palette, light and dark, so it reads the same on any app background.
+ */
+.mod-inspector,
+.mod-launcher {
+    --ins-bg: #f2f2f7;
+    --ins-surface: #ffffff;
+    --ins-label: #000000;
+    --ins-secondary: rgba(60, 60, 67, 0.78);
+    --ins-tertiary: rgba(60, 60, 67, 0.62);
+    --ins-separator: rgba(60, 60, 67, 0.18);
+    --ins-fill: rgba(118, 118, 128, 0.12);
+    --ins-fill-strong: rgba(118, 118, 128, 0.2);
+    --ins-thumb: #ffffff;
+    --ins-blue: #0062cc;
+    --ins-blue-fill: rgba(0, 122, 255, 0.1);
+    --ins-orange: #b54708;
+    --ins-orange-fill: rgba(255, 149, 0, 0.14);
+    --ins-green: #1f7a37;
+    --ins-green-fill: rgba(52, 199, 89, 0.14);
+    --ins-red: #c4001a;
+    --ins-red-fill: rgba(255, 59, 48, 0.12);
+    --ins-purple: #7a3b9d;
+    --ins-purple-fill: rgba(175, 82, 222, 0.13);
+    --ins-separator-strong: rgba(60, 60, 67, 0.29);
+    --ins-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+    --ins-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --ins-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+    --ins-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    color-scheme: light;
+}
+
+/* The drawer: docked to the right edge like a browser's own devtools panel, square, divided from the page by a hairline,
+   off screen until opened. */
 .mod-inspector {
-    --ins-bg: #ffffff;
-    --ins-fg: #1f2328;
-    --ins-muted: #656d76;
-    --ins-line: #d0d7de;
-    --ins-accent: #0969da;
-    --ins-current: #ddf4ff;
-    --ins-badge: #f6f8fa;
-    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: var(--ins-fg);
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2147483000;
+    display: flex;
+    flex-direction: column;
+    width: min(440px, 100vw);
+    font: 400 13px/1.38 var(--ins-sans);
+    letter-spacing: -0.006em;
+    color: var(--ins-label);
     background: var(--ins-bg);
-    border: 1px solid var(--ins-line);
-    border-radius: 8px;
-    padding: 12px;
+    border-left: 1px solid var(--ins-separator-strong);
+    overflow: clip;
     text-align: left;
+    -webkit-font-smoothing: antialiased;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.38s var(--ins-ease), visibility 0s linear 0.38s;
+}
+
+.mod-inspector.is-open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.38s var(--ins-ease), visibility 0s;
+}
+
+/* The launcher: small and half transparent until the pointer or focus reaches it. */
+.mod-launcher {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 2147483000;
+    display: block;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.16);
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity 0.2s var(--ins-ease), transform 0.2s var(--ins-ease);
+}
+
+.mod-launcher:hover,
+.mod-launcher:focus-visible {
+    opacity: 1;
+    transform: scale(1.06);
+}
+
+/* While the drawer is open the launcher fades away but stays in place: hiding it outright would make the browser drop the focus
+   the drawer has just taken. */
+.mod-launcher.is-hidden {
+    opacity: 0;
+    transform: scale(0.8);
+    pointer-events: none;
+}
+
+.mod-launcher:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--ins-blue) 55%, transparent);
+    outline-offset: 2px;
 }
 
 @media (prefers-color-scheme: dark) {
-    .mod-inspector {
-        --ins-bg: #0d1117;
-        --ins-fg: #e6edf3;
-        --ins-muted: #8d96a0;
-        --ins-line: #30363d;
-        --ins-accent: #4493f8;
-        --ins-current: #12263f;
-        --ins-badge: #161b22;
+    .mod-inspector,
+    .mod-launcher {
+        --ins-bg: #000000;
+        --ins-surface: #1c1c1e;
+        --ins-label: #ffffff;
+        --ins-secondary: rgba(235, 235, 245, 0.62);
+        --ins-tertiary: rgba(235, 235, 245, 0.5);
+        --ins-separator: rgba(84, 84, 88, 0.6);
+        --ins-fill: rgba(118, 118, 128, 0.24);
+        --ins-fill-strong: rgba(118, 118, 128, 0.32);
+        --ins-thumb: #636366;
+        --ins-blue: #0a84ff;
+        --ins-blue-fill: rgba(10, 132, 255, 0.18);
+        --ins-orange: #ff9f0a;
+        --ins-orange-fill: rgba(255, 159, 10, 0.18);
+        --ins-green: #30d158;
+        --ins-green-fill: rgba(48, 209, 88, 0.16);
+        --ins-red: #ff453a;
+        --ins-red-fill: rgba(255, 69, 58, 0.18);
+        --ins-purple: #bf5af2;
+        --ins-purple-fill: rgba(191, 90, 242, 0.18);
+        --ins-separator-strong: rgba(84, 84, 88, 0.9);
+        --ins-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        color-scheme: dark;
     }
 }
 
-.mod-inspector-tabs {
+.mod-inspector ::selection {
+    background: var(--ins-blue-fill);
+}
+
+.mod-inspector :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--ins-blue) 55%, transparent);
+    outline-offset: 1px;
+}
+
+.mod-inspector code {
+    font: 500 12px/1.4 var(--ins-mono);
+    letter-spacing: 0;
+}
+
+/* ---- toolbar ----------------------------------------------------------------------------------------------------- */
+
+.mod-toolbar {
     display: flex;
-    gap: 4px;
-    margin-bottom: 10px;
-    border-bottom: 1px solid var(--ins-line);
+    flex: none;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 10px 10px 14px;
+    background: var(--ins-surface);
+    border-bottom: 0.5px solid var(--ins-separator);
 }
 
-.mod-inspector-tabs button {
-    font: inherit;
-    color: var(--ins-muted);
-    background: none;
+.mod-toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mod-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--ins-secondary);
+    background: var(--ins-fill);
     border: 0;
-    border-bottom: 2px solid transparent;
-    padding: 4px 10px;
+    border-radius: 50%;
     cursor: pointer;
+    transition: background-color 0.2s var(--ins-ease), color 0.2s var(--ins-ease);
 }
 
-.mod-inspector-tabs button[aria-selected="true"] {
-    color: var(--ins-fg);
-    border-bottom-color: var(--ins-accent);
+.mod-close:hover {
+    color: var(--ins-label);
+    background: var(--ins-fill-strong);
+}
+
+.mod-toolbar-heading {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mod-toolbar-title {
+    font-size: 15px;
     font-weight: 600;
+    letter-spacing: -0.016em;
 }
 
-.mod-inspector ul {
+.mod-toolbar-subtitle {
+    font-size: 12px;
+    color: var(--ins-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The segmented control: a recessed track and a raised thumb on the selected segment. */
+.mod-segmented {
+    display: flex;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--ins-fill);
+}
+
+.mod-segmented button {
+    flex: 1 1 0;
+    padding: 4px 14px;
+    font: 500 13px/1.3 var(--ins-sans);
+    letter-spacing: -0.006em;
+    color: var(--ins-label);
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    cursor: default;
+    transition: background-color 0.2s var(--ins-ease), box-shadow 0.2s var(--ins-ease);
+}
+
+.mod-segmented button:hover:not([aria-selected="true"]) {
+    background: var(--ins-fill);
+}
+
+.mod-segmented button[aria-selected="true"] {
+    font-weight: 600;
+    background: var(--ins-thumb);
+    box-shadow: var(--ins-thumb-shadow);
+}
+
+/* ---- content and inset grouped lists ----------------------------------------------------------------------------- */
+
+.mod-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ins-fill-strong) transparent;
+}
+
+.mod-group {
     list-style: none;
     margin: 0;
-    padding: 0 0 0 16px;
-    border-left: 1px solid var(--ins-line);
+    padding: 0;
+    background: var(--ins-surface);
+    border-radius: 10px;
+    overflow: hidden;
 }
 
-.mod-inspector .mod-inspector-tree {
-    padding-left: 0;
-    border-left: 0;
+.mod-group-header {
+    margin: 14px 4px 6px;
+    font-size: 12px;
+    color: var(--ins-secondary);
 }
 
-.mod-inspector li {
-    margin: 2px 0;
+.mod-group-header code {
+    color: var(--ins-label);
 }
 
-.mod-inspector li.is-current > .mod-inspector-route {
-    background: var(--ins-current);
-    border-radius: 4px;
+.mod-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 7px 14px 7px calc(16px + var(--depth, 0) * 20px);
 }
 
-.mod-inspector-route {
+/* Hairline separators inset to where the row's text starts, as in an inset grouped list. */
+.mod-row + .mod-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: calc(16px + var(--depth, 0) * 20px);
+    border-top: 0.5px solid var(--ins-separator);
+}
+
+.mod-row-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.mod-row-title {
+    overflow-wrap: anywhere;
+}
+
+.mod-row-subtitle {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px;
-    padding: 2px 4px;
+    gap: 0 6px;
+    color: var(--ins-secondary);
 }
 
-.mod-inspector code,
-.mod-inspector-template {
-    font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-
-.mod-inspector-name {
-    color: var(--ins-accent);
-}
-
-.mod-inspector-component,
-.mod-inspector-source,
-.mod-inspector-empty {
-    color: var(--ins-muted);
+.mod-row-name {
+    color: var(--ins-blue);
+    font-weight: 500;
 }
 
 .mod-inspector-source {
     display: block;
-    padding-left: 4px;
+    font: 400 11px/1.35 var(--ins-mono);
+    color: var(--ins-tertiary);
+    overflow-wrap: anywhere;
+}
+
+.mod-row-accessories {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    max-width: 50%;
+}
+
+/* The route on screen: a tinted row and a dot where the disclosure would sit. */
+.mod-row-marker {
+    position: absolute;
+    top: 50%;
+    left: calc(5px + var(--depth, 0) * 20px);
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 50%;
+}
+
+.mod-row.is-current {
+    background: var(--ins-blue-fill);
+}
+
+.mod-row.is-current .mod-row-marker {
+    background: var(--ins-blue);
+}
+
+.mod-row.is-current .mod-row-title {
+    color: var(--ins-blue);
+}
+
+.mod-row.is-selected .mod-row-title {
+    font-weight: 600;
+}
+
+.mod-check {
+    flex: none;
+    color: var(--ins-blue);
+}
+
+/* Tinted capsules, one hue per kind of thing that runs. */
+.mod-badge {
+    display: inline-block;
+    padding: 1px 8px;
     font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    white-space: nowrap;
+    color: var(--ins-secondary);
+    background: var(--ins-fill);
+    border-radius: 999px;
 }
 
-.mod-inspector-badge {
-    font-size: 11px;
-    padding: 0 6px;
-    border: 1px solid var(--ins-line);
-    border-radius: 10px;
-    background: var(--ins-badge);
+.mod-badge--guard {
+    color: var(--ins-orange);
+    background: var(--ins-orange-fill);
 }
 
-.mod-inspector table {
+.mod-badge--loader {
+    color: var(--ins-green);
+    background: var(--ins-green-fill);
+}
+
+.mod-badge--leave {
+    color: var(--ins-red);
+    background: var(--ins-red-fill);
+}
+
+.mod-badge--redirect {
+    color: var(--ins-purple);
+    background: var(--ins-purple-fill);
+}
+
+/* ---- explain: the search field ------------------------------------------------------------------------------------ */
+
+.mod-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.mod-search-icon {
+    position: absolute;
+    left: 10px;
+    color: var(--ins-secondary);
+    pointer-events: none;
+}
+
+.mod-search input {
     width: 100%;
-    border-collapse: collapse;
-}
-
-.mod-inspector th,
-.mod-inspector td {
-    padding: 3px 6px;
-    border-bottom: 1px solid var(--ins-line);
-    vertical-align: top;
-}
-
-.mod-inspector input {
-    font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
-    width: 100%;
+    height: 34px;
     box-sizing: border-box;
-    padding: 4px 6px;
-    color: var(--ins-fg);
-    background: var(--ins-badge);
-    border: 1px solid var(--ins-line);
-    border-radius: 4px;
+    padding: 0 10px 0 30px;
+    font: 500 13px/1 var(--ins-mono);
+    color: var(--ins-label);
+    caret-color: var(--ins-blue);
+    background: var(--ins-fill);
+    border: 0;
+    border-radius: 10px;
+    appearance: none;
 }
 
-.mod-inspector li.is-selected > .mod-inspector-route {
-    background: var(--ins-current);
-    border-radius: 4px;
+.mod-search input::placeholder {
+    font-family: var(--ins-sans);
+    font-weight: 400;
+    color: var(--ins-secondary);
 }
 
-.mod-inspector-label {
-    display: block;
-    margin-bottom: 4px;
-    color: var(--ins-muted);
+.mod-search input:focus-visible {
+    background: var(--ins-surface);
+    outline-offset: 0;
 }
 
-.mod-inspector-summary {
-    margin: 8px 0;
+.mod-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---- row links: routes and history ------------------------------------------------------------------------------ */
+
+/* The whole row is the link's hit area; the badges and text stay ordinary content above it. */
+.mod-row-link {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+}
+
+.mod-row.is-link {
+    cursor: pointer;
+    transition: background-color 0.15s var(--ins-ease);
+}
+
+.mod-row.is-link:hover {
+    background: var(--ins-fill);
+}
+
+.mod-row.is-current.is-link:hover {
+    background: color-mix(in srgb, var(--ins-blue-fill) 100%, var(--ins-fill));
+}
+
+.mod-row.is-link:active {
+    background: var(--ins-fill-strong);
+}
+
+.mod-row-link:focus-visible {
+    outline: 2px solid var(--ins-blue);
+    outline-offset: -2px;
+}
+
+.mod-row.is-link .mod-row-main,
+.mod-row.is-link .mod-row-accessories {
+    pointer-events: none;
+}
+
+.mod-num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* ---- empty states ------------------------------------------------------------------------------------------------ */
+
+.mod-inspector-empty {
+    margin: 0;
+    padding: 28px 16px;
+    font-size: 13px;
+    text-align: center;
+    color: var(--ins-secondary);
+    background: var(--ins-surface);
+    border-radius: 10px;
+}
+
+.mod-inspector-empty code {
+    color: var(--ins-label);
+}
+
+.mod-content > .mod-search + .mod-inspector-empty {
+    margin-top: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mod-inspector,
+    .mod-inspector.is-open,
+    .mod-launcher,
+    .mod-close,
+    .mod-row.is-link,
+    .mod-segmented button {
+        transition: none;
+    }
 }

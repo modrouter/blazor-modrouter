@@ -6,6 +6,7 @@ using ModRouter.Crm;
 using ModRouter.Crm.Crm;
 using ModRouter.Crm.Data;
 using ModRouter.Crm.Guide;
+using ModRouter.DevTools;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -29,5 +30,11 @@ builder.Services.AddModRouter(
         options.ViewTransitions.Enabled = false;
         options.Diagnostics.HistorySize = 40;          // the guide's route log reads this history
     });
+
+// The route inspector (the logo in the bottom-right corner) while developing the CRM; the published demo leaves it out.
+if (builder.HostEnvironment.IsDevelopment())
+{
+    builder.Services.AddModRouterDevTools();
+}
 
 await builder.Build().RunAsync();

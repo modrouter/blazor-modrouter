@@ -13,7 +13,12 @@ public sealed class RouteInspectorTests
     BunitContext _ctx = default!;
 
     [SetUp]
-    public void SetUp() => _ctx = new BunitContext();
+    public void SetUp()
+    {
+        _ctx = new BunitContext();
+        // Opening and closing the drawer moves focus (ElementReference.FocusAsync), a JS call bUnit only needs to accept.
+        _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+    }
 
     [TearDown]
     public async Task TearDown()
@@ -33,6 +38,56 @@ public sealed class RouteInspectorTests
         await using var router = await RouterHarness.StartAsync(_ctx);
 
         Assert.That(Render().Markup.Trim(), Is.Empty);
+    }
+
+    // ---- the drawer ---------------------------------------------------------------------------------------------------
+
+    [Test]
+    public async Task The_drawer_starts_closed_and_inert_behind_a_launcher()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx);
+
+        var cut = Render();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(One(cut, ".mod-inspector").HasAttribute("inert"), Is.True);
+            Assert.That(One(cut, ".mod-inspector").ClassList, Does.Not.Contain("is-open"));
+            Assert.That(One(cut, ".mod-launcher").GetAttribute("aria-expanded"), Is.EqualTo("false"));
+        });
+    }
+
+    [Test]
+    public async Task The_launcher_opens_the_drawer_and_Escape_closes_it()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx);
+        var cut = Render();
+
+        cut.Find(".mod-launcher").Click();
+
+        Assert.That(One(cut, ".mod-inspector").ClassList, Does.Contain("is-open"));
+        Assert.That(One(cut, ".mod-inspector").HasAttribute("inert"), Is.False);
+        Assert.That(One(cut, ".mod-launcher").GetAttribute("aria-expanded"), Is.EqualTo("true"));
+
+        cut.Find(".mod-inspector").KeyDown(Key.Escape);
+
+        Assert.That(One(cut, ".mod-inspector").ClassList, Does.Not.Contain("is-open"));
+    }
+
+    [Test]
+    public async Task The_close_button_closes_a_drawer_that_started_open()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx);
+        var cut = _ctx.Render<ModRouteInspector>(p => p.Add(c => c.Open, true));
+
+        Assert.That(One(cut, ".mod-inspector").ClassList, Does.Contain("is-open"));
+
+        cut.Find(".mod-close").Click();
+
+        Assert.That(One(cut, ".mod-inspector").ClassList, Does.Not.Contain("is-open"));
     }
 
     [Test]
@@ -77,6 +132,58 @@ public sealed class RouteInspectorTests
         await router.GoAsync("http://localhost/about");
 
         await EventuallyAsync(() => All(cut, "li[data-route-template='/added']").Count, Is.EqualTo(1));
+    }
+
+    [TestCase(@"fluent: C:\src\App\Program.cs:71", "fluent: Program.cs:71")]
+    [TestCase("fluent: /home/me/App/Program.cs:12", "fluent: Program.cs:12")]
+    [TestCase("fluent: Program.cs:5", "fluent: Program.cs:5")]
+    [TestCase("page: App.Pages.Home (App)", "page: App.Pages.Home (App)")]
+    public void A_source_shows_only_the_file_name_of_its_path(string source, string shown)
+    {
+        Assert.That(ModRouteInspector.DisplaySource(source), Is.EqualTo(shown));
+    }
+
+    [Test]
+    public async Task A_route_row_links_to_its_address_with_the_values_on_screen()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx, uri: "http://localhost/customers/42");
+
+        var cut = Render();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(One(cut, "li[data-route-template='/'] a.mod-row-link").GetAttribute("href"), Is.EqualTo("/"));
+            Assert.That(One(cut, "li[data-route-template='/about'] a.mod-row-link").GetAttribute("href"), Is.EqualTo("/about"));
+            Assert.That(One(cut, "li[data-route-template='/customers/{id:int}'] a.mod-row-link").GetAttribute("href"), Is.EqualTo("/customers/42"));
+        });
+    }
+
+    [Test]
+    public async Task An_unrelated_route_does_not_borrow_a_value_of_the_page_on_screen()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx, map =>
+        {
+            RouterHarness.Routes(map);
+            map.Route("/other/{id:int}", typeof(ShowProbe), name: "other");
+        }, uri: "http://localhost/customers/42");
+
+        var cut = Render();
+
+        Assert.That(All(cut, "li[data-route-template='/other/{id:int}'] a.mod-row-link"), Is.Empty);
+    }
+
+    [Test]
+    public async Task A_route_whose_values_are_not_on_screen_is_not_a_link()
+    {
+        _ctx.Services.AddModRouterDevTools();
+        await using var router = await RouterHarness.StartAsync(_ctx);
+
+        var cut = Render();
+
+        Assert.That(All(cut, "li[data-route-template='/customers/{id:int}'] a.mod-row-link"), Is.Empty);
+        Assert.That(All(cut, "li[data-route-template='/customers'] a.mod-row-link"), Has.Count.EqualTo(2), "the section and its index");
     }
 
     [Test]
@@ -186,7 +293,7 @@ public sealed class RouteInspectorTests
         await router.GoAsync("http://localhost/customers/7");
 
         var cut = Render(InspectorTab.History);
-        var rows = All(cut, "tr[data-navigation-id]");
+        var rows = All(cut, "li[data-navigation-id]");
 
         Assert.Multiple(() =>
         {
@@ -194,6 +301,7 @@ public sealed class RouteInspectorTests
             Assert.That(rows[0].TextContent, Does.Contain("/customers/7"), "newest first");
             Assert.That(rows[0].TextContent, Does.Contain("Committed"));
             Assert.That(rows[0].TextContent, Does.Contain("loader"));
+            Assert.That(rows[0].QuerySelector("a.mod-row-link")!.GetAttribute("href"), Is.EqualTo("/customers/7"), "a row links to its target");
         });
     }
 
@@ -203,10 +311,10 @@ public sealed class RouteInspectorTests
         _ctx.Services.AddModRouterDevTools();
         await using var router = await RouterHarness.StartAsync(_ctx, configure: o => o.Diagnostics.HistorySize = 20);
         var cut = Render(InspectorTab.History);
-        var before = All(cut, "tr[data-navigation-id]").Count;
+        var before = All(cut, "li[data-navigation-id]").Count;
 
         await router.GoAsync("http://localhost/about");
 
-        await EventuallyAsync(() => All(cut, "tr[data-navigation-id]").Count, Is.EqualTo(before + 1));
+        await EventuallyAsync(() => All(cut, "li[data-navigation-id]").Count, Is.EqualTo(before + 1));
     }
 }

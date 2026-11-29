@@ -10,7 +10,7 @@
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\ModRouter\ModRouter.csproj" />
-		<!-- The route inspector on /devtools; it renders only in Development (see Program.cs). -->
+		<!-- The route inspector in MainLayout; it renders only in Development (see Program.cs). -->
 		<ProjectReference Include="..\ModRouter.DevTools\ModRouter.DevTools.csproj" />
 		<!-- Typed helpers (RouteNames, Get...Url, NavigateTo...Async) for the pages that carry [Route] and [RouteName]. -->
 		<ProjectReference Include="..\ModRouter.Generators\ModRouter.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

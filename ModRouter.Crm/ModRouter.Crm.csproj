@@ -16,6 +16,8 @@
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\ModRouter\ModRouter.csproj" />
+		<!-- The route inspector in ShellLayout; it renders only in Development (see Program.cs), so the published demo does not show it. -->
+		<ProjectReference Include="..\ModRouter.DevTools\ModRouter.DevTools.csproj" />
 	</ItemGroup>
 	<!-- Rebuild the stylesheet when Tailwind is installed (npm install). Without it the checked-in output.css is used as it is. -->
 	<Target Name="RunTailwind" BeforeTargets="BeforeBuild" Condition="Exists('$(MSBuildProjectDirectory)\node_modules\.bin\tailwindcss.cmd') Or Exists('$(MSBuildProjectDirectory)/node_modules/.bin/tailwindcss')">

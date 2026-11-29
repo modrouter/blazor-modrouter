@@ -7,7 +7,8 @@ Reference it only in development; nothing in it is meant for production.
 dotnet add package ModRouter.DevTools --prerelease
 ```
 
-- **Route inspector.** `<ModRouteInspector />` shows the route table the router compiled, as a tree: each route's template, name, guards, loader and
+- **Route inspector.** `<ModRouteInspector />`, placed once in the layout, is a small launcher in the corner that opens a drawer from the right over
+  the page. It shows the route table the router compiled, as a tree: each route's template, name, guards, loader and
   where it was declared, with the levels of the page on screen highlighted. Its other tabs explain how any address matches and list the recent navigations.
   It renders only after the app opts in:
 
