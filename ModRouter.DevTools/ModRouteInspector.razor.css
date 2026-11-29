@@ -131,3 +131,18 @@
     border: 1px solid var(--ins-line);
     border-radius: 4px;
 }
+
+.mod-inspector li.is-selected > .mod-inspector-route {
+    background: var(--ins-current);
+    border-radius: 4px;
+}
+
+.mod-inspector-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ins-muted);
+}
+
+.mod-inspector-summary {
+    margin: 8px 0;
+}

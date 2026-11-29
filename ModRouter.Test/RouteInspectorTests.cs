@@ -84,4 +84,67 @@ public sealed class RouteInspectorTests
 
         Assert.That(Render().Markup, Does.Contain("No routes."));
     }
+
+    // ---- explain ----------------------------------------------------------------------------------------------------
+
+    static void ExplainRoutes(Core.Definitions.RouteMap map) => map
+        .Route("/", typeof(HomeProbe), name: "home")
+        .Route("/customers/new", typeof(ShowProbe), name: "customer-new")
+        .Route("/customers/{id:int}", typeof(DetailsProbe), name: "customer");
+
+    async Task<(RouterHarness Router, IRenderedComponent<ModRouteInspector> Cut)> ExplainAsync(string uri = "http://localhost/")
+    {
+        _ctx.Services.AddModRouterDevTools();
+        var router = await RouterHarness.StartAsync(_ctx, ExplainRoutes, uri);
+
+        return (router, Render(InspectorTab.Explain));
+    }
+
+    [Test]
+    public async Task Explain_shows_every_candidate_and_marks_the_winner()
+    {
+        var (router, cut) = await ExplainAsync();
+        await using var _ = router;
+
+        cut.Find("#mod-inspector-address").Input("/customers/new");
+
+        Assert.Multiple(() =>
+        {
+            var winner = One(cut, "li[data-candidate='/customers/new']");
+            Assert.That(winner.GetAttribute("data-verdict"), Is.EqualTo("Matched"));
+            Assert.That(winner.ClassList, Does.Contain("is-selected"));
+            Assert.That(One(cut, "li[data-candidate='/customers/{id:int}']").GetAttribute("data-verdict"), Is.EqualTo("ConstraintFailed"));
+        });
+    }
+
+    [Test]
+    public async Task Explain_drops_the_query_and_fragment()
+    {
+        var (router, cut) = await ExplainAsync();
+        await using var _ = router;
+
+        cut.Find("#mod-inspector-address").Input("/customers/5?tab=a#x");
+
+        Assert.That(One(cut, "li[data-candidate='/customers/{id:int}']").ClassList, Does.Contain("is-selected"));
+    }
+
+    [Test]
+    public async Task A_malformed_address_says_so()
+    {
+        var (router, cut) = await ExplainAsync();
+        await using var _ = router;
+
+        cut.Find("#mod-inspector-address").Input("/a%E0%A4");
+
+        Assert.That(cut.Markup, Does.Contain("The address has an invalid percent-escape."));
+    }
+
+    [Test]
+    public async Task The_address_box_starts_with_the_page_on_screen()
+    {
+        var (router, cut) = await ExplainAsync("http://localhost/customers/42");
+        await using var _ = router;
+
+        Assert.That(One(cut, "#mod-inspector-address").GetAttribute("value"), Is.EqualTo("/customers/42"));
+    }
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using ModRouter.Core.Compilation;
 using ModRouter.Core.Definitions;
+using ModRouter.Core.Matching;
 using ModRouter.Navigation;
 
 namespace ModRouter.DevTools;
@@ -50,6 +51,8 @@ public sealed partial class ModRouteInspector : ComponentBase, IDisposable
         _tab = Tab;
         _nodes = RouteTree.From(Routes.Table);
         ReadCurrent();
+        _address = Navigation.Current?.Path is { Length: > 0 } path ? path : "/";
+        Explain();
         Navigation.RouteStateChanged += OnRouteStateChanged;
     }
 
@@ -72,6 +75,25 @@ public sealed partial class ModRouteInspector : ComponentBase, IDisposable
         => _current = new HashSet<RouteDefinition>(Navigation.Current?.Chain?.Matches.Select(level => level.Route) ?? [], ReferenceEqualityComparer.Instance);
 
     void Select(InspectorTab tab) => _tab = tab;
+
+    // ---- explain ------------------------------------------------------------------------------------------------------
+
+    string _address = "/";
+    RouteExplanation? _explanation;
+
+    void OnAddress(ChangeEventArgs args)
+    {
+        _address = args.Value as string ?? string.Empty;
+        Explain();
+    }
+
+    // Explain takes an application-relative path: the query and the fragment are not part of matching.
+    void Explain()
+    {
+        var end = _address.IndexOfAny(['?', '#']);
+        var path = end < 0 ? _address : _address[..end];
+        _explanation = Routes.Table.Explain(path.Length == 0 ? "/" : path);
+    }
 
     bool IsCurrent(RouteNode node) => _current.Contains(node.Definition);
 }

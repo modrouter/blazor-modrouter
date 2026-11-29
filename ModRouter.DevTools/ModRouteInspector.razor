@@ -27,6 +27,53 @@
                 </ul>
             }
         }
+        else if (_tab == InspectorTab.Explain)
+        {
+            <label class="mod-inspector-label" for="mod-inspector-address">Address (without the base path)</label>
+            <input id="mod-inspector-address" value="@_address" spellcheck="false" autocomplete="off" @oninput="OnAddress" />
+
+            if (_explanation is { } explanation)
+            {
+                if (explanation.IsMalformed)
+                {
+                    <p class="mod-inspector-empty">The address has an invalid percent-escape.</p>
+                }
+                else
+                {
+                    <p class="mod-inspector-summary">
+                        @if (explanation.SelectedTemplate is null)
+                        {
+                            <text>No route matches.</text>
+                        }
+                        else
+                        {
+                            <text>Selected: </text><code>@explanation.SelectedTemplate</code>
+                        }
+                    </p>
+                    <ul class="mod-inspector-tree">
+                        @foreach (var candidate in explanation.Candidates)
+                        {
+                            var selected = candidate.Template == explanation.SelectedTemplate;
+                            <li data-candidate="@candidate.Template" data-verdict="@candidate.Verdict" class="@(selected ? "is-selected" : null)">
+                                <div class="mod-inspector-route">
+                                    <code class="mod-inspector-template">@candidate.Template</code>
+                                    @if (candidate.RouteName is not null)
+                                    {
+                                        <span class="mod-inspector-name">@candidate.RouteName</span>
+                                    }
+                                    <span class="mod-inspector-badge">@candidate.Verdict</span>
+                                    @if (candidate.IsAlias)
+                                    {
+                                        <span class="mod-inspector-badge">alias</span>
+                                    }
+                                </div>
+                                <small class="mod-inspector-source">@string.Join(" · ", candidate.Verdicts)@(candidate.PrecedenceReason is null ? null : " — " + candidate.PrecedenceReason)</small>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+        }
     </section>
 }
 
