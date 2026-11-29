@@ -56,8 +56,13 @@ waits for the user the old page and URL stay, `IsNavigating` is true, and a newe
 `context.CancellationToken`. Cancel keeps the old page and URL for a link, `NavigateTo`, and Back and Forward alike. A guard
 that throws fails the navigation (`NavigationStatus.Failed` with the exception) and the page stays. A leave guard does not run for
 the first load, a reload, the later hops of a redirect chain (the first hop asked), a level that showed an error instead of its
-page, or a navigation out of the application: the router cannot ask there, so use a `NavigationLock` with
-`ConfirmExternalNavigation` for the browser's own prompt.
+page, or a navigation out of the application (a closed tab, a reload, a typed URL): the browser decides those at once and shows
+only its own prompt, so the router cannot ask. Render Blazor's `NavigationLock` in the page for that prompt; it works alongside the
+router and follows the page's state on every render:
+
+```razor
+<NavigationLock ConfirmExternalNavigation="@Draft.IsDirty" />
+```
 
 **A component that guards itself.** A route component that implements `IRouteNavigationLock` is asked on the instance on screen,
 so the page answers from its own state without a service in between:

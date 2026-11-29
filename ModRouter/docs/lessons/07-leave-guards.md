@@ -53,7 +53,14 @@ Nothing in ModRouter draws the question. The CRM's `DialogService` is an ordinar
 
 ### When it is asked, and when it is not
 
-A level is *left* when the target does not show the same route at that depth: another page, a sibling, a parent, or an address that matches nothing. It is **not** left when only the values change on the same route (edit account 3, then edit account 5), or when a child opens. A leave guard also does not run for the first load, for a reload, or when the visitor leaves the app by closing the tab. For that last case, use a `NavigationLock` with `ConfirmExternalNavigation` for the browser's own prompt. See [Navigation](../navigation.md).
+A level is *left* when the target does not show the same route at that depth: another page, a sibling, a parent, or an address that matches nothing. It is **not** left when only the values change on the same route (edit account 3, then edit account 5), or when a child opens. A leave guard also does not run for the first load, for a reload, or when the visitor leaves the app by closing the tab or typing another address: the browser decides those at once and will not wait for a dialog. For them the edit page uses Blazor's own `NavigationLock`, which turns on the browser's "leave this site?" prompt while the draft is dirty:
+
+```razor
+@* ModRouter.Crm/Crm/Pages/AccountEdit.razor *@
+<NavigationLock ConfirmExternalNavigation="@Draft.IsDirty" />
+```
+
+It is a parameter, so it follows every keystroke with no extra code. See [Navigation](../navigation.md).
 
 The edit page needs the case in the middle: moving from one account's form to another's is the same route, so the route's guard is not asked. A page can guard itself without a service by implementing `IRouteNavigationLock`. It is asked in the same cases as a leave guard, and also when the same route stays but its values change:
 
@@ -77,5 +84,6 @@ The page asks only for a parameter change and leaves a real leave to the route's
 - It can ask the visitor, and answer allow, cancel or redirect.
 - It reads the page's state through a service, and the dialog is an ordinary service too.
 - It is not asked for a same-route change of values; `IRouteNavigationLock` covers that case.
+- Closing the tab or typing a URL cannot be asked; Blazor's `NavigationLock` with `ConfirmExternalNavigation` turns on the browser's own prompt.
 
 Next: [Lesson 8, Names and redirects](08-names-and-redirects.md).

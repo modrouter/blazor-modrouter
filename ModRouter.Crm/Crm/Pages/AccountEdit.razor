@@ -1,4 +1,6 @@
 @* Chapter 7. The page keeps its unsaved text in EditDraft; the leave guard on this route asks the draft whether anything is unsaved. *@
+@* Closing the tab, reloading or typing a URL never reaches the router: Blazor's NavigationLock turns on the browser's own prompt instead. *@
+<NavigationLock ConfirmExternalNavigation="@Draft.IsDirty" />
 <section class="max-w-xl rounded-xlarge border border-stroke2 bg-background p-5 shadow-card">
     <h2 class="text-base font-semibold">Edit account</h2>
     <p class="mt-1 text-sm text-foreground3">Change the name, then click any link or the Back button of the frame.</p>
