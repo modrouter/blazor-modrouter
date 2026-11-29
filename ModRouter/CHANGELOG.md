@@ -5,6 +5,14 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
 
 ## Unreleased
 
+### Added
+
+- **An optional default stylesheet.** `_content/ModRouter/mod-router.css` styles the progress bar, breadcrumb, route links and the default
+  error message through `--mod-*` CSS variables, with single-class selectors so any class rule of the app linked after it wins. The components carry stable class
+  hooks (`mod-breadcrumb*`, `mod-route-link`, `mod-route-error`, `mod-navigation-progress`; `RouteBreadcrumb.CssClass` and `RouteLink.CssClass`
+  name the root classes). `ModNavigationIndicator` without content now renders a progress bar, named by its new `Label` parameter. See
+  [Styling](docs/styling.md).
+
 ### Changed
 
 - **Redirects stay in the application (breaking).** `Redirect(url)` on `RouteGuardResult`, `RouteLeaveResult` and `StageResult` now fails the

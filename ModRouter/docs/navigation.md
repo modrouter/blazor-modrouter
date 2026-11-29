@@ -163,7 +163,8 @@ canceled first navigation are router-level errors (`RouteFailure.RedirectLoop` /
 ```
 
 `ModNavigationIndicator` renders its content while a navigation runs, but only after `Delay` (150 ms by default, measured
-with `TimeProvider`), so fast navigations never flash it: put it in the layout. `INavigationService` adds
+with `TimeProvider`), so fast navigations never flash it: put it in the layout. Without content it renders a thin progress
+bar, styled by the optional stylesheet (see [Styling](styling.md)). `INavigationService` adds
 `IsNavigating`, `NavigatingChanged`, `CurrentError` and `ReloadAsync()`.
 
 ## Caching loader data, revalidating and preloading

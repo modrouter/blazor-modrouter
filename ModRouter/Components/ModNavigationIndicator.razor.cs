@@ -24,9 +24,15 @@ public sealed partial class ModNavigationIndicator : ComponentBase, IDisposable
 
     /// <summary>
     /// The content shown while a navigation that outlasts <see cref="Delay"/> is in progress, such as a progress bar.
+    /// Without it the indicator renders <c>&lt;div class="mod-navigation-progress" role="progressbar"&gt;</c>, a thin bar
+    /// at the top of the page once <c>_content/ModRouter/mod-router.css</c> is included.
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The accessible name of the default progress bar (used only without <see cref="ChildContent"/>).</summary>
+    [Parameter]
+    public string Label { get; set; } = "Loading";
 
     [Inject]
     INavigationService Navigation { get; set; } = default!;

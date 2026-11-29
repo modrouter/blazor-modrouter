@@ -692,6 +692,7 @@ public sealed class CompatibilityRouterTests
         var cut = Mount("http://localhost/admin", p => p.Add(a => a.PlainRouteView, true));
 
         AssertInErrorHost(One(cut, "#layout [data-mod-route-error=\"NotAuthorized\"]"));
+        Assert.That(One(cut, "[data-mod-route-error]").ClassList, Does.Contain("mod-route-error"), "the default stylesheet's hook");
     }
 
     [Test]

@@ -5,7 +5,7 @@
 <a @attributes="AdditionalAttributes"
    href="@(Disabled ? null : _state.Href)"
    target="@(Disabled ? null : Target)"
-   class="@_state.ClassName(Class)"
+   class="@AnchorClass"
    style="@Style"
    role="@(Disabled ? "link" : null)"
    aria-disabled="@(Disabled ? "true" : null)"

@@ -56,9 +56,10 @@ internal static class RouteErrorContent
         else
         {
             builder.OpenElement(FirstContentSequence, "div");
-            builder.AddAttribute(FirstContentSequence + 1, "role", "alert");
-            builder.AddAttribute(FirstContentSequence + 2, "data-mod-route-error", error.Kind.ToString());
-            builder.AddContent(FirstContentSequence + 3, error.Message);
+            builder.AddAttribute(FirstContentSequence + 1, "class", "mod-route-error");
+            builder.AddAttribute(FirstContentSequence + 2, "role", "alert");
+            builder.AddAttribute(FirstContentSequence + 3, "data-mod-route-error", error.Kind.ToString());
+            builder.AddContent(FirstContentSequence + 4, error.Message);
             builder.CloseElement();
         }
 

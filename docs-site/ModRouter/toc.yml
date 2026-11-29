@@ -47,6 +47,8 @@
   href: ../../ModRouter/docs/hosting.md
 - name: Observability
   href: ../../ModRouter/docs/observability.md
+- name: Styling
+  href: ../../ModRouter/docs/styling.md
 - name: Configuration
   href: ../../ModRouter/docs/configuration.md
 - name: Development

@@ -54,6 +54,23 @@ public sealed class RouteBreadcrumbTests
     }
 
     [Test]
+    public async Task Every_part_carries_a_class_hook_for_the_default_stylesheet()
+    {
+        await using var router = await RouterHarness.StartAsync(_ctx, uri: "http://localhost/customers/42");
+
+        var cut = Render(p => p.Add(b => b.Class, "mine"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(One(cut, "nav").GetAttribute("class"), Is.EqualTo("mod-breadcrumb mine"));
+            Assert.That(All(cut, "ol.mod-breadcrumb-list > li.mod-breadcrumb-item"), Has.Count.EqualTo(2));
+            Assert.That(One(cut, "a.mod-breadcrumb-link").TextContent, Is.EqualTo("Customers"));
+            Assert.That(One(cut, "span.mod-breadcrumb-current").TextContent, Is.EqualTo("Customer 42"));
+            Assert.That(All(cut, "span.mod-breadcrumb-separator"), Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
     public async Task A_three_level_chain_uses_the_matched_paths_as_hrefs()
     {
         await using var router = await RouterHarness.StartAsync(_ctx, uri: $"http://localhost/customers/42/orders/{OrderId}");

@@ -4,7 +4,8 @@ namespace ModRouter.Test;
 
 /// <summary>
 /// The guided lessons quote real code from <c>ModRouter.Crm</c>. A code block whose first line names a CRM file
-/// (<c>// ModRouter.Crm/Crm/CrmRoutes.cs</c> or <c>@* ModRouter.Crm/Crm/Pages/AccountPage.razor *@</c>) must consist of lines that exist in
+/// (<c>// ModRouter.Crm/Crm/CrmRoutes.cs</c>, <c>@* ModRouter.Crm/Crm/Pages/AccountPage.razor *@</c> or
+/// <c>/* ModRouter.Crm/wwwroot/css/theme.css */</c>) must consist of lines that exist in
 /// that file, so a lesson cannot drift away from the code it teaches. A line that is only an ellipsis is skipped.
 /// </summary>
 [TestFixture]
@@ -81,7 +82,7 @@ public sealed partial class CrmSnippetTests
             var body = lines[(i + 1)..end];
             var match = body.Length > 0 ? CrmPath().Match(body[0]) : Match.Empty;
 
-            if (match.Success && (body[0].TrimStart().StartsWith("//", StringComparison.Ordinal) || body[0].TrimStart().StartsWith("@*", StringComparison.Ordinal)))
+            if (match.Success && (body[0].TrimStart().StartsWith("//", StringComparison.Ordinal) || body[0].TrimStart().StartsWith("@*", StringComparison.Ordinal) || body[0].TrimStart().StartsWith("/*", StringComparison.Ordinal)))
             {
                 var code = body.Skip(1).Select(l => l.Trim()).Where(l => l.Length > 0 && l is not ("..." or "// ...")).ToList();
 

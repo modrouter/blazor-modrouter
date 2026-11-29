@@ -55,11 +55,9 @@
     *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-.crm-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin: 0; padding: 0; list-style: none; font-size: .8125rem; color: hsl(var(--foreground3)); }
-.crm-crumbs li > [aria-hidden="true"] { margin-left: .375rem; color: hsl(var(--foreground3)); }
-.crm-crumbs a { color: hsl(var(--brandForegroundLink)); text-decoration: none; }
-.crm-crumbs a:hover { text-decoration: underline; }
-.crm-crumbs [aria-current="page"] { color: hsl(var(--foreground)); font-weight: 600; }
+/* The breadcrumb is styled by ModRouter's stylesheet through the variables in theme.css; the CRM only adds its link underline. */
+.mod-breadcrumb-link { text-decoration: none; }
+.mod-breadcrumb-link:hover { text-decoration: underline; }
 
 /* Native dialog (the confirm dialog) and its backdrop. */
 dialog.crm-dialog { padding: 0; border: 1px solid hsl(var(--stroke2)); border-radius: var(--radius-xlarge); background: hsl(var(--background)); color: hsl(var(--foreground)); box-shadow: 0 32px 64px rgb(0 0 0 / 28%); width: min(26rem, calc(100vw - 2rem)); }

@@ -132,3 +132,16 @@
     --statusGreen: 117 50% 50%;
     --statusViolet: 265 50% 70%;
 }
+
+/* ModRouter's optional stylesheet (_content/ModRouter/mod-router.css) styles its components through --mod-* variables.
+   The CRM points them at its own tokens once, here, so the breadcrumb and route links follow the theme, light and dark.
+   index.html links it before the CRM's stylesheets, so the CRM's own classes (crm-nav-link, crm-tab, ...) still win. */
+:root {
+    --mod-accent: hsl(var(--brandForegroundLink));
+    --mod-breadcrumb-font-size: .8125rem;
+    --mod-breadcrumb-gap: .375rem;
+    --mod-breadcrumb-link-color: hsl(var(--brandForegroundLink));
+    --mod-breadcrumb-current-color: hsl(var(--foreground));
+    --mod-breadcrumb-separator-color: hsl(var(--foreground3));
+    --mod-breadcrumb-separator-opacity: 1;
+}

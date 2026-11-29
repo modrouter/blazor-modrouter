@@ -255,7 +255,7 @@ public sealed class LoadingComponentTests
 
     // ---- ModNavigationIndicator ---------------------------------------------------------------------------------
 
-    (IRenderedComponent<ModNavigationIndicator> Cut, RouteStateStore Store, FakeTimeProvider Time) MountIndicator(TimeSpan? delay = null)
+    (IRenderedComponent<ModNavigationIndicator> Cut, RouteStateStore Store, FakeTimeProvider Time) MountIndicator(TimeSpan? delay = null, bool withContent = true)
     {
         var time = new FakeTimeProvider();
         _ctx.Services.AddSingleton<TimeProvider>(time);
@@ -264,7 +264,10 @@ public sealed class LoadingComponentTests
 
         var cut = _ctx.Render<ModNavigationIndicator>(p =>
         {
-            p.Add(c => c.ChildContent, Markup("<progress id=\"busy\"></progress>"));
+            if (withContent)
+            {
+                p.Add(c => c.ChildContent, Markup("<progress id=\"busy\"></progress>"));
+            }
 
             if (delay is { } value)
             {
@@ -291,6 +294,17 @@ public sealed class LoadingComponentTests
         store.SetNavigating(false);
 
         await EventuallyAsync(() => All(cut, "#busy"), Is.Empty);
+    }
+
+    [Test]
+    public async Task Without_content_the_indicator_shows_the_default_progress_bar()
+    {
+        var (cut, store, _) = MountIndicator(TimeSpan.Zero, withContent: false);
+        Assert.That(cut.Markup.Trim(), Is.Empty);
+
+        store.SetNavigating(true);
+
+        await EventuallyAsync(() => All(cut, "div.mod-navigation-progress[role=progressbar][aria-label=Loading]").Count, Is.EqualTo(1));
     }
 
     [Test]

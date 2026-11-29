@@ -7,12 +7,19 @@ namespace ModRouter.Components;
 /// The breadcrumb trail of the current page as plain <c>nav</c> and <c>ol</c> markup, built from the committed route
 /// chain: each level contributes its route title (or its <c>.Breadcrumb(...)</c> label), index routes and untitled or
 /// hidden levels contribute nothing, every crumb but the last is a real link, and the last is the current page. It
-/// follows navigation by itself and renders nothing when no route matched. It carries no styling.
+/// follows navigation by itself and renders nothing when no route matched. It carries no inline styling, only class
+/// hooks (<c>mod-breadcrumb</c>, <c>mod-breadcrumb-list</c>, <c>-item</c>, <c>-link</c>, <c>-current</c>, <c>-ellipsis</c>,
+/// <c>-separator</c>) that the optional <c>_content/ModRouter/mod-router.css</c> styles through CSS variables.
 /// </summary>
 public sealed partial class RouteBreadcrumb : ComponentBase, IDisposable
 {
     /// <summary>The marker the collapsed middle of a long trail shows (see <see cref="MaxItems"/>).</summary>
     public const string Ellipsis = RouteCrumbs.Ellipsis;
+
+    /// <summary>The class the <c>nav</c> element always carries, before <see cref="Class"/>.</summary>
+    public const string CssClass = "mod-breadcrumb";
+
+    string NavClass => string.IsNullOrWhiteSpace(Class) ? CssClass : CssClass + " " + Class;
 
     IReadOnlyList<RouteCrumb> _crumbs = [];
 
@@ -38,7 +45,7 @@ public sealed partial class RouteBreadcrumb : ComponentBase, IDisposable
     [Parameter]
     public string AriaLabel { get; set; } = "Breadcrumb";
 
-    /// <summary>CSS classes of the <c>nav</c> element.</summary>
+    /// <summary>CSS classes of the <c>nav</c> element, added after <see cref="CssClass"/>.</summary>
     [Parameter]
     public string? Class { get; set; }
 

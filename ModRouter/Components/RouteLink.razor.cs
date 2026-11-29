@@ -22,12 +22,18 @@ public enum RoutePreload
 /// <see cref="Parameters"/> (or a plain <see cref="Href"/>); it renders <c>aria-current</c> and the class
 /// <see cref="ActiveClass"/> when it points at the current page and follows navigation by itself. An unknown route name
 /// or a missing required parameter throws while rendering, like <c>INavigationService.GetRouteUrl</c>. It carries no
-/// styling.
+/// inline styling, only the class hooks <see cref="CssClass"/> and <see cref="ActiveClass"/> that the optional
+/// <c>_content/ModRouter/mod-router.css</c> styles through CSS variables.
 /// </summary>
 public sealed partial class RouteLink : ComponentBase, IDisposable
 {
     /// <summary>The CSS class added to the link while it counts as the current page (see <see cref="Match"/>).</summary>
     public const string ActiveClass = RouteLinkState.ActiveClass;
+
+    /// <summary>The class the anchor always carries, before <see cref="Class"/>.</summary>
+    public const string CssClass = "mod-route-link";
+
+    string AnchorClass => _state.ClassName(string.IsNullOrWhiteSpace(Class) ? CssClass : CssClass + " " + Class)!;
 
     RouteLinkState _state;
     RoutePreloader? _preloader;
@@ -89,7 +95,7 @@ public sealed partial class RouteLink : ComponentBase, IDisposable
     [Parameter]
     public TimeSpan PreloadDelay { get; set; } = TimeSpan.FromMilliseconds(50);
 
-    /// <summary>CSS classes of the anchor; <see cref="ActiveClass"/> is added while the link is the current page.</summary>
+    /// <summary>CSS classes of the anchor, after <see cref="CssClass"/>; <see cref="ActiveClass"/> is added while the link is the current page.</summary>
     [Parameter]
     public string? Class { get; set; }
 

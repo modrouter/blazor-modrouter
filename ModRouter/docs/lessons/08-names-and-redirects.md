@@ -47,10 +47,21 @@ The breadcrumb is not a list you maintain. It reads the matched chain of levels,
 
 ```razor
 @* ModRouter.Crm/Crm/CrmLayout.razor *@
-<RouteBreadcrumb Home="Dashboard" Class="crm-crumbs mb-3" />
+<RouteBreadcrumb Home="Dashboard" Class="mb-3" />
 ```
 
 Move a page to another place in the table and its breadcrumb follows.
+
+Its look comes from ModRouter's optional stylesheet, `_content/ModRouter/mod-router.css`, which the CRM links in `index.html`. The stylesheet reads `--mod-*` variables, and the CRM points them at its own theme tokens once, so the breadcrumb follows the light and dark themes with no CSS of its own:
+
+```css
+/* ModRouter.Crm/wwwroot/css/theme.css */
+--mod-accent: hsl(var(--brandForegroundLink));
+--mod-breadcrumb-link-color: hsl(var(--brandForegroundLink));
+--mod-breadcrumb-current-color: hsl(var(--foreground));
+```
+
+`index.html` links the stylesheet before the CRM's own, so the CRM's link classes still win over it. See [Styling](../styling.md).
 
 ### Typed names
 

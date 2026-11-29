@@ -284,6 +284,18 @@ public sealed class RouteLinkTests
     }
 
     [Test]
+    public async Task The_anchor_always_carries_the_style_hook_before_the_callers_class()
+    {
+        await using var router = await RouterHarness.StartAsync(_ctx, uri: "http://localhost/");
+
+        var plain = Render(p => p.Add(l => l.Route, "about"));
+        var styled = Render(p => p.Add(l => l.Route, "about").Add(l => l.Class, "my-link"));
+
+        Assert.That(Attribute(plain, "class"), Is.EqualTo(RouteLink.CssClass));
+        Assert.That(Attribute(styled, "class"), Is.EqualTo("mod-route-link my-link"));
+    }
+
+    [Test]
     public async Task The_link_renders_a_plain_anchor_and_passes_style_and_title_through()
     {
         await using var router = await RouterHarness.StartAsync(_ctx);

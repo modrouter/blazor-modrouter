@@ -3,22 +3,22 @@
 
 @if (_crumbs.Count > 0)
 {
-    <nav @attributes="AdditionalAttributes" class="@Class" style="@Style" aria-label="@AriaLabel">
-        <ol>
+    <nav @attributes="AdditionalAttributes" class="@NavClass" style="@Style" aria-label="@AriaLabel">
+        <ol class="mod-breadcrumb-list">
             @foreach (var crumb in _crumbs)
             {
-                <li>
+                <li class="mod-breadcrumb-item">
                     @if (crumb.Href is not null)
                     {
-                        <a href="@crumb.Href">@crumb.Label</a>
+                        <a class="mod-breadcrumb-link" href="@crumb.Href">@crumb.Label</a>
                     }
                     else
                     {
-                        <span aria-current="@(crumb.IsCurrent ? "page" : null)">@crumb.Label</span>
+                        <span class="@(crumb.IsCurrent ? "mod-breadcrumb-current" : "mod-breadcrumb-ellipsis")" aria-current="@(crumb.IsCurrent ? "page" : null)">@crumb.Label</span>
                     }
                     @if (!crumb.IsCurrent)
                     {
-                        <span aria-hidden="true">@Separator</span>
+                        <span class="mod-breadcrumb-separator" aria-hidden="true">@Separator</span>
                     }
                 </li>
             }

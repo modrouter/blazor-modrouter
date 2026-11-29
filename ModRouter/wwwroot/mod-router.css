@@ -1,0 +1,143 @@
+/*
+ * ModRouter default styles (optional).
+ *   <link rel="stylesheet" href="_content/ModRouter/mod-router.css" />
+ *
+ * Link it before the app's own stylesheets. Every selector is a single class (plus a state), so it beats element
+ * resets such as a { color: inherit }, and any class rule of the app that comes later wins over it. Restyle by setting
+ * the variables below, on :root for the whole app or on any element for the part of the page inside it. Colors default
+ * to currentColor and the accent, so the styles follow a dark theme.
+ */
+
+:root {
+    /* Shared */
+    --mod-accent: #2563eb;
+
+    /* Navigation progress bar (<ModNavigationIndicator /> without content) */
+    --mod-progress-color: var(--mod-accent);
+    --mod-progress-track: transparent;
+    --mod-progress-height: 3px;
+    --mod-progress-z-index: 1000;
+    --mod-progress-duration: 1.2s;
+
+    /* Breadcrumb (<RouteBreadcrumb />) */
+    --mod-breadcrumb-gap: 0.5em;
+    --mod-breadcrumb-font-size: inherit;
+    --mod-breadcrumb-link-color: inherit;
+    --mod-breadcrumb-link-hover-color: var(--mod-accent);
+    --mod-breadcrumb-current-color: inherit;
+    --mod-breadcrumb-current-weight: 600;
+    --mod-breadcrumb-separator-color: currentColor;
+    --mod-breadcrumb-separator-opacity: 0.5;
+
+    /* Route link (<RouteLink />) */
+    --mod-route-link-active-color: var(--mod-accent);
+    --mod-route-link-active-weight: 600;
+    --mod-route-link-disabled-opacity: 0.5;
+
+    /* Default error message (an error or not-authorized level without a fragment of its own) */
+    --mod-route-error-color: inherit;
+    --mod-route-error-background: color-mix(in srgb, #dc2626 8%, transparent);
+    --mod-route-error-border: #dc2626;
+    --mod-route-error-padding: 0.75em 1em;
+    --mod-route-error-radius: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --mod-accent: #60a5fa;
+        --mod-route-error-border: #f87171;
+        --mod-route-error-background: color-mix(in srgb, #f87171 12%, transparent);
+    }
+}
+
+/* Navigation progress: an indeterminate bar along the top edge of the viewport. */
+.mod-navigation-progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: var(--mod-progress-z-index);
+    height: var(--mod-progress-height);
+    overflow: hidden;
+    background: var(--mod-progress-track);
+    pointer-events: none;
+}
+
+.mod-navigation-progress::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: var(--mod-progress-color);
+    animation: mod-navigation-progress var(--mod-progress-duration) ease-in-out infinite;
+}
+
+@keyframes mod-navigation-progress {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mod-navigation-progress::before {
+        width: 100%;
+        animation: none;
+        opacity: 0.6;
+    }
+}
+
+/* Breadcrumb: one line of crumbs that wraps when it must. */
+.mod-breadcrumb {
+    font-size: var(--mod-breadcrumb-font-size);
+}
+
+.mod-breadcrumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mod-breadcrumb-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mod-breadcrumb-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--mod-breadcrumb-gap);
+}
+
+.mod-breadcrumb-link {
+    color: var(--mod-breadcrumb-link-color);
+}
+
+.mod-breadcrumb-link:hover {
+    color: var(--mod-breadcrumb-link-hover-color);
+}
+
+.mod-breadcrumb-current {
+    color: var(--mod-breadcrumb-current-color);
+    font-weight: var(--mod-breadcrumb-current-weight);
+}
+
+.mod-breadcrumb-separator {
+    color: var(--mod-breadcrumb-separator-color);
+    opacity: var(--mod-breadcrumb-separator-opacity);
+}
+
+/* Route link: the current page stands out; a disabled link looks inert. Other links keep the app's own link style. */
+.mod-route-link-active {
+    color: var(--mod-route-link-active-color);
+    font-weight: var(--mod-route-link-active-weight);
+}
+
+.mod-route-link[aria-disabled="true"] {
+    opacity: var(--mod-route-link-disabled-opacity);
+    cursor: default;
+}
+
+/* Default error message */
+.mod-route-error {
+    color: var(--mod-route-error-color);
+    background: var(--mod-route-error-background);
+    border-inline-start: 3px solid var(--mod-route-error-border);
+    border-radius: var(--mod-route-error-radius);
+    padding: var(--mod-route-error-padding);
+}
