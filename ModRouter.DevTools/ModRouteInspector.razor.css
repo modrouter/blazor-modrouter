@@ -1,0 +1,133 @@
+/* The inspector keeps its own colors so it stays readable on any app background. */
+.mod-inspector {
+    --ins-bg: #ffffff;
+    --ins-fg: #1f2328;
+    --ins-muted: #656d76;
+    --ins-line: #d0d7de;
+    --ins-accent: #0969da;
+    --ins-current: #ddf4ff;
+    --ins-badge: #f6f8fa;
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ins-fg);
+    background: var(--ins-bg);
+    border: 1px solid var(--ins-line);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+    .mod-inspector {
+        --ins-bg: #0d1117;
+        --ins-fg: #e6edf3;
+        --ins-muted: #8d96a0;
+        --ins-line: #30363d;
+        --ins-accent: #4493f8;
+        --ins-current: #12263f;
+        --ins-badge: #161b22;
+    }
+}
+
+.mod-inspector-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--ins-line);
+}
+
+.mod-inspector-tabs button {
+    font: inherit;
+    color: var(--ins-muted);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.mod-inspector-tabs button[aria-selected="true"] {
+    color: var(--ins-fg);
+    border-bottom-color: var(--ins-accent);
+    font-weight: 600;
+}
+
+.mod-inspector ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 16px;
+    border-left: 1px solid var(--ins-line);
+}
+
+.mod-inspector .mod-inspector-tree {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.mod-inspector li {
+    margin: 2px 0;
+}
+
+.mod-inspector li.is-current > .mod-inspector-route {
+    background: var(--ins-current);
+    border-radius: 4px;
+}
+
+.mod-inspector-route {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 4px;
+}
+
+.mod-inspector code,
+.mod-inspector-template {
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.mod-inspector-name {
+    color: var(--ins-accent);
+}
+
+.mod-inspector-component,
+.mod-inspector-source,
+.mod-inspector-empty {
+    color: var(--ins-muted);
+}
+
+.mod-inspector-source {
+    display: block;
+    padding-left: 4px;
+    font-size: 11px;
+}
+
+.mod-inspector-badge {
+    font-size: 11px;
+    padding: 0 6px;
+    border: 1px solid var(--ins-line);
+    border-radius: 10px;
+    background: var(--ins-badge);
+}
+
+.mod-inspector table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.mod-inspector th,
+.mod-inspector td {
+    padding: 3px 6px;
+    border-bottom: 1px solid var(--ins-line);
+    vertical-align: top;
+}
+
+.mod-inspector input {
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 6px;
+    color: var(--ins-fg);
+    background: var(--ins-badge);
+    border: 1px solid var(--ins-line);
+    border-radius: 4px;
+}

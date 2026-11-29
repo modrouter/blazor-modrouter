@@ -1,0 +1,84 @@
+@implements IDisposable
+
+@if (Enabled)
+{
+    <section class="mod-inspector @Class" aria-label="Route inspector">
+        <div class="mod-inspector-tabs" role="tablist">
+            @foreach (var tab in Enum.GetValues<InspectorTab>())
+            {
+                var current = tab;
+                <button type="button" role="tab" data-tab="@current" aria-selected="@(_tab == current ? "true" : "false")" @onclick="() => Select(current)">@current</button>
+            }
+        </div>
+
+        @if (_tab == InspectorTab.Routes)
+        {
+            if (_nodes.Count == 0)
+            {
+                <p class="mod-inspector-empty">No routes.</p>
+            }
+            else
+            {
+                <ul class="mod-inspector-tree">
+                    @foreach (var node in _nodes)
+                    {
+                        RenderNode(node);
+                    }
+                </ul>
+            }
+        }
+    </section>
+}
+
+@{
+    void RenderNode(RouteNode node)
+    {
+        <li data-route-template="@node.FullTemplate" class="@(IsCurrent(node) ? "is-current" : null)">
+            <div class="mod-inspector-route">
+                <code class="mod-inspector-template">@node.FullTemplate</code>
+                @if (node.Name is not null)
+                {
+                    <span class="mod-inspector-name">@node.Name</span>
+                }
+                <span class="mod-inspector-component">@node.ComponentName</span>
+                @if (node.IsIndex)
+                {
+                    <span class="mod-inspector-badge">index</span>
+                }
+                @if (node.IsGroup)
+                {
+                    <span class="mod-inspector-badge">group</span>
+                }
+                @foreach (var guard in node.Guards)
+                {
+                    <span class="mod-inspector-badge" title="guard">@guard</span>
+                }
+                @foreach (var guard in node.LeaveGuards)
+                {
+                    <span class="mod-inspector-badge" title="leave guard">leave: @guard</span>
+                }
+                @if (node.Loader is not null)
+                {
+                    <span class="mod-inspector-badge" title="loader">loader: @node.Loader</span>
+                }
+                @if (node.RedirectTo is not null)
+                {
+                    <span class="mod-inspector-badge" title="redirect rule">→ @node.RedirectTo</span>
+                }
+            </div>
+            @if (node.Source is not null)
+            {
+                <small class="mod-inspector-source">@node.Source</small>
+            }
+            @if (node.Children.Count > 0)
+            {
+                <ul>
+                    @foreach (var child in node.Children)
+                    {
+                        RenderNode(child);
+                    }
+                </ul>
+            }
+        </li>
+    }
+}
