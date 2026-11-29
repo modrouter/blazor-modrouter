@@ -154,7 +154,8 @@ public sealed class RouteInspectorTests
     public async Task With_history_off_the_tab_explains_how_to_turn_it_on()
     {
         _ctx.Services.AddModRouterDevTools();
-        await using var router = await RouterHarness.StartAsync(_ctx);
+        // Explicitly off: the history telemetry mode of the suite turns the history on by default.
+        await using var router = await RouterHarness.StartAsync(_ctx, configure: o => o.Diagnostics.HistorySize = 0);
 
         Assert.That(Render(InspectorTab.History).Markup, Does.Contain("options.Diagnostics.HistorySize"));
     }

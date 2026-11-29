@@ -85,7 +85,7 @@ public void The_route_table_compiles_and_the_important_addresses_resolve()
 }
 ```
 
-When an assertion fails, `table.Explain("/customers/new")` says which routes were candidates and why each lost.
+When an assertion fails, `table.Explain("/customers/new")` says which routes were candidates and why each lost. To see every change to the URL space in code review, compare `RouteTableExport.ToMarkdown(table)` from the [DevTools](devtools.md) package with a checked-in snapshot.
 
 ## When to choose differently
 

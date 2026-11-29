@@ -97,6 +97,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 | [Compatibility](docs/compatibility.md) | Using the built-in `Router`, `RouteView` and `AuthorizeRouteView` shapes, and the compatibility matrix with the test behind every row |
 | [Hosting](docs/hosting.md) | Render modes, prerendering, the HTTP status of a server-rendered page, carrying loader data to the interactive pass, the endpoint requirement |
 | [Observability](docs/observability.md) | Log events, tracing, the navigation history and the outlet warning |
+| [DevTools](docs/devtools.md) | The development-only route inspector (the compiled tree, Explain, the history) and the Markdown, Mermaid and JSON export of the route table |
 | [Styling](docs/styling.md) | The optional default stylesheet, its CSS variables and the class hooks of the components |
 | [Configuration](docs/configuration.md) | `ModRouterOptions`, the options `AddModRouter` takes (the router reads no `appsettings` keys) |
 | [Development](docs/development.md) | Running the tests, the sample and its browser checks, and the benchmarks |

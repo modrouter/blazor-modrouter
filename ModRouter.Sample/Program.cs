@@ -1,5 +1,6 @@
 using ModRouter;
 using ModRouter.Core.Definitions;
+using ModRouter.DevTools;
 using ModRouter.Sample;
 using ModRouter.Sample.Extra;
 using ModRouter.Sample.Features;
@@ -119,7 +120,14 @@ static void FluentOnly(RouteMap routes)
     => routes
     .Route("/loop-a", typeof(HomePage), name: "loop-a").Guard<LoopAGuard>()
     .Route("/loop-b", typeof(HomePage), name: "loop-b").Guard<LoopBGuard>()
-    .Route("/blocked", typeof(HomePage), name: "blocked").Guard<BlockedGuard>();
+    .Route("/blocked", typeof(HomePage), name: "blocked").Guard<BlockedGuard>()
+    .Route("/devtools", typeof(DevToolsPage), name: "devtools", title: "DevTools");
+
+// The route inspector on /devtools: development only, so the published sample renders nothing there.
+if (builder.HostEnvironment.IsDevelopment())
+{
+    builder.Services.AddModRouterDevTools();
+}
 
 var host = builder.Build();
 

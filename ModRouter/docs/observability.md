@@ -7,7 +7,8 @@ Structured log events, tracing, and the navigation history. Back to the [README]
 What the router decided and why, at three levels that cost nothing until something asks for them: structured log events
 through the app's `ILogger`, one `ActivitySource` for tracing, an opt-in in-memory history of the
 last navigations. None of it changes what a navigation does (the whole test suite also runs with a listener sampling every activity and with the
-history on), and a logging provider, an activity listener or a history subscriber that throws is ignored.
+history on), and a logging provider, an activity listener or a history subscriber that throws is ignored. To look at the route table
+and the history in the running app, use the route inspector of [DevTools](devtools.md).
 
 ### Log events
 

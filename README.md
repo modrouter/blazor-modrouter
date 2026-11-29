@@ -15,6 +15,7 @@ ambiguous or invalid routes fails at startup with a code and a message. A compat
 |---|---|
 | Blazor WebAssembly app, or the `.Client` project of a Blazor Web App | `dotnet add package ModRouter --prerelease` |
 | The server project of a Blazor Web App (Server, WebAssembly or Auto rendering, with or without prerendering) | `dotnet add package ModRouter.Server --prerelease` (includes `ModRouter`) |
+| Optional, in development only: the route inspector and the route-table export | `dotnet add package ModRouter.DevTools --prerelease` (see [DevTools](ModRouter/docs/devtools.md)) |
 
 Targets .NET 8, 9, 10 and 11. Read the [documentation site](https://modrouter.github.io/blazor-modrouter/) (guide and API reference), or start with the
 [ModRouter README](ModRouter/README.md) for installation, a quick start and the documentation index.
