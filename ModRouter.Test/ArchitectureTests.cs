@@ -370,6 +370,25 @@ public sealed class ArchitectureTests
         Assert.That(actual, Is.EqualTo(expected));
     }
 
+    /// <summary>The development tools export the inspector, its opt-in and tab enum, the tree model and the export; the rest stays internal.</summary>
+    [Test]
+    public void The_devtools_public_surface_is_exactly_the_reviewed_list()
+    {
+        var devTools = typeof(DevTools.RouteTree).Assembly;
+        string[] reviewed =
+        [
+            "ModRouter.DevTools.DevToolsServiceCollectionExtensions",
+            "ModRouter.DevTools.InspectorTab",
+            "ModRouter.DevTools.ModRouteInspector",
+            "ModRouter.DevTools.RouteNode",
+            "ModRouter.DevTools.RouteTableExport",
+            "ModRouter.DevTools.RouteTree",
+        ];
+
+        Assert.That(reviewed, Is.Ordered.Using<string>(StringComparer.Ordinal), "keep the list sorted ordinally");
+        Assert.That(devTools.GetExportedTypes().Select(type => type.FullName).Order(StringComparer.Ordinal), Is.EqualTo(reviewed));
+    }
+
     /// <summary>The ASP.NET Core adapter exports one extension class; the sink itself stays internal.</summary>
     [Test]
     public void The_Server_package_exposes_only_its_registration_extension()

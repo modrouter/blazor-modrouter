@@ -1,4 +1,4 @@
-# Publishes ModRouter and ModRouter.Server to nuget.org and creates a GitHub release.
+# Publishes ModRouter, ModRouter.Server and ModRouter.DevTools to nuget.org and creates a GitHub release.
 #
 #   Release:   git tag modrouter-v0.1.0-preview.4 && git push origin modrouter-v0.1.0-preview.4
 #   Dry run:   Actions > Release > Run workflow. It builds, tests, packs and checks the packages but pushes and releases nothing.
@@ -58,6 +58,7 @@ jobs:
         run: |
           dotnet pack ModRouter/ModRouter.csproj -c Release -o artifacts
           dotnet pack ModRouter.Server/ModRouter.Server.csproj -c Release -o artifacts
+          dotnet pack ModRouter.DevTools/ModRouter.DevTools.csproj -c Release -o artifacts
 
       - name: Check the packages
         run: |
@@ -69,6 +70,10 @@ jobs:
           adapter=$(ls artifacts/ModRouter.Server.[0-9]*.nupkg)
           for entry in lib/net8.0/ModRouter.Server.dll lib/net10.0/ModRouter.Server.dll lib/net11.0/ModRouter.Server.dll README.md icon.png; do
             unzip -Z1 "$adapter" | grep -qx "$entry" || { echo "missing $entry in $adapter"; exit 1; }
+          done
+          devtools=$(ls artifacts/ModRouter.DevTools.[0-9]*.nupkg)
+          for entry in lib/net8.0/ModRouter.DevTools.dll lib/net11.0/ModRouter.DevTools.dll README.md icon.png; do
+            unzip -Z1 "$devtools" | grep -qx "$entry" || { echo "missing $entry in $devtools"; exit 1; }
           done
           ls artifacts/*.snupkg > /dev/null || { echo "no symbol packages"; exit 1; }
           ls -la artifacts
