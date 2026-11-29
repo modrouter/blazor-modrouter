@@ -167,6 +167,46 @@ with `TimeProvider`), so fast navigations never flash it: put it in the layout. 
 bar, styled by the optional stylesheet (see [Styling](styling.md)). `INavigationService` adds
 `IsNavigating`, `NavigatingChanged`, `CurrentError` and `ReloadAsync()`.
 
+## When to use a loader
+
+A loader is for one kind of data: what the URL identifies. Data that a component's own interaction decides stays in the
+component. The split, in one line: the **route** loads what the address determines; the **component** loads what its own
+state determines.
+
+### What a loader gives that loading in the page does not
+
+| | The page loads in `OnInitializedAsync` | A route loader |
+|---|---|---|
+| What the visitor sees | The new page appears empty or with a spinner, then fills in | The old page stays until the data is ready, then the new one appears complete; `ModNavigationIndicator` shows the wait |
+| Nested pages | A waterfall: the parent loads and renders, then the child starts | Every level's loader starts at once; a child waits for its parent's data only through `GetParentDataAsync<T>()` |
+| Fast clicking | Earlier requests keep running, and a late answer can land on a newer page | A newer navigation cancels the older loader's token, and a stale result never commits |
+| Authorization | The page may fetch before it learns the user may not see it | Guards run first, so a denied page fetches nothing |
+| Tabs of one record | Each tab loads the record again, or you build the sharing yourself | Child pages read the parent's data, and by default a loader does not run again while its route values stay the same |
+| Back, revisits, hover | A new request every time | `CacheFor`, `RouteLink Preload` and `RevalidateAsync()` (see below) |
+| Slow secondary data | Your own loading flags | `Defer` and `Stream`, shown with `ModDeferred` and `ModStream` |
+| Errors | Every page draws its own error state | A failed loader is the level's error state, with a retry; the levels above and the layout stay |
+| Prerendering | Loads twice, on the server pass and the interactive pass, unless you persist it yourself | `PersistLoaderData` carries the data across (see [Hosting](hosting.md)) |
+| Tests | Render the component to test its data logic | A loader is a plain class with a context, tested without rendering |
+
+The cost is indirection: the page no longer holds everything it needs, it reads its data with `Data.GetRequired<T>()`. For a
+small page with one fast call that can be more structure than it is worth.
+
+### Who loads what
+
+- **The route's loader** loads the data the URL identifies, without which the page means nothing: account 3, page 2 of the
+  orders sorted by date, the result of a filter that is in the query string. A test: if pasting the URL into a new tab should
+  bring back the same screen, the data behind it belongs to the route.
+- **A deferred value of the same loader** carries that page's secondary data, which must not hold up its first render: an
+  activity feed, totals.
+- **The component** loads what its own UI state decides and the URL does not: typeahead suggestions, the paging of a widget,
+  a panel that opens on demand, live updates, and anything a reusable component needs wherever it is placed, inside a route or not.
+- **Writes** go through the app's services, called by the page. After a save, `RevalidateAsync()` runs the route's loaders
+  again so the page shows the saved state through the same path.
+
+To adopt loaders in an existing app, start with the data a page cannot show anything useful without, and leave the rest where
+it is. The sample CRM's account page does this: its loader fetches the account once, and the overview, contacts and edit tabs
+all read it ([lesson 6](lessons/06-loaders.md)).
+
 ## Caching loader data, revalidating and preloading
 
 A loader runs on every navigation that activates its level. `CacheFor` keeps what a loader returned, so a link back to a page is
