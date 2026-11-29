@@ -21,6 +21,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\ModRouter\ModRouter.csproj" />
 		<ProjectReference Include="..\ModRouter.Server\ModRouter.Server.csproj" />
+		<ProjectReference Include="..\ModRouter.DevTools\ModRouter.DevTools.csproj" />
 		<!-- The typed-route generator, run against small compilations by TypedRouteGeneratorTests. -->
 		<ProjectReference Include="..\ModRouter.Generators\ModRouter.Generators.csproj" />
 		<!-- The compatibility Router tests: the pages it routes (an assembly whose every page is valid) and the "lazy"
