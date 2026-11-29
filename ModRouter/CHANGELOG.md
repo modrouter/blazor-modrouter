@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
 
 ## Unreleased
 
+## 0.1.0-preview.5
+
+Adds `ModRouter.DevTools`, a development-only package with an in-app route inspector and a text export of the route table. No changes to
+`ModRouter` or `ModRouter.Server` beyond the version.
+
 ### Added
 
 - **`ModRouter.DevTools`, a development-only package.** `<ModRouteInspector />`, a launcher that opens a drawer over the page, shows the compiled route table as a tree (with where each route
