@@ -5,6 +5,30 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
 
 ## Unreleased
 
+## 0.1.0-preview.6
+
+Fixes a sign-in callback page (`Microsoft.Authentication.WebAssembly.Msal` redirect flow) that reloaded in the middle of the token exchange
+under a mounted `<ModRouter>`. One behavior change: routes under `/authentication/` no longer run guards or loaders unless the app clears
+`UnmanagedPaths`.
+
+### Added
+
+- **`ModRouterOptions.UnmanagedPaths`.** Base-relative paths the router leaves alone (case-insensitive, whole segments). A URL on or below one is matched
+  and rendered through normalize, recognize and bind only, with no guards, loaders, redirects, leave guards or custom stages, and the router holds no
+  location-changing handler while it is on screen. Blazor reverts a history rewrite it did not start with `history.go(-delta)` whenever any such handler is
+  registered, which reloads a freshly loaded callback page that clears its own `#code=...` fragment. See
+  [Authorization](docs/authorization.md#sign-in-callback-pages-msal-and-other-oidc-libraries).
+
+### Changed
+
+- **`/authentication/` is unmanaged by default.** The standard MSAL route needs no configuration. A route an app already has under that prefix loses its
+  guards and loaders until it clears the list (`options.UnmanagedPaths.Clear()`). The first navigation away from an unmanaged page is prepared after the
+  platform has moved, so a guard that cancels it cannot keep the old page; a guard redirect still works.
+
+### Fixed
+
+- **A redirect sign-in no longer reloads its callback page** under `<ModRouter>`, which lost the sign-in response and left the user signed out.
+
 ## 0.1.0-preview.5
 
 Adds `ModRouter.DevTools`, a development-only package with an in-app route inspector and a text export of the route table. No changes to
