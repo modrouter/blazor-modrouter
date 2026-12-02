@@ -50,6 +50,18 @@ public sealed class ModRouterOptions
     /// <summary>The assemblies whose <c>@page</c> components are discovered at startup, after the fluent routes (see <c>RouteMap.AddPages</c>).</summary>
     public PageAssemblyCollection Pages { get; } = new();
 
+    /// <summary>
+    /// Base-relative paths the router does not manage: a URL equal to one of them or below it (case-insensitive, whole
+    /// segments) is matched and rendered like any route, but runs no guards, loaders, redirects or custom stages, and while
+    /// it is on screen the router holds no location-changing handler. That is what a sign-in callback page needs (such as
+    /// the <c>/authentication/{action}</c> page of <c>Microsoft.Authentication.WebAssembly.Msal</c>): it rewrites the history
+    /// itself, and Blazor reloads the page on such a change whenever any location-changing handler is registered. The
+    /// router takes its handler again on the first navigation away; that navigation is prepared after the platform has
+    /// moved (so a guard can no longer hold it back). The default is <c>/authentication/</c>; clear the list to manage
+    /// every URL.
+    /// </summary>
+    public IList<string> UnmanagedPaths { get; } = ["/authentication/"];
+
     /// <summary>The in-memory navigation history (<see cref="DiagnosticsOptions.HistorySize"/>, 0 = off), read by the debug panel's timeline.</summary>
     public DiagnosticsOptions Diagnostics { get; } = new();
 }
@@ -93,6 +105,11 @@ public static class ModRouterServiceCollectionExtensions
         }
 
         options.Diagnostics.Validate();
+
+        if (options.UnmanagedPaths.Any(path => string.IsNullOrWhiteSpace(path) || path.Trim('/', ' ').Length == 0))
+        {
+            throw new ArgumentException("ModRouterOptions.UnmanagedPaths cannot contain an empty path or the root; clear the list to manage every URL.", nameof(configure));
+        }
 
         if (options.LoaderCache.MaxEntries < 1)
         {

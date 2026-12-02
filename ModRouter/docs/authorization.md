@@ -62,3 +62,35 @@ routes.Route("/reports", typeof(ReportsPage), name: "reports").Authorize(roles: 
 - The library references `Microsoft.AspNetCore.Components.Authorization` (shared framework); only `Authorization/` and
   `Compatibility/` use it (`ArchitectureTests`). `Core/` knows nothing of it.
 
+## Sign-in callback pages (MSAL and other OIDC libraries)
+
+A redirect sign-in (`Microsoft.Authentication.WebAssembly.Msal` with `LoginMode = "redirect"`, or any OIDC client) returns to a callback page
+such as `/authentication/login-callback`. While it handles the response, the library rewrites the history itself (it clears
+`#code=...` with `location.hash` and `history.replaceState`), which fires `popstate`. Blazor's browser half treats that
+differently once **any** location-changing handler is registered: it reverts the navigation with `history.go(-delta)`, and on a
+freshly loaded page the delta is 0, so the page reloads in the middle of the token exchange, the response is lost and the
+page stays on "Logged in" with no session. The built-in `Router` registers no handler and is not affected; the router does,
+for as long as it is mounted, and the reload happens in Blazor's JavaScript before any C# code can absorb it.
+
+`ModRouterOptions.UnmanagedPaths` lists base-relative paths the router leaves alone. The default is `/authentication/`, so the
+standard MSAL route needs no configuration:
+
+```csharp
+builder.Services.AddModRouter(routes => routes
+    .Route("/authentication/{action}", typeof(Authentication)),      // RemoteAuthenticatorView
+    options => options.UnmanagedPaths.Add("/signin-callback/"));      // another callback page; clear the list to opt out
+```
+
+For a URL equal to a listed path or below it (case-insensitive, whole segments, so `/auth` does not cover `/authentication`):
+
+- The route still matches and its component renders, but the pipeline runs **only** normalize, recognize and bind. Guards
+  (including `[Authorize]`), loaders, redirects, leave guards and custom stages do not run for it, and the authorization re-check
+  skips it.
+- While it is on screen the router holds **no location-changing handler**, so Blazor takes its no-handler `popstate` path and
+  the page is not reloaded. The router takes the handler again on the first location change away from it.
+- That first navigation away is prepared after the platform has moved, because no handler was there to hold it: a guard that
+  cancels it cannot keep the unmanaged page on screen (the fragment of the old URL is not restored), and a guard redirect
+  still works. Navigate to a managed page from the callback with `NavigateTo`, as `RemoteAuthenticatorView` does.
+
+Any other page that calls `history.replaceState` or changes `location.hash` itself while the router is mounted can trigger
+the same reload on a fresh load; list it in `UnmanagedPaths` too.

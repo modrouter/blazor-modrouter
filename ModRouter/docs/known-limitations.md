@@ -70,6 +70,7 @@ Each row has one status:
 | An intercepted link click to a URL no route matches renders `NotFound` where the built-in does a full page load | **accept** | A difference row of the [compatibility matrix](compatibility.md#compatibility-matrix). Sites that rely on `NotFound` for dead links would reload if the behavior changed; an option could add it later. |
 | The compatibility `Router` discovers at its first navigation | **accept** | A startup `Redirect(...)` or guard redirect by name to a discovered route fails with RT0017. A difference row of the matrix, pinned by a test. |
 | A not-authorized fragment cannot name the built-in `[Authorize]` guard | **open** | `RouteError.GuardType` is the internal `AuthorizeAttributeGuard`. Compare `GuardType` with your own guard types and treat any other as the built-in denial (see [authorization](authorization.md)). Reopen when a fragment must word the built-in denial differently; add a public marker on `RouteError`. |
+| The first navigation away from an unmanaged URL cannot be held | **accept** | The router holds no location-changing handler while an `UnmanagedPaths` page is on screen (Blazor reloads the page on a history rewrite otherwise), so the navigation away is prepared after the platform has moved. A guard that cancels it leaves the old page rendered under the new URL; a redirect works. See [authorization](authorization.md#sign-in-callback-pages-msal-and-other-oidc-libraries). |
 
 ## Observability
 
