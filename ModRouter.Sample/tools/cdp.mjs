@@ -53,7 +53,8 @@ export async function launch(port = 0) {
 
   try {
     let target;
-    for (let attempt = 0; attempt < 50 && !target; attempt++) {
+    // Up to 30 s: a cold Chrome on a busy CI runner has taken longer than 10 s to open its debugging port.
+    for (let attempt = 0; attempt < 150 && !target; attempt++) {
       try {
         if (!port) port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split(/\r?\n/)[0]);
         if (port) {
