@@ -41,6 +41,16 @@ internal sealed class NavigationCoordinator
     Pending? _pending;
     RedirectIntent? _redirect;
     bool _attached;
+
+    /// <summary>
+    /// The platform registration of the location-changing handler; null while detached or while the platform shows an
+    /// unmanaged URL (see <see cref="ModRouterOptions.UnmanagedPaths"/>). Blazor's browser half takes a different popstate
+    /// path whenever any handler is registered, so the handler is held only while the URL is the router's.
+    /// </summary>
+    IDisposable? _registration;
+
+    /// <summary>The normalized <see cref="ModRouterOptions.UnmanagedPaths"/> (rooted, no trailing slash), read once.</summary>
+    readonly string[] _unmanagedPaths;
     IDisposable? _authenticationSubscription;
     CancellationTokenSource? _recheckLifetime;
     bool _rechecking;
@@ -130,6 +140,7 @@ internal sealed class NavigationCoordinator
         _store = store;
         _services = services;
         _options = options;
+        _unmanagedPaths = [.. options.UnmanagedPaths.Select(NormalizeUnmanagedPath)];
 
         // Guarded: a logging provider that throws must not change what a navigation does.
         _logger = RouterLog.Guard(loggerFactory.CreateLogger<NavigationCoordinator>());
@@ -161,7 +172,7 @@ internal sealed class NavigationCoordinator
             throw new InvalidOperationException("A ModRouter is already mounted. Only one ModRouter can own navigation in an application scope.");
         }
 
-        var registration = _adapter.RegisterLocationChanging(OnLocationChangingAsync);
+        SyncRegistration(_adapter.Uri);
         _adapter.LocationChanged += OnLocationChanged;
         _store.ReloadAll = token => ReloadAsync(all: true, cancellationToken: token);
         _store.Revalidate = token => RevalidateAsync(background: false, token);
@@ -173,7 +184,51 @@ internal sealed class NavigationCoordinator
         _recheckLifetime = new CancellationTokenSource();
         _authenticationSubscription = AuthenticationChangeSubscription.Subscribe(_services, OnAuthenticationStateChanged);
 
-        return new Lease(this, registration);
+        return new Lease(this);
+    }
+
+    // ---- unmanaged URLs ---------------------------------------------------------------------------------------------------
+
+    static string NormalizeUnmanagedPath(string path) => "/" + path.Trim().Trim('/');
+
+    /// <summary>True when <paramref name="path"/> (rooted, base-relative) equals an unmanaged path or lies below one.</summary>
+    bool IsUnmanagedPath(string path)
+    {
+        foreach (var unmanaged in _unmanagedPaths)
+        {
+            if (path.StartsWith(unmanaged, StringComparison.OrdinalIgnoreCase)
+                && (path.Length == unmanaged.Length || path[unmanaged.Length] == '/' || unmanaged.Length == 1))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool IsUnmanagedLocation(string location)
+        => _unmanagedPaths.Length > 0
+            && BaseUriHelper.TryGetBaseRelative(_adapter.BaseUri, location, out var target)
+            && IsUnmanagedPath(target.Path);
+
+    /// <summary>
+    /// Holds the location-changing handler exactly while the platform shows a URL the router manages. An unmanaged page
+    /// (a sign-in callback that rewrites the history itself) must see no handler: with one registered, Blazor reverts a
+    /// popstate it did not start with <c>history.go(-delta)</c>, which reloads the page when the delta is 0.
+    /// </summary>
+    void SyncRegistration(string location)
+    {
+        var shouldRegister = !IsUnmanagedLocation(location);
+
+        if (shouldRegister && _registration is null)
+        {
+            _registration = _adapter.RegisterLocationChanging(OnLocationChangingAsync);
+        }
+        else if (!shouldRegister && _registration is not null)
+        {
+            _registration.Dispose();
+            _registration = null;
+        }
     }
 
     // ---- re-check on authentication change -----------------------------------------------------------------------------
@@ -219,7 +274,7 @@ internal sealed class NavigationCoordinator
 
         _recheckPending = false;
 
-        if (_store.Current is not { Chain: { } chain } current || _recheckLifetime is not { } lifetime)
+        if (_store.Current is not { Chain: { } chain } current || _recheckLifetime is not { } lifetime || IsUnmanagedPath(current.Path))
         {
             return;
         }
@@ -558,6 +613,13 @@ internal sealed class NavigationCoordinator
 
     void OnLocationChanged(LocationChangedNotification notification)
     {
+        // The handler follows the URL the platform now shows: dropped on an unmanaged page, held again once it leaves.
+        // A navigation away from one has no handler to prepare it, so it takes the fallback path below.
+        if (_attached)
+        {
+            SyncRegistration(notification.Location);
+        }
+
         // Null for a location no URI parser accepts: it equals no pending or arrived URI, so both are released below, and
         // the location is then ignored like one outside the base.
         string? uri = null;
@@ -764,6 +826,7 @@ internal sealed class NavigationCoordinator
         PrepareOptions options = default)
     {
         var absolute = BaseUriHelper.ToAbsolute(_adapter.BaseUri, target);
+        var unmanaged = IsUnmanagedLocation(absolute);
         var id = Interlocked.Increment(ref _latestId);
         var source = CancellationTokenSource.CreateLinkedTokenSource(external);
         RouteNavigationContext? context = null;
@@ -824,6 +887,13 @@ internal sealed class NavigationCoordinator
 
                 // A revalidation reads the page that is already shown: it loads, it never asks, redirects or guards again.
                 if (options.LoadersOnly && stage is not (NormalizeStage or RecognizeStage or BindStage or LoaderStage))
+                {
+                    continue;
+                }
+
+                // An unmanaged URL is only matched and bound so its component renders: no guard, loader, redirect or
+                // custom stage runs for it.
+                if (unmanaged && stage is not (NormalizeStage or RecognizeStage or BindStage))
                 {
                     continue;
                 }
@@ -1400,9 +1470,9 @@ internal sealed class NavigationCoordinator
         return index < 0 ? uri : uri[..index];
     }
 
-    void Detach(IDisposable registration)
+    void Detach()
     {
-        registration.Dispose();
+        Interlocked.Exchange(ref _registration, null)?.Dispose();
         _adapter.LocationChanged -= OnLocationChanged;
         _authenticationSubscription?.Dispose();
         _authenticationSubscription = null;
@@ -1438,7 +1508,7 @@ internal sealed class NavigationCoordinator
         _attached = false;
     }
 
-    sealed class Lease(NavigationCoordinator owner, IDisposable registration) : IDisposable
+    sealed class Lease(NavigationCoordinator owner) : IDisposable
     {
         bool _disposed;
 
@@ -1447,7 +1517,7 @@ internal sealed class NavigationCoordinator
             if (!_disposed)
             {
                 _disposed = true;
-                owner.Detach(registration);
+                owner.Detach();
             }
         }
     }
