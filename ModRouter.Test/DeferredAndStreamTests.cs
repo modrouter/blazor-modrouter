@@ -139,19 +139,43 @@ public sealed class DeferredAndStreamTests
         }
     }
 
+    /// <summary>Queues what <c>Task.Yield</c> posts, so a test decides when the continuation runs instead of racing the thread pool.</summary>
+    sealed class QueueingContext : SynchronizationContext
+    {
+        public Queue<(SendOrPostCallback Callback, object? State)> Posted { get; } = new();
+
+        public override void Post(SendOrPostCallback d, object? state) => Posted.Enqueue((d, state));
+    }
+
     [Test]
     public async Task Stream_start_returns_before_a_synchronous_source_is_enumerated()
     {
         // Start runs inside the navigation commit, on the renderer: a source that has its items ready must not be
-        // enumerated to the end right there.
+        // enumerated to the end right there. The pump yields first; the context here holds that continuation, so the
+        // check does not depend on how fast a pool thread picks it up.
         var pulled = 0;
         var stream = new RouteStream<int>(Synchronous(() => Interlocked.Increment(ref pulled)));
+        var context = new QueueingContext();
+        var previous = SynchronizationContext.Current;
 
-        ((IRouteStream)stream).Start(CancellationToken.None);
-        var pulledInsideStart = Volatile.Read(ref pulled);
+        SynchronizationContext.SetSynchronizationContext(context);
+
+        try
+        {
+            ((IRouteStream)stream).Start(CancellationToken.None);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        Assert.That(Volatile.Read(ref pulled), Is.Zero, "the pump must not run inside Start");
+        Assert.That(context.Posted, Has.Count.EqualTo(1), "the pump yields before it enumerates");
+
+        var (callback, state) = context.Posted.Dequeue();
+        callback(state);
 
         Assert.That(await WaitAsync(() => stream.IsComplete), Is.True);
-        Assert.That(pulledInsideStart, Is.Zero, "the pump must not run inside Start");
         Assert.That(stream.Items, Is.EqualTo(new[] { 1, 2, 3 }));
     }
 
