@@ -45,6 +45,8 @@
   href: ../../ModRouter/docs/authorization.md
 - name: Compatibility
   href: ../../ModRouter/docs/compatibility.md
+- name: Migrating segment-parsing pages
+  href: ../../ModRouter/docs/migrating-segment-parsing-pages.md
 - name: Hosting
   href: ../../ModRouter/docs/hosting.md
 - name: Observability

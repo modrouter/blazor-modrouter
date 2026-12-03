@@ -199,31 +199,37 @@ public sealed class ModRouterOutlet : ComponentBase, IDisposable
         // A hidden page is rendered from what it last saw, so a navigation elsewhere never reaches it.
         builder.OpenComponent<CascadingValue<RouteOutletContext>>(4);
         builder.AddComponentParameter(5, nameof(CascadingValue<RouteOutletContext>.Value), context.Next());
-        builder.AddComponentParameter(6, nameof(CascadingValue<RouteOutletContext>.ChildContent), (RenderFragment)(inner =>
+        builder.AddComponentParameter(6, nameof(CascadingValue<RouteOutletContext>.ChildContent), (RenderFragment)(levelled =>
         {
-            inner.OpenComponent<CascadingValue<ModRouteData>>(0);
-            inner.AddComponentParameter(1, nameof(CascadingValue<ModRouteData>.Value), entry.Active ? live.Data : entry.Data);
-            inner.AddComponentParameter(2, nameof(CascadingValue<ModRouteData>.ChildContent), (RenderFragment)(content =>
+            levelled.OpenComponent<CascadingValue<RouteLevel>>(0);
+            levelled.AddComponentParameter(1, nameof(CascadingValue<RouteLevel>.Value), context.Level);
+            levelled.AddComponentParameter(2, nameof(CascadingValue<RouteLevel>.ChildContent), (RenderFragment)(inner =>
             {
-                content.OpenComponent(0, entry.Route.Component);
-
-                foreach (var parameter in entry.Supplied)
+                inner.OpenComponent<CascadingValue<ModRouteData>>(0);
+                inner.AddComponentParameter(1, nameof(CascadingValue<ModRouteData>.Value), entry.Active ? live.Data : entry.Data);
+                inner.AddComponentParameter(2, nameof(CascadingValue<ModRouteData>.ChildContent), (RenderFragment)(content =>
                 {
-                    content.AddComponentParameter(1, parameter.Key, parameter.Value);
-                }
+                    content.OpenComponent(0, entry.Route.Component);
 
-                content.AddComponentReferenceCapture(2, instance =>
-                {
-                    entry.Instance = instance;
-
-                    if (entry.Active)
+                    foreach (var parameter in entry.Supplied)
                     {
-                        Registry.Set(entry.Context.Depth, this, instance);
+                        content.AddComponentParameter(1, parameter.Key, parameter.Value);
                     }
-                });
-                content.CloseComponent();
+
+                    content.AddComponentReferenceCapture(2, instance =>
+                    {
+                        entry.Instance = instance;
+
+                        if (entry.Active)
+                        {
+                            Registry.Set(entry.Context.Depth, this, instance);
+                        }
+                    });
+                    content.CloseComponent();
+                }));
+                inner.CloseComponent();
             }));
-            inner.CloseComponent();
+            levelled.CloseComponent();
         }));
         builder.CloseComponent();
         builder.CloseElement();
@@ -393,20 +399,26 @@ public sealed class ModRouterOutlet : ComponentBase, IDisposable
     /// </summary>
     void RenderLevel(RenderTreeBuilder builder, RouteContext level, RouteOutletContext context)
     {
-        builder.OpenComponent<CascadingValue<ModRouteData>>(0);
-        builder.AddComponentParameter(1, nameof(CascadingValue<ModRouteData>.Value), context.Data);
-        builder.AddComponentParameter(2, nameof(CascadingValue<ModRouteData>.ChildContent), (RenderFragment)(content =>
+        builder.OpenComponent<CascadingValue<RouteLevel>>(0);
+        builder.AddComponentParameter(1, nameof(CascadingValue<RouteLevel>.Value), context.Level);
+        builder.AddComponentParameter(2, nameof(CascadingValue<RouteLevel>.ChildContent), (RenderFragment)(withData =>
         {
-            if (context.IsFailedLevel)
+            withData.OpenComponent<CascadingValue<ModRouteData>>(0);
+            withData.AddComponentParameter(1, nameof(CascadingValue<ModRouteData>.Value), context.Data);
+            withData.AddComponentParameter(2, nameof(CascadingValue<ModRouteData>.ChildContent), (RenderFragment)(content =>
             {
-                _rendered = null;
-                Registry.Clear(context.Depth, this);
-                RouteErrorContent.Render(content, context.State.Error!, NotAuthorized, Error, context.Fragments);
-            }
-            else
-            {
-                RenderRoute(content, level, context);
-            }
+                if (context.IsFailedLevel)
+                {
+                    _rendered = null;
+                    Registry.Clear(context.Depth, this);
+                    RouteErrorContent.Render(content, context.State.Error!, NotAuthorized, Error, context.Fragments);
+                }
+                else
+                {
+                    RenderRoute(content, level, context);
+                }
+            }));
+            withData.CloseComponent();
         }));
         builder.CloseComponent();
     }

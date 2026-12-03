@@ -11,7 +11,7 @@ public sealed record Activity(int AccountId, string Kind, string Text, string Wh
 /// <summary>The sample data. Real CRMs call an API; the loaders in this app call this class after a pretend network delay.</summary>
 public static class CrmData
 {
-    public static readonly IReadOnlyList<Account> Accounts =
+    static readonly List<Account> AccountRows =
     [
         new(1, "Northwind Traders", "Retail", Stage.Won, "Ava Chen", 482_000, "Seattle", 92),
         new(2, "Contoso Health", "Healthcare", Stage.Proposal, "Marcus Webb", 310_000, "Austin", 74),
@@ -26,6 +26,9 @@ public static class CrmData
         new(11, "Alpine Ski House", "Travel", Stage.Qualified, "Marcus Webb", 112_000, "Salt Lake City", 66),
         new(12, "Coho Winery", "Food", Stage.Lead, "Priya Nair", 41_000, "Napa", 44),
     ];
+
+    /// <summary>Every account as it is now: a save through <see cref="Rename"/> shows here, in the lists, the dashboard and the titles.</summary>
+    public static IReadOnlyList<Account> Accounts => AccountRows;
 
     public static readonly IReadOnlyList<Contact> Contacts =
     [
@@ -47,6 +50,20 @@ public static class CrmData
     ];
 
     public static Account? Account(int id) => Accounts.FirstOrDefault(a => a.Id == id);
+
+    /// <summary>The pretend API call behind the edit form: the account keeps its id and everything else, and answers to the new name from now on.</summary>
+    public static void Rename(int id, string name)
+    {
+        lock (AccountRows)
+        {
+            var index = AccountRows.FindIndex(a => a.Id == id);
+
+            if (index >= 0)
+            {
+                AccountRows[index] = AccountRows[index] with { Name = name };
+            }
+        }
+    }
 
     public static Contact? Contact(int id) => Contacts.FirstOrDefault(c => c.Id == id);
 

@@ -158,6 +158,56 @@ internal sealed class RouteComponentBinder
         return errors;
     }
 
+    /// <summary>
+    /// Advisories, not errors: a route parameter of a level that matches no <c>[Parameter]</c> of its component while the component
+    /// declares one that no route parameter feeds and whose name ends with, or is a suffix of, the route parameter's (<c>{CustomerId}</c>
+    /// against <c>Id</c>). Such a pair is nearly always a typo; a route parameter nothing similar is left for is fine, because a loader,
+    /// a guard or a child level may be the one that reads it.
+    /// </summary>
+    public IReadOnlyList<string> FindUnbound(CompiledRouteTable table)
+    {
+        var advisories = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var entry in table.Routes.Where(r => !r.IsAlias))
+        {
+            for (var level = 0; level < entry.Chain.Count; level++)
+            {
+                var definition = entry.Chain[level];
+
+                if (definition.Component == typeof(RedirectOnly) || !typeof(IComponent).IsAssignableFrom(definition.Component))
+                {
+                    continue;
+                }
+
+                var parameters = Parameters(definition.Component);
+                var start = level == 0 ? 0 : entry.LevelEnds[level - 1];
+                var end = entry.LevelEnds[level];
+                var fed = entry.Segments.Take(end).Where(s => s.IsParameter).Select(s => s.Text).ToList();
+                var loose = parameters.Values.Select(p => p.Name).Where(name => !fed.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList();
+
+                for (var i = start; i < end; i++)
+                {
+                    var segment = entry.Segments[i];
+
+                    if (!segment.IsParameter || parameters.ContainsKey(segment.Text))
+                    {
+                        continue;
+                    }
+
+                    var near = loose.FirstOrDefault(name => segment.Text.EndsWith(name, StringComparison.OrdinalIgnoreCase) || name.EndsWith(segment.Text, StringComparison.OrdinalIgnoreCase));
+
+                    if (near is not null)
+                    {
+                        AddOnce(advisories, seen, $"Route {Describe(definition.Name, entry.Template)}: parameter '{segment.Text}' matches no [Parameter] of {definition.Component.Name}, which declares '{near}' that no route parameter feeds. Rename one of them; ignore this when a loader or a child level reads '{segment.Text}'.");
+                    }
+                }
+            }
+        }
+
+        return advisories;
+    }
+
     IReadOnlyDictionary<string, PropertyInfo> Parameters(Type component) => _metadata.GetOrAdd(component, Reflect);
 
     static bool IsNonNullableValueType(Type type) => type.IsValueType && Nullable.GetUnderlyingType(type) is null;

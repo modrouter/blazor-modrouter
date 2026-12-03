@@ -38,6 +38,14 @@ public interface INavigationService
     Task<NavigationResult> RevalidateAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// <see cref="RevalidateAsync(CancellationToken)"/> for the levels of the current chain whose route is named
+    /// <paramref name="routeName"/> (ordinal): only their loaders run, and every other level keeps its data instance, so a list
+    /// can refresh without reloading the open child (and the other way round). Returns <see cref="NavigationStatus.Cancelled"/>,
+    /// like the parameterless form, when no level on screen has that name.
+    /// </summary>
+    Task<NavigationResult> RevalidateAsync(string routeName, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Runs the loaders of <paramref name="uri"/> that declare <c>CacheFor</c> into the cache, so a later navigation there
     /// finds its data. Never runs a guard, commits nothing and does not disturb a navigation in flight; a level whose cached
     /// data is still fresh is left alone. Does nothing without a mounted router.
@@ -70,11 +78,20 @@ public interface INavigationService
     Task<NavigationResult> NavigateToRouteAsync(
         string routeName,
         object? values = null,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         ModNavigationOptions? options = null,
         bool useAmbientValues = false,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Navigates to the level above the current leaf, without needing the ancestors' route values: the nearest ancestor whose
+    /// matched path differs from the leaf's (an index or group level shares its parent's path). The current query string is kept
+    /// when <paramref name="preserveQuery"/> is true, so closing a child returns to the filtered list; it is all of the current
+    /// query, the child's own keys included. Returns <see cref="NavigationStatus.Cancelled"/> when nothing is on screen or the leaf
+    /// has no level above it, and otherwise what <see cref="NavigateToAsync"/> returns (a leave guard can cancel it).
+    /// </summary>
+    Task<NavigationResult> NavigateToParentAsync(bool preserveQuery = true, ModNavigationOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>The application base URI, ending with '/' (for example <c>http://localhost/myapp/</c>).</summary>
     string BaseUri { get; }
@@ -103,7 +120,7 @@ public interface INavigationService
     void NavigateToRoute(
         string routeName,
         IReadOnlyDictionary<string, object?>? parameters = null,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         bool replaceHistory = false,
         bool forceLoad = false,
@@ -113,7 +130,7 @@ public interface INavigationService
     void NavigateToRoute(
         string routeName,
         object? values,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         bool replaceHistory = false,
         bool forceLoad = false,
@@ -123,14 +140,14 @@ public interface INavigationService
     string GetRouteUrl(
         string routeName,
         IReadOnlyDictionary<string, object?>? parameters = null,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         bool useAmbientValues = false);
 
     /// <summary>
     /// <see cref="GetRouteUrl"/> without throwing: the base-prefixed URL, or the reason it cannot be built (an unknown
     /// route, a missing parameter, a value its constraint rejects). <paramref name="values"/> is an anonymous object or a
-    /// dictionary, as in <see cref="NavigateToRoute(string, object?, IReadOnlyDictionary{string, object?}?, string?, bool, bool, bool)"/>;
+    /// dictionary, as in <see cref="NavigateToRoute(string, object?, object?, string?, bool, bool, bool)"/>;
     /// text values are accepted where the constraint parses them (<c>"42"</c> for <c>{id:int}</c>).
     /// </summary>
     bool TryGetRouteUrl(
@@ -138,7 +155,7 @@ public interface INavigationService
         object? values,
         [NotNullWhen(true)] out string? url,
         [NotNullWhen(false)] out RouteUrlGenerationError? error,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         bool useAmbientValues = false);
 }
@@ -187,6 +204,13 @@ internal sealed class NavigationService : INavigationService, IDisposable
 
     public Task<NavigationResult> RevalidateAsync(CancellationToken cancellationToken = default)
         => _store.Revalidate?.Invoke(cancellationToken) ?? Task.FromResult(new NavigationResult(NavigationStatus.Cancelled));
+
+    public Task<NavigationResult> RevalidateAsync(string routeName, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(routeName);
+
+        return _store.RevalidateRoute?.Invoke(routeName, cancellationToken) ?? Task.FromResult(new NavigationResult(NavigationStatus.Cancelled));
+    }
 
     public Task PreloadAsync(string uri, CancellationToken cancellationToken = default)
     {
@@ -248,16 +272,43 @@ internal sealed class NavigationService : INavigationService, IDisposable
         return await completion.Task.ConfigureAwait(false);
     }
 
+    public Task<NavigationResult> NavigateToParentAsync(bool preserveQuery = true, ModNavigationOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        if (_store.Current is not { Chain: { } chain } current)
+        {
+            return Task.FromResult(new NavigationResult(NavigationStatus.Cancelled));
+        }
+
+        var leaf = chain.Leaf;
+        var parent = leaf.Parent;
+
+        // An index or group level has the path of the level above it: going "up" to it would be a no-op.
+        while (parent is not null && parent.MatchedPath == leaf.MatchedPath)
+        {
+            parent = parent.Parent;
+        }
+
+        if (parent is null)
+        {
+            return Task.FromResult(new NavigationResult(NavigationStatus.Cancelled));
+        }
+
+        // NavigationManager resolves a relative URI against the base, so drop the leading slash.
+        var target = parent.MatchedPath.TrimStart('/') + (preserveQuery ? current.Query : string.Empty);
+
+        return NavigateToAsync(target, options, cancellationToken);
+    }
+
     public async Task<NavigationResult> NavigateToRouteAsync(
         string routeName,
         object? values = null,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         ModNavigationOptions? options = null,
         bool useAmbientValues = false,
         CancellationToken cancellationToken = default)
     {
-        var url = _holder.GenerateUrl(routeName, RouteValues.From(values), query, fragment, AmbientValues(useAmbientValues));
+        var url = _holder.GenerateUrl(routeName, RouteValues.From(values), RouteValues.From(query), fragment, AmbientValues(useAmbientValues));
 
         // NavigationManager resolves a relative URI against the base, so drop the leading slash.
         return await NavigateToAsync(url.TrimStart('/'), options, cancellationToken).ConfigureAwait(false);
@@ -266,13 +317,13 @@ internal sealed class NavigationService : INavigationService, IDisposable
     public void NavigateToRoute(
         string routeName,
         IReadOnlyDictionary<string, object?>? parameters = null,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         bool replaceHistory = false,
         bool forceLoad = false,
         bool useAmbientValues = false)
     {
-        var url = _holder.GenerateUrl(routeName, parameters, query, fragment, AmbientValues(useAmbientValues));
+        var url = _holder.GenerateUrl(routeName, parameters, RouteValues.From(query), fragment, AmbientValues(useAmbientValues));
 
         // NavigationManager resolves a relative URI against the base, so drop the leading slash.
         _adapter.NavigateTo(url.TrimStart('/'), replaceHistory, forceLoad);
@@ -281,7 +332,7 @@ internal sealed class NavigationService : INavigationService, IDisposable
     public void NavigateToRoute(
         string routeName,
         object? values,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         bool replaceHistory = false,
         bool forceLoad = false,
@@ -291,21 +342,21 @@ internal sealed class NavigationService : INavigationService, IDisposable
     public string GetRouteUrl(
         string routeName,
         IReadOnlyDictionary<string, object?>? parameters = null,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         bool useAmbientValues = false)
-        => WithBasePath(_holder.GenerateUrl(routeName, parameters, query, fragment, AmbientValues(useAmbientValues)));
+        => WithBasePath(_holder.GenerateUrl(routeName, parameters, RouteValues.From(query), fragment, AmbientValues(useAmbientValues)));
 
     public bool TryGetRouteUrl(
         string routeName,
         object? values,
         [NotNullWhen(true)] out string? url,
         [NotNullWhen(false)] out RouteUrlGenerationError? error,
-        IReadOnlyDictionary<string, object?>? query = null,
+        object? query = null,
         string? fragment = null,
         bool useAmbientValues = false)
     {
-        if (!_holder.TryGenerateUrl(routeName, RouteValues.From(values), query, fragment, AmbientValues(useAmbientValues), out var generated, out error))
+        if (!_holder.TryGenerateUrl(routeName, RouteValues.From(values), RouteValues.From(query), fragment, AmbientValues(useAmbientValues), out var generated, out error))
         {
             url = null;
 

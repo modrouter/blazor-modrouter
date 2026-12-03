@@ -3,7 +3,36 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
-## Unreleased
+## 0.1.0-preview.7
+
+Scoped revalidation, parent navigation, level and data-cause APIs, a denied layout and an object query argument. One signature change: an application type that
+implements `INavigationService` itself must add the two new members (see Changed).
+
+### Added
+
+- **`INavigationService.RevalidateAsync(routeName)`.** Reruns only the loaders of the levels on screen with that route name; every other level keeps the same
+  `ModRouteData` instance, whatever its reload policy, so a list can refresh without reloading (and rebinding) the open child. Also applies to the router's own
+  background refresh of stale cached data, which now reruns only the stale levels. See [Navigation](docs/navigation.md#caching-loader-data-revalidating-and-preloading).
+- **`INavigationService.NavigateToParentAsync(preserveQuery = true)`.** Goes up one level of the current chain (skipping index and group levels that share the
+  path) and keeps the current query, so closing a child returns to the filtered list with no ancestor values.
+- **`RouteLevel`**, cascaded to every route component: `Depth`, `IsLeaf`, `Route` and `Parent`. A pane acts only when it is the deepest page on screen without
+  naming its route.
+- **`ModRouteData.Parameters`, `Query` and `Cause`.** The route values and query the data was loaded for, and why the loader ran (`RouteDataCause.Navigation`,
+  `Revalidation` or `Background`).
+- **`ModRouter.DeniedLayout`.** The layout used when a guard denies the root level of the page, so the denied content renders without the application shell, with
+  no redirect.
+- **A migration page** for component trees that parse their own sub-URL: [Migrating a page that parses its own sub-URL](docs/migrating-segment-parsing-pages.md).
+- **`RouteBindingValidator`.** `Validate` (the startup binding errors) and `FindUnbound` (a route parameter that nearly matches an unfed `[Parameter]`, such as
+  `{CustomerId}` against `Id`) for a unit test of the route table.
+
+### Changed
+
+- **A reload or revalidation now updates the document title** when the refreshed data changed it (a title factory reading data that was just saved). It still moves no focus, scrolls nothing and announces nothing, and a refresh that leaves the title unchanged makes no browser call.
+- **The `query` argument** of `NavigateToRoute`, `NavigateToRouteAsync`, `GetRouteUrl`, `TryGetRouteUrl` and the generated typed helpers is an `object?`: an
+  anonymous object (`new { inactive = true }`) or a dictionary, like the route values. A null value omits the key. A call that passes a dictionary compiles as before;
+  an application type that implements `INavigationService` itself must follow the new signatures and add `RevalidateAsync(string, CancellationToken)` and
+  `NavigateToParentAsync`.
+- **RT0006's message** says why a value cannot follow an optional parameter and suggests literal child routes.
 
 ## 0.1.0-preview.6
 

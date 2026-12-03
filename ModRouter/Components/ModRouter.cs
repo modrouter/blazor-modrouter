@@ -47,6 +47,9 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
     RouteState? _state;
     RouteOutletContext? _root;
     RouteState? _effectsRanFor;
+
+    /// <summary>The document title the router last asked the browser to show, so a reload writes the title only when its data changed it.</summary>
+    string? _titleWritten;
     Task<IJSObjectReference?>? _module;
     bool _disposed;
     string _announcement = string.Empty;
@@ -69,6 +72,15 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
     [Parameter]
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     public Type? DefaultLayout { get; set; }
+
+    /// <summary>
+    /// The layout that replaces the page's own when a guard denies its root level (<see cref="RouteErrorKind.NotAuthorized"/> at depth 0),
+    /// so a denied user sees the not-authorized content without the application shell, with no redirect and no reload (Back still
+    /// returns to the previous page). A denial at a deeper level keeps the layout: the levels above still render. Null keeps the page's layout.
+    /// </summary>
+    [Parameter]
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
+    public Type? DeniedLayout { get; set; }
 
     /// <summary>
     /// Route declarations in markup: <see cref="ModRouteEntry"/> (nested for child routes) and <see cref="ModRoutePages"/>.
@@ -448,6 +460,18 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
     {
         var effects = NavigationEffectsPlanner.Plan(state, Options);
 
+        // A reload plans nothing, yet its data can change the title (an account renamed, then revalidated): write it when it differs
+        // from the last one the router wrote, and only then, so a refresh that changes nothing costs no browser call.
+        if (effects.IsEmpty && state.Title is { } reloaded && reloaded != _titleWritten)
+        {
+            effects = effects with { Title = reloaded };
+        }
+
+        if (effects.Title is { } written)
+        {
+            _titleWritten = written;
+        }
+
         if (effects.Announcement is { } text)
         {
             // The same text twice in a row is not announced again by every screen reader, so the text alternates by a trailing no-break space.
@@ -543,6 +567,11 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
 
     Type? LayoutFor(RouteState state)
     {
+        if (DeniedLayout is not null && state.Error is { Kind: RouteErrorKind.NotAuthorized, Level: 0 })
+        {
+            return DeniedLayout;
+        }
+
         if (state.Chain is { } chain)
         {
             var declared = LayoutTypes.GetOrAdd(

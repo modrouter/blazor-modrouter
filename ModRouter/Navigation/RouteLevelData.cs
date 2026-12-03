@@ -21,7 +21,8 @@ public sealed class RouteLevelData
         RouteParameters parameters,
         string query,
         RouteLoadResult result,
-        CancellationTokenSource lifetime)
+        CancellationTokenSource lifetime,
+        RouteDataCause cause = RouteDataCause.Navigation)
     {
         Route = route;
         Parameters = parameters;
@@ -30,6 +31,7 @@ public sealed class RouteLevelData
         _deferred = result.Deferred;
         _streams = result.Streams;
         _lifetime = lifetime;
+        Cause = cause;
         Accessor = new ModRouteData(this, null);
     }
 
@@ -41,6 +43,9 @@ public sealed class RouteLevelData
 
     /// <summary>The raw query at load time.</summary>
     public string Query { get; }
+
+    /// <summary>Why the loader ran for this data. The same data object keeps its cause while later navigations reuse it.</summary>
+    public RouteDataCause Cause { get; }
 
     /// <summary>The critical data.</summary>
     public object? Data { get; }

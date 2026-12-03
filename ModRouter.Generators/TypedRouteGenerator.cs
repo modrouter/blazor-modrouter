@@ -399,11 +399,11 @@ public sealed class TypedRouteGenerator : IIncrementalGenerator
         var passed = string.Concat(required.Concat(optional).Select(p => $"{ParameterName(p.Name)}, "));
 
         text.AppendLine($"    /// <summary>The URL of the route '{Escape(page.Name)}' (<c>{Escape(page.Template)}</c>).</summary>");
-        text.AppendLine($"    public static string Get{helper}Url(this global::ModRouter.Navigation.INavigationService navigation{declared}, global::System.Collections.Generic.IReadOnlyDictionary<string, object?>? query = null, string? fragment = null)");
+        text.AppendLine($"    public static string Get{helper}Url(this global::ModRouter.Navigation.INavigationService navigation{declared}, object? query = null, string? fragment = null)");
         text.AppendLine($"        => navigation.GetRouteUrl(RouteNames.{helper}, Values{helper}({passed.TrimEnd(',', ' ')}), query, fragment);");
         text.AppendLine();
         text.AppendLine($"    /// <summary>Navigates to the route '{Escape(page.Name)}' (<c>{Escape(page.Template)}</c>) and tells how the navigation ended.</summary>");
-        text.AppendLine($"    public static global::System.Threading.Tasks.Task<global::ModRouter.Navigation.NavigationResult> NavigateTo{helper}Async(this global::ModRouter.Navigation.INavigationService navigation{declared}, global::System.Collections.Generic.IReadOnlyDictionary<string, object?>? query = null, string? fragment = null, global::ModRouter.Navigation.ModNavigationOptions? options = null, global::System.Threading.CancellationToken cancellationToken = default)");
+        text.AppendLine($"    public static global::System.Threading.Tasks.Task<global::ModRouter.Navigation.NavigationResult> NavigateTo{helper}Async(this global::ModRouter.Navigation.INavigationService navigation{declared}, object? query = null, string? fragment = null, global::ModRouter.Navigation.ModNavigationOptions? options = null, global::System.Threading.CancellationToken cancellationToken = default)");
         text.AppendLine($"        => navigation.NavigateToRouteAsync(RouteNames.{helper}, Values{helper}({passed.TrimEnd(',', ' ')}), query, fragment, options, cancellationToken: cancellationToken);");
         text.AppendLine();
         text.AppendLine($"    static global::System.Collections.Generic.Dictionary<string, object?> Values{helper}({string.Join(", ", required.Concat(optional).Select(p => $"{p.Type}{(p.Optional ? "?" : string.Empty)} {ParameterName(p.Name)}"))})");

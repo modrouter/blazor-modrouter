@@ -1,4 +1,5 @@
 using ModRouter.Core.Loading;
+using ModRouter.Core.Matching;
 using ModRouter.Navigation;
 
 namespace ModRouter.Components;
@@ -27,6 +28,23 @@ public sealed class ModRouteData
     /// <see cref="Deferred{T}"/> and <see cref="Stream{T}"/> throw.
     /// </summary>
     public static ModRouteData Empty { get; } = new(null, null);
+
+    /// <summary>
+    /// The route values this data was loaded for (the level's inherited parameters when its loader ran), or an empty set when no level
+    /// has data. A component whose route value and data can arrive in separate passes compares them: <c>Data.Parameters.TryGet("id", out id)</c>
+    /// against its own <c>Id</c> says whether the data is the record on screen.
+    /// </summary>
+    public RouteParameters Parameters => _level?.Parameters ?? RouteParameters.Empty;
+
+    /// <summary>The raw query string (with '?', or empty) this data was loaded for.</summary>
+    public string Query => _level?.Query ?? string.Empty;
+
+    /// <summary>
+    /// Why the loader ran for this data: a navigation, a <c>RevalidateAsync</c>, or the router's own refresh of stale cached data.
+    /// A component reads it where it decides what to keep: reset the filters on <see cref="RouteDataCause.Navigation"/>, keep them
+    /// on the others. Levels a later navigation reuses keep the cause they were loaded with.
+    /// </summary>
+    public RouteDataCause Cause => _level?.Cause ?? RouteDataCause.Navigation;
 
     /// <summary>The critical data when it is a <typeparamref name="T"/>, else default.</summary>
     public T? Get<T>() => _level?.Data is T data ? data : default;

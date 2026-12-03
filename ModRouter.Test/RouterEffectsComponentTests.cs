@@ -522,4 +522,29 @@ public sealed class RouterEffectsComponentTests
 
         await context.DisposeAsync();
     }
+
+    // ---- a title that a reload changes -------------------------------------------------------------------------
+
+    static string _docName = "Doc A";
+
+    [Test]
+    public async Task A_revalidation_that_changes_the_title_writes_only_the_title_and_one_that_does_not_writes_nothing()
+    {
+        _docName = "Doc A";
+        Mount(routes: map => map.Route("/doc", typeof(ShowProbe), _ => _docName, name: "doc"), uri: "http://localhost/doc");
+        var navigation = _ctx.Services.GetRequiredService<INavigationService>();
+        await EventuallyAsync(() => Effects.Count, Is.EqualTo(1));
+        Assert.That(Text(Effects[0], "title"), Is.EqualTo("Doc A"));
+
+        await navigation.RevalidateAsync();
+        Assert.That(Effects, Has.Count.EqualTo(1), "the title is the same: no browser call");
+
+        _docName = "Doc B";
+        await navigation.RevalidateAsync();
+
+        Assert.That(Effects, Has.Count.EqualTo(2));
+        Assert.That(Text(Effects[1], "title"), Is.EqualTo("Doc B"));
+        Assert.That(Member(Effects[1], "focus").ValueKind, Is.EqualTo(JsonValueKind.Null), "no focus move for a refresh");
+        Assert.That(Member(Effects[1], "scroll").ValueKind, Is.EqualTo(JsonValueKind.Null), "no scroll for a refresh");
+    }
 }

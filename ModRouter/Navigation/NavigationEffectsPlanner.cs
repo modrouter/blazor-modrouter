@@ -12,7 +12,7 @@ namespace ModRouter.Navigation;
 /// <item><term>InitialLoad</term><description>title; fragment scroll only</description></item>
 /// <item><term>Link, Programmatic, Redirect</term><description>title, announce, focus; scroll to the fragment or the top</description></item>
 /// <item><term>HistoryRestore, BrowserBack, BrowserForward</term><description>title; restore the saved scroll position</description></item>
-/// <item><term>Reload</term><description>nothing</description></item>
+/// <item><term>Reload</term><description>nothing (<c>ModRouter</c> still writes the title when the reload changed it)</description></item>
 /// </list>
 ///
 /// A redirect chain that started at the initial load or at a back/forward traversal takes that origin's row (the user

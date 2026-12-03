@@ -62,6 +62,25 @@ routes.Route("/reports", typeof(ReportsPage), name: "reports").Authorize(roles: 
 - The library references `Microsoft.AspNetCore.Components.Authorization` (shared framework); only `Authorization/` and
   `Compatibility/` use it (`ArchitectureTests`). `Core/` knows nothing of it.
 
+## A denied page without the application shell
+
+A denied level renders the not-authorized content inside the layout that hosts the route, so a layout that draws the whole shell for any
+signed-in user shows the denial inside it. `ModRouter.DeniedLayout` names a layout (for example an empty one) that replaces the page's own when a
+guard denies the **root** level of the page; the denied content renders in it with no redirect and no reload, and Back returns to the previous
+page. A denial at a deeper level keeps the layout, because the levels above it still render.
+
+```razor
+<ModRouter DefaultLayout="typeof(MainLayout)" DeniedLayout="typeof(EmptyLayout)"> ... </ModRouter>
+```
+
+## Returning to the page that was asked for after sign-in
+
+The router never stores a return URL. Keep the requested page in the redirect the application already owns: the `NotAuthorized` fragment's
+`RedirectToLogin` (or `NavigationManager.NavigateToLogin`) passes the current URL as the library's return URL, and the authentication library
+sends the user back to it after the callback. The callback route belongs in `UnmanagedPaths` (the next section), so the router does not touch it
+while the library finishes. A cold deep link can still land on the default page with some identity providers' redirect flows; that is the library's
+behavior and is the same under the built-in `Router`, so compare with the old application before treating it as a regression.
+
 ## Sign-in callback pages (MSAL and other OIDC libraries)
 
 A redirect sign-in (`Microsoft.Authentication.WebAssembly.Msal` with `LoginMode = "redirect"`, or any OIDC client) returns to a callback page

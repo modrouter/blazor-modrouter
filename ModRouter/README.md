@@ -43,7 +43,7 @@ pre-release:
 | Blazor WebAssembly app, or the `.Client` project of a Blazor Web App | [`ModRouter`](https://www.nuget.org/packages/ModRouter): `dotnet add package ModRouter --prerelease` |
 | The server project of a Blazor Web App (Server, WebAssembly or Auto rendering, with or without prerendering) | [`ModRouter.Server`](https://www.nuget.org/packages/ModRouter.Server): `dotnet add package ModRouter.Server --prerelease` (includes `ModRouter`) |
 
-Or pin the version in the project file: `<PackageReference Include="ModRouter" Version="0.1.0-preview.6" />`. See [Hosting](docs/hosting.md#which-package) for why the
+Or pin the version in the project file: `<PackageReference Include="ModRouter" Version="0.1.0-preview.7" />`. See [Hosting](docs/hosting.md#which-package) for why the
 server project has its own package. To build from source instead, clone the repository and reference `ModRouter/ModRouter.csproj`.
 
 ```csharp
@@ -95,6 +95,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 | [Typed routes](docs/typed-routes.md) | The source generator that turns `[Route]` and `[RouteName]` into route-name constants and typed `Get...Url` and `NavigateTo...Async` helpers |
 | [Authorization](docs/authorization.md) | `[Authorize]` and `[AllowAnonymous]` as a route guard, re-checked when the user signs in or out |
 | [Compatibility](docs/compatibility.md) | Using the built-in `Router`, `RouteView` and `AuthorizeRouteView` shapes, and the compatibility matrix with the test behind every row |
+| [Migrating a page that parses its own sub-URL](docs/migrating-segment-parsing-pages.md) | Hosting a legacy segment-parsing tree behind a catch-all, closing and refreshing it with `NavigateToParentAsync` and `RevalidateAsync`, then splitting it into routes |
 | [Hosting](docs/hosting.md) | Render modes, prerendering, the HTTP status of a server-rendered page, carrying loader data to the interactive pass, the endpoint requirement |
 | [Observability](docs/observability.md) | Log events, tracing, the navigation history and the outlet warning |
 | [DevTools](docs/devtools.md) | The development-only route inspector (the compiled tree, Explain, the history) and the Markdown, Mermaid and JSON export of the route table |
@@ -114,7 +115,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 
 ## Status
 
-Preview (`0.1.0-preview.6`). The core engine, the navigation pipeline and root components, guards, loaders and redirects, links,
+Preview (`0.1.0-preview.7`). The core engine, the navigation pipeline and root components, guards, loaders and redirects, links,
 breadcrumbs, title, focus and scroll, route sources, authorization, the compatibility layer and observability are built. What is still
 open, and what was decided not to change, is on the [known limitations](docs/known-limitations.md) page.
 

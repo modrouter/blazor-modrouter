@@ -236,6 +236,10 @@ routes.Route("/customers/{id:int}", typeof(CustomerPage), name: "customer")
   cache or not, and replaces the data when they succeed: refresh a page after a mutation. The old content stays while they run and
   stays if one fails (`NavigationStatus.Failed`). It does nothing (`Cancelled`) while a navigation is in flight or when the state is
   not a plain page. `ClearLoaderCache()` drops every cached value, for data of *other* pages.
+- **`RevalidateAsync(routeName)`** reruns only the loaders of the levels on screen whose route has that name; every other level keeps the
+  same `ModRouteData` instance (reference equality holds) whatever its reload policy, so a list refreshes after a child saved without
+  reloading, and rebinding, the open child with its unsaved edits. A name that is not on screen does nothing (`Cancelled`). The router's
+  background refresh of stale cached data reruns only the stale levels the same way.
 - **`INavigationService.PreloadAsync(uri)`** runs the cacheable loaders of a URL into the cache: no guard, no commit, and a navigation
   in flight is untouched. A level whose value is still fresh is left alone, a stale one is refreshed, and a level without `CacheFor`
   loads nothing. A target that matches nothing, or is outside the application, does nothing.
@@ -324,7 +328,11 @@ chain. A redirect from a link, `NavigateTo` or a retry is a new page.
 
 - **Title.** The leaf's route title through `Title.Format` (`"{0} - Acme"`); an untitled index route uses its parent's
   title; another untitled route uses `Title.Default` verbatim, or leaves the document title alone when that is null; no match
-  uses `Title.NotFound`. `RouteState.Title` and `INavigationService.Title` carry the result.
+  uses `Title.NotFound`. `RouteState.Title` and `INavigationService.Title` carry the result. A reload or `RevalidateAsync` moves no focus and scrolls nothing, but it writes the document title when the refreshed data changed it (a title factory that reads the application's data). The title of a route is static text or a factory of its
+  route values (`Func<RouteParameters, string>`); it cannot read loader data. The router writes the document title once the committed page has rendered, so
+  a `<PageTitle>` inside the page overrides it when it renders later (for example after data arrives), and an untitled route does not inherit its
+  parent's title (only an index route does): give a hosting or adapter route its own `title`, and prefer one source, the route title, or `PageTitle` for
+  titles that need loaded data.
 - **Announcement.** A visually hidden polite `role="status"` region owned by `ModRouter` (or `AnnounceTemplate`) receives the
   title; the text alternates by a trailing no-break space so the same title twice in a row is announced again.
 - **Focus.** After a new navigation focus moves to the first element matching `Focus.Selector` (default `h1`; use
@@ -356,6 +364,36 @@ chain. A redirect from a link, `NavigateTo` or a retry is a new page.
   built-in router's type); a redirect starts a new navigation and does not carry them.
 - If the JavaScript module cannot be loaded the effects are skipped (a warning is logged) and navigation goes on.
 
+
+## Going up, knowing your level, and what loaded data is for
+
+- **`NavigateToParentAsync(preserveQuery = true)`** goes to the nearest level above the current leaf that has a different path (an index or group
+  level shares its parent's path), with the current query kept, so a pane closes back to `/employees?inactive=true` without knowing any ancestor's
+  values. The query is all of the current one, the child's own keys included: pass `preserveQuery: false` when it carries a child-only key. It
+  returns `Cancelled` when no level is above the leaf, and otherwise what `NavigateToAsync` returns, so a leave guard can still refuse it.
+- **`RouteLevel`** is cascaded to every route component: `Depth`, `IsLeaf`, `Route` (the matched level) and `Parent`. A pane that listens for
+  Escape acts only when `Level.IsLeaf`; the value is replaced with every committed state, so the component re-renders when a deeper level opens
+  or closes. A hidden keep-alive page keeps the value it last had.
+- **`query`** arguments (`NavigateToRoute`, `NavigateToRouteAsync`, `GetRouteUrl`, `TryGetRouteUrl` and the typed helpers) take an anonymous object
+  or a dictionary, like the route values: `new { inactive = true, page = (int?)null }` gives `?inactive=true`, because a null value omits its key.
+- **A refused leave.** `NavigateToAsync` and `NavigateToRouteAsync` return `Cancelled` when a leave guard (or a `NavigationLock`-style prompt in it)
+  says no; a grid that already moved its selection re-selects the current record from that result. The prompt itself is the guard's: it can call any
+  dialog service the application has, and a browser that suppresses `window.confirm` (some automation panes) will refuse every such guard.
+- **Route values and data arrive in separate passes.** Blazor delivers a cascading value and a component's own parameters separately, so when a
+  pane switches from record 1 to record 2 its `OnParametersSet` can run with `CustomerId == 2` and the data of record 1, or the reverse, before
+  the pair is consistent. `ModRouteData.Parameters` (and `Query`) are the values the data was loaded for: compare
+  `Data.Parameters.TryGet("customerId", out id)` with the pane's own `CustomerId` and ignore the pass when they differ, instead of carrying
+  the id inside the loader's result. A route declared with `RouteComponentReuse.RecreateWhenParametersChange` gets a new component instance per
+  value: every new instance starts with its own record (the instance being replaced can still see one mixed pass before it is disposed).
+- **`ModRouteData.Cause`** says why the loader ran: `Navigation` (the user is looking at something new, so reset filters), `Revalidation` (a
+  refresh of the same page) or `Background` (the router refreshed stale cached data). A reused level keeps the cause it was loaded with.
+- **Lifecycle order.** A component that awaits in `OnInitializedAsync` can receive `OnParametersSet` before that await finishes whenever the router
+  re-renders its level (data arrives, a revalidation, a deeper level opens); this is how every Blazor component behaves, so code in
+  `OnParametersSet` must not read fields that only `OnInitializedAsync` sets (use `OnParametersSetAsync` for that setup, or guard).
+  Navigating from `OnParametersSet` while data reloads reopens what a refresh just closed: navigate from user actions.
+- **Pending state of a pane.** A critical loader holds the old page until its data arrives and `ModNavigationIndicator` (which needs only
+  `INavigationService`, so it can sit beside `<ModRouter>` in `App.razor`) covers the wait. A pane that must appear at once with its own spinner
+  uses `.Defer(...)` and `Data.Deferred<T>(name)` (or `ModDeferred`): that is the per-level pending state.
 
 ## Awaiting a navigation and history state
 

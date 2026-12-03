@@ -120,12 +120,12 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
             switch (cache.Find(key, rules!, out var cached))
             {
                 case LoaderCacheState.Fresh:
-                    return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, RouteLoadResult.Create(cached), lifetime);
+                    return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, RouteLoadResult.Create(cached), lifetime, context.DataCause);
 
                 case LoaderCacheState.Stale when !context.IsPreload:
                     context.StaleLevels.Add(depth);
 
-                    return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, RouteLoadResult.Create(cached), lifetime);
+                    return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, RouteLoadResult.Create(cached), lifetime, context.DataCause);
             }
         }
 
@@ -135,7 +135,7 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
         {
             cache?.Set(key, restored.Data);
 
-            return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, restored, lifetime);
+            return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, restored, lifetime, context.DataCause);
         }
 
         try
@@ -157,7 +157,7 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
                 cache?.Set(key, result.Data);
             }
 
-            return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, result, lifetime);
+            return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, result, lifetime, context.DataCause);
         }
         catch
         {
@@ -180,6 +180,13 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
         if (context.Reloads(depth))
         {
             return false;
+        }
+
+        // A scoped refresh (a stale cached level, or RevalidateAsync(routeName)) reruns only the levels it names; the others
+        // keep their data whatever their policy says.
+        if (context.ReloadLevels is not null)
+        {
+            return true;
         }
 
         return policy switch
