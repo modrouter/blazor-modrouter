@@ -3,6 +3,7 @@ using ModRouter.Components;
 using ModRouter.Core.Guards;
 using ModRouter.Crm.Crm.Routing;
 using ModRouter.Crm.Data;
+using ModRouter.Navigation;
 
 namespace ModRouter.Crm.Crm.Pages;
 
@@ -30,9 +31,17 @@ public partial class AccountEdit : IRouteNavigationLock
 
     protected override void OnParametersSet() => Draft.Begin(View.Account.Id, View.Account.Name);
 
-    void Save()
+    [Inject]
+    INavigationService Navigation { get; set; } = default!;
+
+    async Task Save()
     {
+        // The write goes through the application's data (here a pretend API call), never into the router's copy.
+        CrmData.Rename(View.Account.Id, Draft.Name);
         Draft.Save();
         Saved = true;
+
+        // Run the account's loader again so every tab shows the saved name; the Activity tab's loader and its feed are left alone.
+        await Navigation.RevalidateAsync("account");
     }
 }
