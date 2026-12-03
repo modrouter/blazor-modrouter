@@ -95,6 +95,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 | [Typed routes](docs/typed-routes.md) | The source generator that turns `[Route]` and `[RouteName]` into route-name constants and typed `Get...Url` and `NavigateTo...Async` helpers |
 | [Authorization](docs/authorization.md) | `[Authorize]` and `[AllowAnonymous]` as a route guard, re-checked when the user signs in or out |
 | [Compatibility](docs/compatibility.md) | Using the built-in `Router`, `RouteView` and `AuthorizeRouteView` shapes, and the compatibility matrix with the test behind every row |
+| [Migrating a page that parses its own sub-URL](docs/migrating-segment-parsing-pages.md) | Hosting a legacy segment-parsing tree behind a catch-all, closing and refreshing it with `NavigateToParentAsync` and `RevalidateAsync`, then splitting it into routes |
 | [Hosting](docs/hosting.md) | Render modes, prerendering, the HTTP status of a server-rendered page, carrying loader data to the interactive pass, the endpoint requirement |
 | [Observability](docs/observability.md) | Log events, tracing, the navigation history and the outlet warning |
 | [DevTools](docs/devtools.md) | The development-only route inspector (the compiled tree, Explain, the history) and the Markdown, Mermaid and JSON export of the route table |
