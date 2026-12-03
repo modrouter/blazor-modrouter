@@ -149,6 +149,9 @@ public sealed class RouteNavigationContext
     /// <summary>True for a preload: only cacheable levels load, nothing is restored, and a stale entry counts as a miss.</summary>
     internal bool IsPreload { get; init; }
 
+    /// <summary>Why the loaders of this run execute: a navigation, a revalidation, or the background refresh of stale data.</summary>
+    internal RouteDataCause DataCause { get; init; }
+
     /// <summary>The depths whose data came from a stale cache entry and need a background refresh once this navigation commits.</summary>
     internal System.Collections.Concurrent.ConcurrentBag<int> StaleLevels { get; } = [];
 }

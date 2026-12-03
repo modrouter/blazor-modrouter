@@ -228,6 +228,9 @@ public sealed class RouteStateStore(ILogger<RouteStateStore>? logger = null)
     /// <summary>Set by the mounted router: reruns the loaders of the current route without guards and without a URL change.</summary>
     internal Func<CancellationToken, Task<NavigationResult>>? Revalidate { get; set; }
 
+    /// <summary>Set by the mounted router: as <see cref="Revalidate"/>, for the levels of the current chain that have the given route name.</summary>
+    internal Func<string, CancellationToken, Task<NavigationResult>>? RevalidateRoute { get; set; }
+
     /// <summary>Set by the mounted router: runs the cacheable loaders of a URL into the cache, without guards or a commit.</summary>
     internal Func<string, CancellationToken, Task>? Preload { get; set; }
 

@@ -46,6 +46,12 @@ public sealed class RouteOutletContext
     /// <summary>True when this outlet's level is the one the state's chain-level error belongs to: it shows the error instead of the page.</summary>
     internal bool IsFailedLevel => State.Error is { IsChainLevel: true } error && error.Level == Depth;
 
+    /// <summary>The level object this outlet cascades to its page, or null when the chain has no level at this depth.</summary>
+    internal RouteLevel? Level
+        => _level ??= Current is { } current ? new RouteLevel(current, Depth, Depth == State.Chain!.Matches.Count - 1) : null;
+
+    RouteLevel? _level;
+
     /// <summary>The loaded data this outlet cascades: this level's, else the nearest ancestor's, else <see cref="ModRouteData.Empty"/>.</summary>
     internal ModRouteData Data => _data ??= DataAt(Depth);
 

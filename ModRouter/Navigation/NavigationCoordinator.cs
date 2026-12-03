@@ -117,7 +117,8 @@ internal sealed class NavigationCoordinator
         bool ReplaceRedirects = false,
         ModNavigationOptions? Options = null,
         NavigationTrigger? RedirectOrigin = null,
-        ActivityContext? PreviousHop = null);
+        ActivityContext? PreviousHop = null,
+        RouteDataCause DataCause = RouteDataCause.Navigation);
 
     /// <summary>What a preparation produced; <paramref name="Id"/> is the navigation's, so its caller commits only its own prepared state.</summary>
     readonly record struct PrepareResult(long Id, NavigationOutcome Outcome, Exception? Exception = null)
@@ -176,6 +177,7 @@ internal sealed class NavigationCoordinator
         _adapter.LocationChanged += OnLocationChanged;
         _store.ReloadAll = token => ReloadAsync(all: true, cancellationToken: token);
         _store.Revalidate = token => RevalidateAsync(background: false, token);
+        _store.RevalidateRoute = RevalidateRouteAsync;
         _store.Preload = PreloadAsync;
         _committedSinceAttach = false;
         _attached = true;
@@ -509,7 +511,7 @@ internal sealed class NavigationCoordinator
             current.AbsoluteUri,
             current.HistoryEntryState,
             cancellationToken,
-            new PrepareOptions(ReloadAll: levels is null, ReloadLevels: levels, LoadersOnly: true, Options: new ModNavigationOptions().WithCompletion(completion)));
+            new PrepareOptions(ReloadAll: levels is null, ReloadLevels: levels, LoadersOnly: true, DataCause: background ? RouteDataCause.Background : RouteDataCause.Revalidation, Options: new ModNavigationOptions().WithCompletion(completion)));
 
         if (result.CanProceed && OwnsPending(result.Id))
         {
@@ -520,6 +522,32 @@ internal sealed class NavigationCoordinator
         Settle(result.Id, new NavigationResult(NavigationStatus.Superseded));
 
         return await completion.Task.ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Revalidates only the levels of the current chain whose route is named <paramref name="routeName"/>; every other level keeps
+    /// its data. Cancelled when no level on screen has that name.
+    /// </summary>
+    public Task<NavigationResult> RevalidateRouteAsync(string routeName, CancellationToken cancellationToken = default)
+    {
+        if (_store.Current is not { Chain: { } chain, Error: null })
+        {
+            return Task.FromResult(new NavigationResult(NavigationStatus.Cancelled));
+        }
+
+        var levels = new List<int>();
+
+        for (var depth = 0; depth < chain.Matches.Count; depth++)
+        {
+            if (string.Equals(chain.Matches[depth].RouteName, routeName, StringComparison.Ordinal))
+            {
+                levels.Add(depth);
+            }
+        }
+
+        return levels.Count == 0
+            ? Task.FromResult(new NavigationResult(NavigationStatus.Cancelled))
+            : RevalidateAsync(background: false, cancellationToken, levels);
     }
 
     /// <summary>
@@ -871,6 +899,7 @@ internal sealed class NavigationCoordinator
                 ReloadLevel = options.ReloadLevel,
                 ReloadAll = options.ReloadAll,
                 ReloadLevels = options.ReloadLevels,
+                DataCause = options.DataCause,
             };
 
             foreach (var stage in _stages)
@@ -1484,6 +1513,7 @@ internal sealed class NavigationCoordinator
         }
         _store.ReloadAll = null;
         _store.Revalidate = null;
+        _store.RevalidateRoute = null;
         _store.Preload = null;
         _stale = null;
         Interlocked.Exchange(ref _active, null)?.Cancel();

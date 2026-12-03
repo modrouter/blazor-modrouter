@@ -58,7 +58,40 @@ Console.WriteLine(table.Explain("/customers/new"));               // why a URL m
   `Explain` takes an app-relative path: strip the base path, query and fragment first. `Matched` is the enum's value 0, so a
   `RouteCandidate` built by hand with the positional constructor reads as `Matched` even when `IsMatch` is false: read the
   candidates `Explain` returns (whose `Verdict`, `Route` and `PrecedenceReason` are always set) rather than building them.
+- A catch-all value keeps its slashes in a generated URL and every other character is escaped per segment: `ChildRoute = "5/case/7"` for
+  `orders/{*ChildRoute}` gives `/orders/5/case/7`, `"a/b c"` gives `/orders/a/b%20c`, and empty segments and a null or empty value are dropped.
+  `NavigateToRouteAsync` uses the same generator. A catch-all parameter is never null on a match: `/x/y` and `/x/y/` both bind `""` for
+  `{*ChildRoute}`, so no guard is needed.
+- A value cannot follow an optional parameter that is followed by a catch-all (RT0006, for example `{id}/{tab?}/{*rest}`): `/5/x/y` could be the
+  tab `x` and the tail `y`, or only a tail. Declare each alternative as a literal child route (`{id}/shipping`, `{id}/roles`) with the default
+  body as the index route.
+- A failed constraint falls through to the next candidate, so `/orders/all/item/abc` against `item/{ItemId:int}` reaches a sibling
+  `orders/{*ChildRoute}` instead of a not-found. Pin the cases you rely on in a route-table test.
 - `Core/` must not reference Blazor or JS interop types; `ArchitectureTests` enforces it.
+
+## Testing a route table
+
+A route table is plain data, so a unit test needs no browser: compile it, match the URLs you care about and check the binding.
+
+```csharp
+var table = RouteCompiler.Compile(definitions);
+var leaf = table.Match("/orders/5/case/7").Chain!.Leaf;     // RouteName, InheritedParameters, MatchedPath, Template
+
+Assert.That(leaf.RouteName, Is.EqualTo("order-case"));
+Assert.That(leaf.InheritedParameters.Get<int>("OrderId"), Is.EqualTo(5));
+Assert.That(table.Match("/nope").IsMatch, Is.False);
+Assert.That(table.Explain("/orders/all/item/abc").SelectedRouteName, Is.EqualTo("orders"));  // the fall-through, spelled out
+
+Assert.That(RouteBindingValidator.Validate(table), Is.Empty);     // what AddModRouter checks at startup
+Assert.That(RouteBindingValidator.FindUnbound(table), Is.Empty);  // {CustomerId} against an unfed Id parameter
+```
+
+`Match` gives the chain (one `RouteContext` per level: route name, parameters, matched path) or why nothing matched; a redirect route is
+the one whose `Route.Metadata` holds `RouteRedirectMetadata`, and a leaf whose `Template` ends in a catch-all absorbed the URL. `Explain` lists
+every candidate and why the others lost. `RouteBindingValidator.Validate` is the check `AddModRouter` runs (a template parameter that can never be
+converted to its `[Parameter]`, a non-nullable parameter behind an optional one); `FindUnbound` is advice: a route parameter that matches no
+`[Parameter]` while the component has an unfed one with a similar name. A route parameter that binds nothing is legal, since a loader or a guard
+may read it. A redirect template that does not reuse the target's parameter names already fails the compile (RT0017).
 
 ## Pathless groups and named outlets
 

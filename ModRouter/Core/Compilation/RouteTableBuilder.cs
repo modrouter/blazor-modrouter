@@ -453,7 +453,7 @@ internal sealed class RouteTableBuilder(IConstraintRegistry registry)
 
             if (segments[i].Kind == TemplateSegmentKind.OptionalParameter && segments.Skip(i + 1).Any(s => s.Kind != TemplateSegmentKind.OptionalParameter))
             {
-                AddError("RT0006", $"The optional parameter '{segments[i]}' in the {what} '{text}' is followed by a required segment or a catch-all. Only optional parameters may follow an optional parameter.", definition, template: text);
+                AddError("RT0006", $"The optional parameter '{segments[i]}' in the {what} '{text}' is followed by a required segment or a catch-all. Only optional parameters may follow an optional parameter. A value after an optional one cannot be told apart from it ('/5/x/y' could be the optional value 'x' and a tail 'y', or only a tail), so declare each alternative as a literal child route (for example '{{id}}/shipping' and '{{id}}/roles', with the default body as the index route) and keep the catch-all for the rest.", definition, template: text);
                 valid = false;
             }
         }
