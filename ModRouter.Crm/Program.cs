@@ -27,7 +27,7 @@ builder.Services.AddModRouter(
         options.Title.Format = "{0} - Northwind CRM";
         options.Title.Default = "Northwind CRM";
         options.Focus.Selector = "main h1";
-        options.ViewTransitions.Enabled = false;
+        options.ViewTransitions.Enabled = true;
         options.Diagnostics.HistorySize = 40;          // the guide's route log reads this history
     });
 
