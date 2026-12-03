@@ -3,7 +3,10 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
-## Unreleased
+## 0.1.0-preview.7
+
+Scoped revalidation, parent navigation, level and data-cause APIs, a denied layout and an object query argument. One signature change: an application type that
+implements `INavigationService` itself must add the two new members (see Changed).
 
 ### Added
 
@@ -18,12 +21,13 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
   `Revalidation` or `Background`).
 - **`ModRouter.DeniedLayout`.** The layout used when a guard denies the root level of the page, so the denied content renders without the application shell, with
   no redirect.
+- **A migration page** for component trees that parse their own sub-URL: [Migrating a page that parses its own sub-URL](docs/migrating-segment-parsing-pages.md).
 - **`RouteBindingValidator`.** `Validate` (the startup binding errors) and `FindUnbound` (a route parameter that nearly matches an unfed `[Parameter]`, such as
   `{CustomerId}` against `Id`) for a unit test of the route table.
 
 ### Changed
-- **A reload or revalidation now updates the document title** when the refreshed data changed it (a title factory reading data that was just saved). It still moves no focus, scrolls nothing and announces nothing, and a refresh that leaves the title unchanged makes no browser call.
 
+- **A reload or revalidation now updates the document title** when the refreshed data changed it (a title factory reading data that was just saved). It still moves no focus, scrolls nothing and announces nothing, and a refresh that leaves the title unchanged makes no browser call.
 - **The `query` argument** of `NavigateToRoute`, `NavigateToRouteAsync`, `GetRouteUrl`, `TryGetRouteUrl` and the generated typed helpers is an `object?`: an
   anonymous object (`new { inactive = true }`) or a dictionary, like the route values. A null value omits the key. A call that passes a dictionary compiles as before;
   an application type that implements `INavigationService` itself must follow the new signatures and add `RevalidateAsync(string, CancellationToken)` and
