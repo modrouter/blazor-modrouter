@@ -53,7 +53,19 @@ Nothing in ModRouter draws the question. The CRM's `DialogService` is an ordinar
 
 ### When it is asked, and when it is not
 
-A level is *left* when the target does not show the same route at that depth: another page, a sibling, a parent, or an address that matches nothing. It is **not** left when only the values change on the same route (edit account 3, then edit account 5), or when a child opens. A leave guard also does not run for the first load, for a reload, or when the visitor leaves the app by closing the tab or typing another address: the browser decides those at once and will not wait for a dialog. For them the edit page uses Blazor's own `NavigationLock`, which turns on the browser's "leave this site?" prompt while the draft is dirty:
+A level is *left* when the target does not show the same route at that depth. That is another page, a sibling, a parent, or an address that matches nothing.
+
+A level is **not** left when:
+
+- only the values change on the same route (edit account 3, then edit account 5);
+- a child opens.
+
+A leave guard also does not run when:
+
+- the page loads for the first time, or reloads;
+- the visitor leaves the app by closing the tab or typing another address.
+
+The browser decides those at once and will not wait for a dialog. For them the edit page uses Blazor's own `NavigationLock`, which turns on the browser's "leave this site?" prompt while the draft is dirty:
 
 ```razor
 @* ModRouter.Crm/Crm/Pages/AccountEdit.razor *@

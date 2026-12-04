@@ -50,18 +50,19 @@ Console.WriteLine(table.Explain("/customers/new"));               // why a URL m
   value) it renders in place, and a Debug event (1102) says so. A route that declares `CanonicalAlias()` is not relaxed: RT0015
   checks at compile time that its aliases name the canonical template's parameters, and a value its canonical template
   rejects fails the navigation instead of rendering the alias.
-- In `Explain` output, an index route's `RouteCandidate.Template` is its parent's template (the index shares its
-  parent's path); the route name tells the two apart. Beside the English verdicts each candidate carries its
-  `CompiledRoute` (`Route`), `IsAlias`, a `RouteCandidateVerdict` (`Matched`, `LostOnPrecedence`, `SegmentMismatch`,
-  `ConstraintFailed`) and, for a matching candidate that was not selected, `PrecedenceReason` (the first path position where
-  the selected route ranks before it). Only routes whose first segment matches are candidates (`/nope` has none), and
-  `Explain` takes an app-relative path: strip the base path, query and fragment first. `Matched` is the enum's value 0, so a
-  `RouteCandidate` built by hand with the positional constructor reads as `Matched` even when `IsMatch` is false: read the
-  candidates `Explain` returns (whose `Verdict`, `Route` and `PrecedenceReason` are always set) rather than building them.
-- A catch-all value keeps its slashes in a generated URL and every other character is escaped per segment: `ChildRoute = "5/case/7"` for
-  `orders/{*ChildRoute}` gives `/orders/5/case/7`, `"a/b c"` gives `/orders/a/b%20c`, and empty segments and a null or empty value are dropped.
-  `NavigateToRouteAsync` uses the same generator. A catch-all parameter is never null on a match: `/x/y` and `/x/y/` both bind `""` for
-  `{*ChildRoute}`, so no guard is needed.
+- **`Explain` output.**
+    - An index route's `RouteCandidate.Template` is its parent's template, because the index shares its parent's path. The route name tells the two apart.
+    - Besides the English verdicts, each candidate carries its `CompiledRoute` (`Route`), `IsAlias` and a `RouteCandidateVerdict`: `Matched`, `LostOnPrecedence`, `SegmentMismatch` or `ConstraintFailed`.
+    - For a matching candidate that was not selected, `PrecedenceReason` gives the first path position where the selected route ranks before it.
+    - Only routes whose first segment matches are candidates (`/nope` has none).
+    - `Explain` takes an app-relative path. Strip the base path, query and fragment first.
+    - `Matched` is the enum's value 0, so a `RouteCandidate` built by hand with the positional constructor reads as `Matched` even when `IsMatch` is false. Read the candidates `Explain` returns (whose `Verdict`, `Route` and `PrecedenceReason` are always set) rather than building them.
+- **Catch-all URLs.** A catch-all value keeps its slashes in a generated URL, and every other character is escaped per segment.
+    - `ChildRoute = "5/case/7"` for `orders/{*ChildRoute}` gives `/orders/5/case/7`.
+    - `"a/b c"` gives `/orders/a/b%20c`.
+    - Empty segments and a null or empty value are dropped.
+    - `NavigateToRouteAsync` uses the same generator.
+    - A catch-all parameter is never null on a match: `/x/y` and `/x/y/` both bind `""` for `{*ChildRoute}`, so no guard is needed.
 - A value cannot follow an optional parameter that is followed by a catch-all (RT0006, for example `{id}/{tab?}/{*rest}`): `/5/x/y` could be the
   tab `x` and the tail `y`, or only a tail. Declare each alternative as a literal child route (`{id}/shipping`, `{id}/roles`) with the default
   body as the index route.
@@ -86,12 +87,19 @@ Assert.That(RouteBindingValidator.Validate(table), Is.Empty);     // what AddMod
 Assert.That(RouteBindingValidator.FindUnbound(table), Is.Empty);  // {CustomerId} against an unfed Id parameter
 ```
 
-`Match` gives the chain (one `RouteContext` per level: route name, parameters, matched path) or why nothing matched; a redirect route is
-the one whose `Route.Metadata` holds `RouteRedirectMetadata`, and a leaf whose `Template` ends in a catch-all absorbed the URL. `Explain` lists
-every candidate and why the others lost. `RouteBindingValidator.Validate` is the check `AddModRouter` runs (a template parameter that can never be
-converted to its `[Parameter]`, a non-nullable parameter behind an optional one); `FindUnbound` is advice: a route parameter that matches no
-`[Parameter]` while the component has an unfed one with a similar name. A route parameter that binds nothing is legal, since a loader or a guard
-may read it. A redirect template that does not reuse the target's parameter names already fails the compile (RT0017).
+`Match` gives the chain or why nothing matched.
+
+- The chain has one `RouteContext` per level: route name, parameters, matched path.
+- A redirect route is the one whose `Route.Metadata` holds `RouteRedirectMetadata`.
+- A leaf whose `Template` ends in a catch-all absorbed the URL.
+- `Explain` lists every candidate and why the others lost.
+
+Two binding checks, in `RouteBindingValidator`:
+
+- `Validate` is the check `AddModRouter` runs. It reports a template parameter that can never be converted to its `[Parameter]`, and a non-nullable parameter behind an optional one.
+- `FindUnbound` is advice. It reports a route parameter that matches no `[Parameter]` while the component has an unfed one with a similar name. A route parameter that binds nothing is legal, since a loader or a guard may read it.
+
+A redirect template that does not reuse the target's parameter names already fails the compile (RT0017).
 
 ## Pathless groups and named outlets
 
@@ -123,12 +131,16 @@ group is the default page of the group's parent path.
 .Route("/customers/{id:int}", typeof(CustomerPage), name: "customer").Slot("side", typeof(CustomerSidebar))
 ```
 
-(or `[RouteSlot("side", typeof(CustomerSidebar))]` on a discovered page, or `Slots` on a `<ModRouteEntry>`). The outlet renders the slot of the
-deepest matched level that declares that name (the name is case-insensitive), inside that level's loaded data, with its route parameters bound like
-the page's; it renders `EmptyContent` when no level declares one, or when the state is an error or a not-authorized page. It takes no depth of the
-chain, so it can sit next to the page's own outlet, and it works in the router's layout. Declaring a name twice on one level, or a component that
-is not an `IComponent`, is RT0028. A slot is not part of the URL: a link cannot address "this sidebar with that page" independently, and two
-slots do not navigate separately. URL-addressable parallel or intercepting routes (Angular's auxiliary routes, Next.js's `@slot` folders) are not supported.
+You can also write `[RouteSlot("side", typeof(CustomerSidebar))]` on a discovered page, or `Slots` on a `<ModRouteEntry>`.
+
+How the outlet renders a slot:
+
+- It renders the slot of the deepest matched level that declares that name (case-insensitive), inside that level's loaded data, with its route parameters bound like the page's.
+- It renders `EmptyContent` when no level declares one, or when the state is an error or a not-authorized page.
+- It takes no depth of the chain, so it can sit next to the page's own outlet. It works in the router's layout.
+- Declaring a name twice on one level, or a component that is not an `IComponent`, is RT0028.
+
+A slot is not part of the URL. A link cannot address "this sidebar with that page" independently, and two slots do not navigate separately. URL-addressable parallel or intercepting routes (Angular's auxiliary routes, Next.js's `@slot` folders) are not supported.
 
 ## Using the router
 
@@ -169,18 +181,14 @@ which is resolved against the base and prepared before it commits like any other
   `Guid`, `DateTime`, enums): array-typed query values, and route parameters of type `DateTimeOffset` or of a custom
   constraint's value type, are treated as changed on every render, so a retained component bound to one receives
   `SetParametersAsync` on every navigation that re-renders its outlet.
-- **Parameters:** a route component receives the route values of itself and its ancestors for the `[Parameter]`s it
-  declares (case-insensitive, type-converted; numeric conversions widen only, so `2.5` never binds to an `int`). A
-  parameter **the previous URL supplied and this one omits** (`/list/3` then `/list` with `{page:int?}`, or `/a/5` then a
-  second route `/b` to the same component without `{id}`) returns to its type default on the reused instance, so it never
-  keeps a stale value. A parameter no URL supplied is never touched: a property initializer (`[Parameter] public bool?
-  DeleteFile { get; set; } = true;`) stays `true` at `/download/abc`, through a query-only navigation and when a child
-  route opens in the parent's outlet. The caveat: a reset goes to the type default (`null` here), not back to the
-  initializer. An optional
-  parameter must bind to a nullable property. `[SupplyParameterFromQuery]` properties are query-only: Blazor's built-in provider supplies them,
-  the router never binds them from the path. Impossible conversions (a `{id:int}` bound to a `Guid` property, a
-  `{x:double}` bound to an `int`) fail at startup in `AddModRouter`; values that fail at runtime (a string that is not a
-  number) render `NotFound` and log a warning.
+- **Parameters.** A route component receives the route values of itself and its ancestors for the `[Parameter]`s it declares.
+    - Matching is case-insensitive and type-converted. Numeric conversions widen only, so `2.5` never binds to an `int`.
+    - A parameter **the previous URL supplied and this one omits** returns to its type default on the reused instance, so it never keeps a stale value. Examples: `/list/3` then `/list` with `{page:int?}`, or `/a/5` then a second route `/b` to the same component without `{id}`.
+    - A parameter no URL supplied is never touched. A property initializer (`[Parameter] public bool? DeleteFile { get; set; } = true;`) stays `true` at `/download/abc`, through a query-only navigation, and when a child route opens in the parent's outlet.
+    - The caveat: a reset goes to the type default (`null` here), not back to the initializer.
+    - An optional parameter must bind to a nullable property.
+    - `[SupplyParameterFromQuery]` properties are query-only. Blazor's built-in provider supplies them, and the router never binds them from the path.
+    - Impossible conversions (a `{id:int}` bound to a `Guid` property, a `{x:double}` bound to an `int`) fail at startup in `AddModRouter`. Values that fail at runtime (a string that is not a number) render `NotFound` and log a warning.
 - **Base path:** the core matches base-relative paths; `<base href="/myapp/">` just works, and `GetRouteUrl` returns a
   base-prefixed path for `href`s.
 - **Navigation stages:** `INavigationStage` (registered in DI) runs after the built-in normalize, recognize, bind,
