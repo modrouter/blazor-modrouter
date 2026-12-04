@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
   instead of sweeping until the navigation stops. The percentage is cosmetic. A navigation that ends inside `Delay` still never shows it, and a navigation that starts
   while the bar finishes restarts it at once. New classes `mod-navigation-progress-trickle`, `-run`, `-done`, `-fade` and `mod-navigation-progress-fill`.
 - **`--mod-progress-position`** (`fixed` by default; `absolute` keeps the bar inside a positioned container) and **`--mod-progress-trickle-duration`** (`5s`).
+- **A deferred-and-streams demo in the CRM.** The dashboard loader returns the page at once, defers three figures (one fails and retries on its own) and streams a live feed; guide chapter 9 and [lesson 9, Deferred values and streams](docs/lessons/09-deferred-and-streams.md) walk through it. The route log lesson is now lesson 10.
 
 ## 0.1.0-preview.7
 

@@ -1,4 +1,4 @@
-# Lesson 9: The route log
+# Lesson 10: The route log
 
 Read back every navigation: which stage ran, how long it took, how it ended. Back to the [guided lessons](../lessons.md).
 

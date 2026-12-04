@@ -1,8 +1,37 @@
+@using ModRouter.Crm.Crm.Routing
 @implements IDisposable
 
-<CrmHeading Title="@($"Good morning, {Session.Name.Split(' ')[0]}")" Subtitle="Here is where the pipeline stands today." />
+<CrmHeading Title="@($"Good morning, {Session.Name.Split(' ')[0]}")" Subtitle="Here is where the pipeline stands today.">
+    <Actions>
+        <UiButton OnClick="Replay" Size="Size.Small">Replay loading</UiButton>
+    </Actions>
+</CrmHeading>
 
-<UiKpiStrip Items="@Kpis" />
+@* The page is on screen as soon as the loader returns its critical data. The three figures are deferred: each shows a skeleton, then its own value or its own error. *@
+<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <UiKpiCard Label="Open pipeline" Icon="@Icons.Outlined.ArrowTrending" State="KpiState.Highlight">
+        <ModDeferred T="string" Name="pipeline">
+            <Fallback><span class="block h-6 w-20 animate-pulse rounded-medium bg-background3" aria-label="Loading open pipeline"></span></Fallback>
+            <ChildContent Context="value">@value</ChildContent>
+            <Error Context="error"><span class="text-sm font-normal text-statusDangerForeground" title="@error.Message">Not loaded · <button type="button" class="crm-link" @onclick="Replay">Try again</button></span></Error>
+        </ModDeferred>
+    </UiKpiCard>
+    <UiKpiCard Label="Won this year" Icon="@Icons.Outlined.Trophy" State="KpiState.Positive">
+        <ModDeferred T="string" Name="won">
+            <Fallback><span class="block h-6 w-20 animate-pulse rounded-medium bg-background3" aria-label="Loading won this year"></span></Fallback>
+            <ChildContent Context="value">@value</ChildContent>
+            <Error Context="error"><span class="text-sm font-normal text-statusDangerForeground" title="@error.Message">Not loaded · <button type="button" class="crm-link" @onclick="Replay">Try again</button></span></Error>
+        </ModDeferred>
+    </UiKpiCard>
+    <UiKpiCard Label="Forecast, next quarter" Icon="@Icons.Outlined.ArrowTrending">
+        <ModDeferred T="string" Name="forecast">
+            <Fallback><span class="block h-6 w-20 animate-pulse rounded-medium bg-background3" aria-label="Loading forecast"></span></Fallback>
+            <ChildContent Context="value">@value</ChildContent>
+            <Error Context="error"><span class="text-sm font-normal text-statusDangerForeground" title="@error.Message">Not loaded · <button type="button" class="crm-link" @onclick="Replay">Try again</button></span></Error>
+        </ModDeferred>
+    </UiKpiCard>
+    <UiKpiCard Label="Accounts" Icon="@Icons.Outlined.Building">@View.AccountCount</UiKpiCard>
+</ul>
 
 <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-5">
     <section class="min-w-0 rounded-xlarge border border-stroke2 bg-background p-4 shadow-card lg:col-span-3">
@@ -11,7 +40,7 @@
             <RouteLink Route="accounts" Class="crm-link text-sm">All accounts</RouteLink>
         </div>
         <ul class="divide-y divide-stroke2">
-            @foreach (var account in Top)
+            @foreach (var account in View.Top)
             {
                 <li class="flex items-center gap-3 py-2.5">
                     <UiAvatar Name="@account.Name" Size="Size.Medium" Shape="Shape.Rounded" />
@@ -27,16 +56,22 @@
     </section>
 
     <section class="min-w-0 rounded-xlarge border border-stroke2 bg-background p-4 shadow-card lg:col-span-2">
-        <h2 class="mb-3 text-base font-semibold">Pipeline by stage</h2>
-        <ul class="space-y-3">
-            @foreach (var stage in Enum.GetValues<Stage>())
-            {
-                var sum = CrmData.Accounts.Where(a => a.Stage == stage).Sum(a => a.Revenue);
-                <li>
-                    <div class="mb-1 flex justify-between text-xs text-foreground2"><span>@stage</span><span class="tabular-nums">@sum.ToString("C0")</span></div>
-                    <div class="h-2 overflow-hidden rounded-circular bg-background3"><div class="h-full rounded-circular bg-brandBackground" style="width:@(Percent(sum))%"></div></div>
-                </li>
-            }
+        <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-base font-semibold">Live activity</h2>
+            <span class="text-xs text-foreground3">streamed</span>
+        </div>
+        @* A stream: items arrive one at a time while you watch. The router starts it when the page commits and stops it when you leave. *@
+        <ul class="flex max-h-72 flex-col-reverse gap-2 overflow-auto" aria-live="polite" aria-label="Live activity">
+            <ModStream T="LiveEvent" Name="live">
+                <Fallback><li class="h-9 animate-pulse rounded-large bg-background3" aria-label="Connecting to the live feed"></li></Fallback>
+                <ItemTemplate Context="item">
+                    <li class="crm-in flex items-baseline gap-2 text-sm">
+                        <span class="w-12 shrink-0 text-xs font-semibold text-foreground3">@item.Kind</span>
+                        <span class="min-w-0 truncate">@item.Text <RouteLink Route="account" Parameters="@(new { id = item.AccountId })" Class="crm-row-link">@item.Account</RouteLink></span>
+                    </li>
+                </ItemTemplate>
+                <InProgress><li class="flex items-center gap-2 text-xs text-foreground3"><span class="h-1.5 w-1.5 animate-pulse rounded-circular bg-brandBackground"></span>Listening for more</li></InProgress>
+            </ModStream>
         </ul>
     </section>
 </div>

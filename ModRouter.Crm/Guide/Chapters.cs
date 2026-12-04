@@ -12,7 +12,7 @@ public sealed record Chapter(int Number, string Title, string Hook, string[] Par
     public string Start => From ?? Steps.FirstOrDefault(s => s.Url is not null)?.Url ?? "/";
 }
 
-/// <summary>The eight chapters, in order. Each adds one idea and unlocks one more part of the CRM.</summary>
+/// <summary>The nine chapters, in order. Each adds one idea and unlocks one more part of the CRM.</summary>
 public static class Chapters
 {
     /// <summary>The ModRouter documentation site; the CRM itself is published under it, at <c>crm/</c>.</summary>
@@ -22,7 +22,7 @@ public static class Chapters
     static readonly string[] LessonPages =
     [
         "01-a-url-is-a-screen", "02-parameters", "03-nested-routes", "04-the-query-string",
-        "05-guards", "06-loaders", "07-leave-guards", "08-names-and-redirects",
+        "05-guards", "06-loaders", "07-leave-guards", "08-names-and-redirects", "09-deferred-and-streams",
     ];
 
     /// <summary>The address of the lesson that goes with chapter <paramref name="number"/>.</summary>
@@ -154,5 +154,28 @@ public static class Chapters
             Navigation.NavigateToRouteAsync("account", new { id = 3 });
             """,
             "A redirect is recorded with where it came from."),
+
+        new(9, "Deferred and streams", "Show the page now, fill in the rest.",
+            [
+                "The dashboard loader returns the critical data at once, so the page appears at once. It promises the rest: three figures that arrive one by one, each with its own skeleton, and a live feed that keeps arriving.",
+                "Watch the dashboard. The forecast fails the first time, and only its card shows the error and a Try again. Slow the network and replay: the figures take longer and the page does not wait. Leave and come back: the feed starts over, because it stopped when you left.",
+            ],
+            [new("Open the dashboard", "/"), new("Leave for Accounts", "/accounts"), new("Back to the dashboard", "/")],
+            """
+            return RouteLoadResult.Create(view)
+                .Defer("forecast", FigureAsync(3, Forecast, lifetime))
+                .Stream("live", LiveAsync(lifetime));
+
+            <ModDeferred T="string" Name="forecast">
+                <Fallback>...</Fallback>
+                <ChildContent Context="value">@value</ChildContent>
+                <Error Context="error">...</Error>
+            </ModDeferred>
+
+            <ModStream T="LiveEvent" Name="live">
+                <ItemTemplate Context="item">...</ItemTemplate>
+            </ModStream>
+            """,
+            "The loader stage ends at once: deferred work and streams are not part of the navigation."),
     ];
 }

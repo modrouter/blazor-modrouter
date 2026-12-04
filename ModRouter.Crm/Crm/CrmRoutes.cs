@@ -20,6 +20,8 @@ public static class CrmRoutes
         routes.Group(typeof(CrmLayout), crm => crm
             // Chapter 1: a route is a template and the component that renders it.
             .Index(typeof(DashboardPage), name: "home")
+            // Chapter 9: the dashboard loader returns the page at once, defers three figures and streams a live feed.
+            .Loader<DashboardLoader>()
             // Lists and their detail pages nest, so the breadcrumb reads Home > Contacts > Robin Calloway.
             .Route("contacts", typeof(Section), name: "contacts", title: "Contacts", children: contacts => contacts
                 .Index(typeof(ContactsPage), name: "contacts-list")
