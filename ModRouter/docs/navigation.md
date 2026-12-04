@@ -164,7 +164,7 @@ canceled first navigation are router-level errors (`RouteFailure.RedirectLoop` /
 
 `ModNavigationIndicator` renders its content while a navigation runs, but only after `Delay` (150 ms by default, measured
 with `TimeProvider`), so fast navigations never flash it: put it in the layout. Without content it renders a thin progress
-bar, styled by the optional stylesheet (see [Styling](styling.md)). `INavigationService` adds
+bar, styled by the optional stylesheet (see [Styling](styling.md)); `Trickle="true"` draws it as a bar that creeps, runs to the end when the page commits and fades, which reads as finishing. The percentage is cosmetic, because nothing reports real progress, and a navigation that ends inside `Delay` never shows it. `INavigationService` adds
 `IsNavigating`, `NavigatingChanged`, `CurrentError` and `ReloadAsync()`.
 
 ## When to use a loader

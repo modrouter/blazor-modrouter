@@ -29,9 +29,7 @@
             </div>
             <span class="w-5 shrink-0 text-foreground3" aria-hidden="true">@if (Busy) { <UiSpinner /> }</span>
         </div>
-        <div class="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden" aria-hidden="true">
-            <div class="crm-bar @BarClass"></div>
-        </div>
+        <div class="crm-frame-bar" aria-hidden="true"><ModNavigationIndicator Trickle="true" /></div>
     </div>
 
     <main class="min-h-0 flex-1 overflow-hidden border-t border-stroke2" tabindex="-1">

@@ -46,6 +46,8 @@ included, beats every layered rule.)
 | `--mod-progress-height` | `3px` | the bar's height |
 | `--mod-progress-z-index` | `1000` | the bar's stacking order |
 | `--mod-progress-duration` | `1.2s` | one sweep of the bar |
+| `--mod-progress-position` | `fixed` | the bar's positioning: `absolute` keeps it inside the nearest positioned container, such as a framed pane |
+| `--mod-progress-trickle-duration` | `5s` | how long a `Trickle` bar takes to creep to 80% |
 | `--mod-breadcrumb-gap` | `0.5em` | the space between a crumb and its separator |
 | `--mod-breadcrumb-font-size` | `inherit` | the trail's text size |
 | `--mod-breadcrumb-link-color` | `inherit` | a crumb link |
@@ -67,7 +69,7 @@ included, beats every layered rule.)
 
 | Component | Element | Classes |
 |---|---|---|
-| `ModNavigationIndicator` without content | `div role="progressbar"` (its accessible name is `Label`, "Loading" by default) | `mod-navigation-progress` |
+| `ModNavigationIndicator` without content | `div role="progressbar"` (its accessible name is `Label`, "Loading" by default) | `mod-navigation-progress` (`Trickle` adds `mod-navigation-progress-trickle`, then `-run`, `-done` or `-fade`, around a `mod-navigation-progress-fill` child) |
 | `RouteBreadcrumb` | `nav`, `ol`, `li` | `mod-breadcrumb` (then `Class`), `mod-breadcrumb-list`, `mod-breadcrumb-item` |
 | | a crumb link, the current page, the collapsed middle, the separator | `mod-breadcrumb-link`, `mod-breadcrumb-current`, `mod-breadcrumb-ellipsis`, `mod-breadcrumb-separator` |
 | `RouteLink` | `a` | `mod-route-link` (then `Class`), plus `mod-route-link-active` while it points at the current page; a disabled link has `aria-disabled="true"` |
@@ -80,6 +82,7 @@ a release may refine it, so pin what you depend on with the variables.
 
 - **Progress bar:** an indeterminate bar along the top edge of the window, shown only while a navigation outlasts the
   indicator's `Delay`. With `prefers-reduced-motion` it stands still instead of sweeping.
+  With `Trickle` it creeps to 80%, runs to the end when the page commits and fades; the percentage is cosmetic.
 - **Breadcrumb:** the crumbs in one line that wraps when it must, with no list bullets; the current page is bold and the
   separators are faded.
 - **Route link:** the link to the current page takes the accent color and weight, and a disabled link is faded. Other

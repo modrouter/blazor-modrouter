@@ -24,54 +24,6 @@ public partial class BrowserFrame : IDisposable
 
     bool Busy => Navigation.IsNavigating;
 
-    // The thin bar under the tab strip: it creeps towards 80% while the router works, runs to 100% when the page commits, then fades.
-    enum BarPhase { Idle, Running, Done, Fading }
-
-    BarPhase _bar = BarPhase.Idle;
-
-    int _barRun;
-
-    string BarClass => _bar switch
-    {
-        BarPhase.Running => "crm-bar-run",
-        BarPhase.Done => "crm-bar-done",
-        BarPhase.Fading => "crm-bar-fade",
-        _ => string.Empty,
-    };
-
-    void UpdateBar()
-    {
-        if (Busy && _bar != BarPhase.Running)
-        {
-            _barRun++;
-            _bar = BarPhase.Running;
-        }
-        else if (!Busy && _bar == BarPhase.Running)
-        {
-            _bar = BarPhase.Done;
-            _ = FinishBarAsync(_barRun);
-        }
-    }
-
-    async Task FinishBarAsync(int run)
-    {
-        await Task.Delay(260);
-        if (run != _barRun || _bar != BarPhase.Done)
-        {
-            return;
-        }
-
-        _bar = BarPhase.Fading;
-        await InvokeAsync(StateHasChanged);
-
-        await Task.Delay(320);
-        if (run == _barRun && _bar == BarPhase.Fading)
-        {
-            _bar = BarPhase.Idle;
-            await InvokeAsync(StateHasChanged);
-        }
-    }
-
     protected override void OnInitialized()
     {
         Navigation.RouteStateChanged += OnStateChanged;
@@ -92,7 +44,6 @@ public partial class BrowserFrame : IDisposable
     void OnChanged() => _ = InvokeAsync(() =>
     {
         Sync();
-        UpdateBar();
         StateHasChanged();
     });
 

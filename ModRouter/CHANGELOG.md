@@ -3,6 +3,15 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
+## Unreleased
+
+### Added
+
+- **`ModNavigationIndicator Trickle`.** Draws the default bar as a trickle: it creeps towards 80% while the navigation runs, runs to the end when the page commits and then fades,
+  instead of sweeping until the navigation stops. The percentage is cosmetic. A navigation that ends inside `Delay` still never shows it, and a navigation that starts
+  while the bar finishes restarts it at once. New classes `mod-navigation-progress-trickle`, `-run`, `-done`, `-fade` and `mod-navigation-progress-fill`.
+- **`--mod-progress-position`** (`fixed` by default; `absolute` keeps the bar inside a positioned container) and **`--mod-progress-trickle-duration`** (`5s`).
+
 ## 0.1.0-preview.7
 
 Scoped revalidation, parent navigation, level and data-cause APIs, a denied layout and an object query argument. One signature change: an application type that

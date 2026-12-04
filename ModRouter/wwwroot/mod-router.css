@@ -18,6 +18,8 @@
     --mod-progress-height: 3px;
     --mod-progress-z-index: 1000;
     --mod-progress-duration: 1.2s;
+    --mod-progress-position: fixed;
+    --mod-progress-trickle-duration: 5s;
 
     /* Breadcrumb (<RouteBreadcrumb />) */
     --mod-breadcrumb-gap: 0.5em;
@@ -52,7 +54,7 @@
 
 /* Navigation progress: an indeterminate bar along the top edge of the viewport. */
 .mod-navigation-progress {
-    position: fixed;
+    position: var(--mod-progress-position);
     inset: 0 0 auto 0;
     z-index: var(--mod-progress-z-index);
     height: var(--mod-progress-height);
@@ -75,11 +77,54 @@
     to { transform: translateX(250%); }
 }
 
+/* Trickle (<ModNavigationIndicator Trickle />): a fill that creeps to 80%, runs to the end on commit, then fades. */
+.mod-navigation-progress-trickle::before {
+    content: none;
+}
+
+.mod-navigation-progress-fill {
+    height: 100%;
+    width: 0;
+    background: var(--mod-progress-color);
+}
+
+.mod-navigation-progress-run .mod-navigation-progress-fill {
+    width: 80%;
+    transition: width var(--mod-progress-trickle-duration) cubic-bezier(0.08, 0.6, 0.2, 1);
+}
+
+.mod-navigation-progress-done .mod-navigation-progress-fill,
+.mod-navigation-progress-fade .mod-navigation-progress-fill {
+    width: 100%;
+    transition: width 0.2s ease-out;
+}
+
+.mod-navigation-progress-fade {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+@starting-style {
+    .mod-navigation-progress-run .mod-navigation-progress-fill {
+        width: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .mod-navigation-progress::before {
         width: 100%;
         animation: none;
         opacity: 0.6;
+    }
+
+    .mod-navigation-progress-fill {
+        width: 100%;
+        opacity: 0.6;
+        transition: none;
+    }
+
+    .mod-navigation-progress-fade {
+        transition: none;
     }
 }
 

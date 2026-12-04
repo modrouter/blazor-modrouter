@@ -45,11 +45,8 @@
 @keyframes crm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .crm-in { animation: crm-in .28s ease-out both; }
 
-/* The progress bar in the browser frame. */
-.crm-bar { height: 100%; width: 0; opacity: 0; background: hsl(var(--brandBackground)); }
-.crm-bar-run { width: 82%; opacity: 1; transition: width 5s cubic-bezier(.08, .6, .2, 1); }
-.crm-bar-done { width: 100%; opacity: 1; transition: width .2s ease-out; }
-.crm-bar-fade { width: 100%; opacity: 0; transition: opacity .3s ease; }
+/* The library's progress bar, kept inside the browser frame: it sits on the frame's lower edge instead of the window's top. */
+.crm-frame-bar { position: absolute; inset: auto 0 0 0; height: 2px; overflow: hidden; --mod-progress-position: absolute; --mod-progress-height: 2px; --mod-progress-color: hsl(var(--brandBackground)); }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
