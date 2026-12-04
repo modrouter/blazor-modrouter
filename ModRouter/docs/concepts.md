@@ -239,7 +239,7 @@ Plain critical data can also be **cached**: it stays fresh for a while, is then 
 
 ## What the router remembers
 
-After every commit the router publishes its **route state**: the address, the chain of matched levels, the page title, how the navigation began, and any error. Your components can read it and react to changes through `INavigationService`. The router also keeps a short history of finished navigations (which stage ran, how long, how it ended) that the [route log lesson](lessons/09-the-route-log.md) shows.
+After every commit the router publishes its **route state**: the address, the chain of matched levels, the page title, how the navigation began, and any error. Your components can read it and react to changes through `INavigationService`. The router also keeps a short history of finished navigations (which stage ran, how long, how it ended) that the [route log lesson](lessons/10-the-route-log.md) shows.
 
 ## Pages that stay alive, and fades
 

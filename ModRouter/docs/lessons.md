@@ -1,13 +1,13 @@
 # Guided lessons
 
-Nine short lessons that add one ModRouter feature at a time. They follow the chapters of the **[sample CRM](https://modrouter.github.io/blazor-modrouter/crm/)**, a small CRM in a browser-style frame, and quote its code. Back to the [README](../README.md).
+Ten short lessons that add one ModRouter feature at a time. They follow the chapters of the **[sample CRM](https://modrouter.github.io/blazor-modrouter/crm/)**, a small CRM in a browser-style frame, and quote its code. Back to the [README](../README.md).
 
-By the end you will have used a route table, parameters, nested routes, the query string, guards, loaders with caching, leave guards, named links with redirects and the router's own route log.
+By the end you will have used a route table, parameters, nested routes, the query string, guards, loaders with caching, leave guards, named links with redirects, deferred values and streams, and the router's own route log.
 
 ## Before you start
 
 - Do [Getting started](getting-started.md) first if you have not used ModRouter, or skim [Concepts](concepts.md) for the vocabulary. Unknown words are in the [glossary](glossary.md).
-- Open the **[sample CRM](https://modrouter.github.io/blazor-modrouter/crm/)**. The guide on the right has the same eight chapters as lessons 1 to 8. The **route log** under it shows what the router did with every click: the stages, how each ended and how long it took. Watch it while you click.
+- Open the **[sample CRM](https://modrouter.github.io/blazor-modrouter/crm/)**. The guide on the right has the same nine chapters as lessons 1 to 9. The **route log** under it shows what the router did with every click: the stages, how each ended and how long it took. Watch it while you click.
 - To change the code, run the CRM from the repository:
 
 ```bash
@@ -36,7 +36,8 @@ The code in the lessons is checked against the CRM's source by the test suite, s
 | [6. Loaders](lessons/06-loaders.md) | 6 | Load data before the page shows, defer the slow part, cache it | Loaders, `CacheFor`, deferred values, errors |
 | [7. Leave guards](lessons/07-leave-guards.md) | 7 | Ask before the visitor leaves unsaved work | Leave guards, `IRouteNavigationLock` |
 | [8. Names and redirects](lessons/08-names-and-redirects.md) | 8 | Link by name and forward old addresses | Named routes, redirect rules, breadcrumb |
-| [9. The route log](lessons/09-the-route-log.md) | all | Read back what the router did and how long each step took | Diagnostics history |
+| [9. Deferred values and streams](lessons/09-deferred-and-streams.md) | 9 | Show the page at once and fill in the rest: deferred values and live streams | `Defer`, `Stream`, `ModDeferred`, `ModStream`, per-slot errors |
+| [10. The route log](lessons/10-the-route-log.md) | all | Read back what the router did and how long each step took | Diagnostics history |
 
 Each lesson uses what the earlier ones introduced, so follow them in order the first time.
 

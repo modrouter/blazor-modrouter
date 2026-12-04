@@ -80,4 +80,4 @@ For pages declared with `@page` and attributes, a source generator writes a meth
 - A redirect rule forwards an old address to a named route, and its values follow.
 - The breadcrumb reads the route chain and each route's title.
 
-Next: [Lesson 9, The route log](09-the-route-log.md).
+Next: [Lesson 9, Deferred values and streams](09-deferred-and-streams.md).

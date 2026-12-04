@@ -1,16 +1,25 @@
-using ModRouter.Crm.Ui;
 using Microsoft.AspNetCore.Components;
+using ModRouter.Components;
+using ModRouter.Crm.Crm.Routing;
 using ModRouter.Crm.Data;
+using ModRouter.Navigation;
 
 namespace ModRouter.Crm.Crm.Pages;
 
 /// <summary>The home page of the CRM: the index route of the CRM layout, at the address "/".</summary>
 public partial class DashboardPage : IDisposable
 {
-    static readonly decimal Max = Enum.GetValues<Stage>().Max(s => CrmData.Accounts.Where(a => a.Stage == s).Sum(a => a.Revenue));
+    /// <summary>What the dashboard loader returned, including the deferred figures and the live stream the cards read by name.</summary>
+    [CascadingParameter]
+    ModRouteData Data { get; set; } = default!;
 
     [Inject]
     Session Session { get; set; } = default!;
+
+    [Inject]
+    INavigationService Navigation { get; set; } = default!;
+
+    DashboardView View => Data.GetRequired<DashboardView>();
 
     protected override void OnInitialized() => Session.Changed += OnChanged;
 
@@ -18,17 +27,6 @@ public partial class DashboardPage : IDisposable
 
     void OnChanged() => _ = InvokeAsync(StateHasChanged);
 
-    static IEnumerable<Account> Top => CrmData.Accounts.OrderByDescending(a => a.Revenue).Take(5);
-
-    static IReadOnlyList<KpiItem> Kpis =>
-    [
-        new() { Value = Compact(CrmData.Accounts.Where(a => a.Stage is Stage.Proposal or Stage.Qualified).Sum(a => a.Revenue)), Label = "Open pipeline", Icon = Icons.Outlined.ArrowTrending, State = KpiState.Highlight },
-        new() { Value = Compact(CrmData.Accounts.Where(a => a.Stage == Stage.Won).Sum(a => a.Revenue)), Label = "Won this year", Icon = Icons.Outlined.Trophy, State = KpiState.Positive },
-        new() { Value = CrmData.Accounts.Count.ToString(), Label = "Accounts", Icon = Icons.Outlined.Building },
-        new() { Value = CrmData.Contacts.Count.ToString(), Label = "Contacts", Icon = Icons.Outlined.People },
-    ];
-
-    static string Compact(decimal value) => value >= 1_000_000 ? $"${value / 1_000_000:0.##}M" : $"${value / 1_000:0}K";
-
-    static int Percent(decimal sum) => (int)(sum / Max * 100);
+    // Runs the loader again: the figures show their skeletons, the feed starts over. The page itself stays.
+    Task Replay() => Navigation.ReloadAsync();
 }

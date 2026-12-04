@@ -26,8 +26,10 @@
       href: ../../ModRouter/docs/lessons/07-leave-guards.md
     - name: 8. Names and redirects
       href: ../../ModRouter/docs/lessons/08-names-and-redirects.md
-    - name: 9. The route log
-      href: ../../ModRouter/docs/lessons/09-the-route-log.md
+    - name: 9. Deferred values and streams
+      href: ../../ModRouter/docs/lessons/09-deferred-and-streams.md
+    - name: 10. The route log
+      href: ../../ModRouter/docs/lessons/10-the-route-log.md
 - name: Glossary
   href: ../../ModRouter/docs/glossary.md
 # Reference

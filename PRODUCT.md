@@ -27,4 +27,4 @@ Name: ModRouter Sample CRM. Styling follows the CRM's own Tailwind components in
 - Plain words over router jargon.
 
 ## Evidence on Hand
-Eight chapters in `ModRouter.Crm/Guide/Chapters.cs` and nine lessons in `ModRouter/docs/lessons/`. No testimonials, usage data or screenshots exist; none are invented.
+Nine chapters in `ModRouter.Crm/Guide/Chapters.cs` and ten lessons in `ModRouter/docs/lessons/`. No testimonials, usage data or screenshots exist; none are invented.

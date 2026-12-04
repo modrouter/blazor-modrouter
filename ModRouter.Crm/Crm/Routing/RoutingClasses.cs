@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using ModRouter.Core.Guards;
 using ModRouter.Core.Loading;
 using ModRouter.Crm.Data;
@@ -98,5 +99,72 @@ public sealed class UnsavedChangesGuard(EditDraft draft, Ui.DialogService dialog
         }
 
         return leave ? RouteLeaveResult.Allow() : RouteLeaveResult.Cancel();
+    }
+}
+
+// Chapter 9. A loader can return the page at once and promise the rest: a deferred value arrives once, a stream keeps arriving.
+
+/// <summary>What the dashboard needs on the first paint. It is critical: the navigation waits for it, and it is quick.</summary>
+public sealed record DashboardView(IReadOnlyList<Account> Top, int AccountCount);
+
+/// <summary>One line of the live feed.</summary>
+public sealed record LiveEvent(string Kind, int AccountId, string Account, string Text);
+
+/// <summary>
+/// Loads the dashboard. The top accounts come back at once, so the page appears at once. Three figures are deferred and arrive one by one,
+/// each on its own (two and three take more pretend requests), and the live feed is a stream that starts when the page commits and stops
+/// when you leave. A result that carries deferred values or a stream is never cached.
+/// </summary>
+public sealed class DashboardLoader(Network network) : IRouteLoader
+{
+    static int _forecastCalls;
+
+    public ValueTask<RouteLoadResult> LoadAsync(RouteLoadContext context)
+    {
+        var lifetime = context.LifetimeToken;
+        var view = new DashboardView(CrmData.Accounts.OrderByDescending(a => a.Revenue).Take(5).ToList(), CrmData.Accounts.Count);
+
+        return ValueTask.FromResult(RouteLoadResult.Create(view)
+            .Defer("pipeline", FigureAsync(1, () => Compact(CrmData.Accounts.Where(a => a.Stage is Stage.Proposal or Stage.Qualified).Sum(a => a.Revenue)), lifetime))
+            .Defer("won", FigureAsync(2, () => Compact(CrmData.Accounts.Where(a => a.Stage == Stage.Won).Sum(a => a.Revenue)), lifetime))
+            .Defer("forecast", FigureAsync(3, Forecast, lifetime))
+            .Stream("live", LiveAsync(lifetime)));
+    }
+
+    // Each hop is one pretend request: it takes the network's latency, counts as a call, and fails when the network is offline.
+    async Task<string> FigureAsync(int hops, Func<string> figure, CancellationToken lifetime)
+    {
+        for (var hop = 0; hop < hops; hop++)
+        {
+            await network.WaitAsync(lifetime);
+        }
+
+        return figure();
+    }
+
+    // The first forecast of a visit to the app fails, so the card shows an error and its Try again while the other cards are fine.
+    static string Forecast()
+        => Interlocked.Increment(ref _forecastCalls) == 1
+            ? throw new InvalidOperationException("The forecast service is warming up.")
+            : Compact(CrmData.Accounts.Where(a => a.Stage != Stage.Lead).Sum(a => a.Revenue) * 1.15m);
+
+    static string Compact(decimal value) => value >= 1_000_000 ? $"${value / 1_000_000:0.##}M" : $"${value / 1_000:0}K";
+
+    static readonly (string Kind, string Verb)[] Script =
+    [
+        ("Call", "Call logged with"), ("Email", "Reply received from"), ("Deal", "Proposal sent to"), ("Note", "Note added on"),
+        ("Deal", "Contract signed with"), ("Email", "Intro sent to"), ("Call", "Demo booked with"), ("Note", "Renewal flagged for"),
+    ];
+
+    async IAsyncEnumerable<LiveEvent> LiveAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        for (var i = 0; i < Script.Length; i++)
+        {
+            await Task.Delay(Math.Max(500, network.LatencyMs + 300), cancellationToken);
+
+            var account = CrmData.Accounts[i * 3 % CrmData.Accounts.Count];
+
+            yield return new LiveEvent(Script[i].Kind, account.Id, account.Name, Script[i].Verb);
+        }
     }
 }

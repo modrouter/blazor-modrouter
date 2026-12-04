@@ -81,7 +81,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 | [Getting started](docs/getting-started.md) | Put ModRouter in a new Blazor WebAssembly app, with a nested page and a named link, in about ten minutes |
 | [Concepts](docs/concepts.md) | What a route is, how an address becomes a page and what happens during a navigation, with diagrams |
 | [Why ModRouter](docs/why-modrouter.md) | What it adds to the built-in `Router`, what it costs, and when to keep the built-in one |
-| [Guided lessons](docs/lessons.md) | Nine lessons that follow the sample CRM, from a route table to the route log, each with the code and an exercise |
+| [Guided lessons](docs/lessons.md) | Ten lessons that follow the sample CRM, from a route table to the route log, each with the code and an exercise |
 | [Glossary](docs/glossary.md) | The words ModRouter uses, in plain language |
 
 ### Reference
