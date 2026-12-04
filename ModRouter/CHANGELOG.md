@@ -3,7 +3,9 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
-## Unreleased
+## 0.1.0-preview.8
+
+A trickle mode for `ModNavigationIndicator`, a deferred-and-streams demo in the CRM and a rewrite of the docs into shorter sections. No API breaks.
 
 ### Added
 
@@ -12,6 +14,10 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
   while the bar finishes restarts it at once. New classes `mod-navigation-progress-trickle`, `-run`, `-done`, `-fade` and `mod-navigation-progress-fill`.
 - **`--mod-progress-position`** (`fixed` by default; `absolute` keeps the bar inside a positioned container) and **`--mod-progress-trickle-duration`** (`5s`).
 - **A deferred-and-streams demo in the CRM.** The dashboard loader returns the page at once, defers three figures (one fails and retries on its own) and streams a live feed; guide chapter 9 and [lesson 9, Deferred values and streams](docs/lessons/09-deferred-and-streams.md) walk through it. The route log lesson is now lesson 10.
+
+### Changed
+
+- **Documentation.** Long paragraphs on the reference pages, the README, concepts and lesson 7 are split into short subsections, lists and numbered steps. Headings, anchors and facts are unchanged.
 
 ## 0.1.0-preview.7
 
