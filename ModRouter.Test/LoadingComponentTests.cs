@@ -255,7 +255,7 @@ public sealed class LoadingComponentTests
 
     // ---- ModNavigationIndicator ---------------------------------------------------------------------------------
 
-    (IRenderedComponent<ModNavigationIndicator> Cut, RouteStateStore Store, FakeTimeProvider Time) MountIndicator(TimeSpan? delay = null, bool withContent = true)
+    (IRenderedComponent<ModNavigationIndicator> Cut, RouteStateStore Store, FakeTimeProvider Time) MountIndicator(TimeSpan? delay = null, bool withContent = true, bool trickle = false)
     {
         var time = new FakeTimeProvider();
         _ctx.Services.AddSingleton<TimeProvider>(time);
@@ -272,6 +272,11 @@ public sealed class LoadingComponentTests
             if (delay is { } value)
             {
                 p.Add(c => c.Delay, value);
+            }
+
+            if (trickle)
+            {
+                p.Add(c => c.Trickle, true);
             }
         });
 
@@ -348,6 +353,72 @@ public sealed class LoadingComponentTests
         store.SetNavigating(true);
 
         await EventuallyAsync(() => One(cut, "#busy"), Is.Not.Null);
+    }
+
+    string Bar(IRenderedComponent<ModNavigationIndicator> cut) => One(cut, "div[role=progressbar]")?.ClassName ?? string.Empty;
+
+    [Test]
+    public async Task A_trickle_bar_runs_to_the_end_when_the_navigation_commits_then_fades_and_goes()
+    {
+        var (cut, store, time) = MountIndicator(TimeSpan.Zero, withContent: false, trickle: true);
+
+        store.SetNavigating(true);
+        await EventuallyAsync(() => Bar(cut), Does.Contain("mod-navigation-progress-run"));
+        Assert.That(All(cut, ".mod-navigation-progress-fill"), Has.Count.EqualTo(1));
+
+        store.SetNavigating(false);
+        await EventuallyAsync(() => Bar(cut), Does.Contain("mod-navigation-progress-done"));
+
+        time.Advance(TimeSpan.FromMilliseconds(250));
+        await EventuallyAsync(() => Bar(cut), Does.Contain("mod-navigation-progress-fade"));
+
+        time.Advance(TimeSpan.FromMilliseconds(320));
+        await EventuallyAsync(() => All(cut, "div[role=progressbar]"), Is.Empty);
+    }
+
+    [Test]
+    public async Task A_trickle_bar_is_not_shown_for_a_navigation_inside_the_delay_and_never_completes()
+    {
+        var (cut, store, time) = MountIndicator(trickle: true, withContent: false);
+        var renders = cut.RenderCount;
+
+        store.SetNavigating(true);
+        time.Advance(TimeSpan.FromMilliseconds(100));
+        store.SetNavigating(false);
+        time.Advance(TimeSpan.FromSeconds(5));
+
+        Assert.That(All(cut, "div[role=progressbar]"), Is.Empty);
+        Assert.That(cut.RenderCount, Is.EqualTo(renders));
+    }
+
+    [Test]
+    public async Task A_navigation_that_starts_while_a_trickle_bar_finishes_restarts_it_at_once()
+    {
+        var (cut, store, time) = MountIndicator(withContent: false, trickle: true);
+
+        store.SetNavigating(true);
+        time.Advance(TimeSpan.FromMilliseconds(150));
+        await EventuallyAsync(() => Bar(cut), Does.Contain("mod-navigation-progress-run"));
+        store.SetNavigating(false);
+        await EventuallyAsync(() => Bar(cut), Does.Contain("mod-navigation-progress-done"));
+
+        store.SetNavigating(true);
+
+        await EventuallyAsync(() => Bar(cut), Does.Contain("mod-navigation-progress-run"));
+        time.Advance(TimeSpan.FromSeconds(5));
+        Assert.That(Bar(cut), Does.Contain("mod-navigation-progress-run"), "the old finish timer must not fade the new run");
+    }
+
+    [Test]
+    public async Task Trickle_is_ignored_when_the_indicator_has_content_of_its_own()
+    {
+        var (cut, store, _) = MountIndicator(TimeSpan.Zero, trickle: true);
+
+        store.SetNavigating(true);
+        await EventuallyAsync(() => One(cut, "#busy"), Is.Not.Null);
+        store.SetNavigating(false);
+
+        await EventuallyAsync(() => All(cut, "#busy"), Is.Empty);
     }
 
     [Test]

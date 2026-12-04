@@ -1,8 +1,12 @@
-@if (_visible)
+@if (_phase != Phase.Hidden)
 {
     if (ChildContent is not null)
     {
         @ChildContent
+    }
+    else if (Trickle)
+    {
+        <div @key="_run" class="@TrickleClass" role="progressbar" aria-label="@Label"><div class="mod-navigation-progress-fill"></div></div>
     }
     else
     {
