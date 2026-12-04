@@ -91,11 +91,16 @@ Each row has one status:
 | The option types live in the root namespace while `ModNavigationOptions` lives in `.Navigation` | **accept** | Moving them breaks every `using` and no clash is confirmed. |
 | `TryGetRouteUrl` was added to the public `INavigationService` without a default implementation, and `RouteCandidateVerdict` defaults to `Matched` | **accept** | Read the candidates `Explain` returns; do not build them. A default implementation that throws `NotSupportedException` is not acceptable, so an application type that implements `INavigationService` itself must add the member. |
 
-The public surface is pinned: `ArchitectureTests.The_public_surface_is_exactly_the_reviewed_list` compares the assembly's exported
-types with a reviewed list, so a type cannot become public, or stop being public, without a deliberate edit to that list. A type
-stays public only if it appears in the signature of a public member a consumer calls or implements, is an attribute or metadata item a
-consumer applies, is a documented extension point, or is an option, outcome or notification type a consumer reads. These are kept
-public for that reason:
+The public surface is pinned. `ArchitectureTests.The_public_surface_is_exactly_the_reviewed_list` compares the assembly's exported types with a reviewed list, so a type cannot become public, or stop being public, without a deliberate edit to that list.
+
+A type stays public only if it is one of these:
+
+- it appears in the signature of a public member a consumer calls or implements;
+- it is an attribute or metadata item a consumer applies;
+- it is a documented extension point;
+- it is an option, outcome or notification type a consumer reads.
+
+These are kept public for that reason:
 
 | Type | Reason |
 |---|---|

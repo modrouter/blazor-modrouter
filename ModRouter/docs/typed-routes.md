@@ -20,14 +20,18 @@ string url = Navigation.GetCustomerDetailsUrl(42);                       // "/cu
 await Navigation.NavigateToCustomerDetailsAsync(42, fragment: "orders"); // NavigationResult
 ```
 
-The attributes can be written either way: as `@page` and `@attribute [RouteName("...")]` in a `.razor` file, or as `[Route]` and `[RouteName]` on the
-component's class in C#. Razor's own source generator turns the directives into attributes, and one generator cannot see another's output, so
-`ModRouter.Generators` reads the directives straight from the `.razor` files, which the Razor SDK passes to every generator as additional files.
-It also joins the halves of a page that declares its route in one place and its name in the other (`@page` in `Foo.razor` and
-`[RouteName("foo")]` in `Foo.razor.cs`). A page it finds both ways is generated once.
+The attributes can be written either way:
 
-The generated code calls `GetRouteUrl` and `NavigateToRouteAsync`, so the router still builds every URL: base paths, percent-encoding, the constraint
-checks and `ModNavigationOptions` behave exactly as for the string-based calls.
+- `@page` and `@attribute [RouteName("...")]` in a `.razor` file;
+- `[Route]` and `[RouteName]` on the component's class in C#.
+
+How the generator finds them:
+
+- Razor's own source generator turns the directives into attributes, and one generator cannot see another's output. So `ModRouter.Generators` reads the directives straight from the `.razor` files, which the Razor SDK passes to every generator as additional files.
+- It joins the halves of a page that declares its route in one place and its name in the other (`@page` in `Foo.razor` and `[RouteName("foo")]` in `Foo.razor.cs`).
+- A page it finds both ways is generated once.
+
+The generated code calls `GetRouteUrl` and `NavigateToRouteAsync`, so the router still builds every URL. Base paths, percent-encoding, the constraint checks and `ModNavigationOptions` behave exactly as for the string-based calls.
 
 ## Reference the generator
 

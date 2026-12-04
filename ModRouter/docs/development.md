@@ -8,21 +8,27 @@ Running the tests, the sample, its browser checks and the benchmarks. Back to th
 dotnet test ModRouter.Test
 ```
 
-The differential test (`DifferentialTests`) compares the trie against an independent brute-force evaluator on random
-route tables; the round-trip test (`RoundTripTests`) checks `GenerateUrl` against `Match`, and
-`UrlGenerationFallbackTests` that the template fallback never changes a canonical generation. `PageDiscoveryTests`
-use a fixture namespace of page components (`DiscoveryFixtures.cs`, one sub-namespace per mistake), `MarkupRoutesTests`
-mount `ModRouter` with `<Routes>` in bUnit, and `ArchitectureTests` keep `Core/` Blazor-free, `Discovery/` the only code
-that enumerates assembly types, the authorization packages inside `Authorization/` and `Compatibility/`, and the public
-surface listed. `AuthorizationDifferentialTests` compares the guard with the built-in `AuthorizeRouteView` cell by cell and
-`BuiltInConstraintParityTests` the constraints with the built-in router's; `CompatibilityRouterTests` run a typical-site-shaped
-`App` over the compatibility layer (its pages live in `ModRouter.Test.Fixtures`, an assembly whose every
-page is valid), and `CompatibilityMatrixTests` reads the [compatibility matrix](compatibility.md#compatibility-matrix) and checks that every *supported* row names a test that
-exists. `RouterLogTests` check each log event's id, name, level and placeholders and compare the [Log events](observability.md#log-events) table with
-the code, `TelemetryTests` the activities and records of every kind of navigation, `RouterDiagnosticsTests` the history,
-`OutletWarningTests` the outlet warning's probe table in both render modes, `ExplainAdditionsTests` the structured `Explain`
-candidates and `TryGetRouteUrl`. The sample's `tools/verify-modes.mjs` checks the pages and markup modes, `tools/verify-compat.mjs`
-and the compat mode, in a real browser.
+What the main test classes check:
+
+| Test class | What it checks |
+|---|---|
+| `DifferentialTests` | the trie against an independent brute-force evaluator, on random route tables |
+| `RoundTripTests` | `GenerateUrl` against `Match` |
+| `UrlGenerationFallbackTests` | the template fallback never changes a canonical generation |
+| `PageDiscoveryTests` | discovery, using a fixture namespace of page components (`DiscoveryFixtures.cs`, one sub-namespace per mistake) |
+| `MarkupRoutesTests` | `ModRouter` mounted with `<Routes>` in bUnit |
+| `ArchitectureTests` | `Core/` is Blazor-free, `Discovery/` is the only code that enumerates assembly types, the authorization packages stay inside `Authorization/` and `Compatibility/`, and the public surface is the listed one |
+| `AuthorizationDifferentialTests` | the guard against the built-in `AuthorizeRouteView`, cell by cell |
+| `BuiltInConstraintParityTests` | the constraints against the built-in router's |
+| `CompatibilityRouterTests` | a typical-site-shaped `App` over the compatibility layer (its pages live in `ModRouter.Test.Fixtures`, an assembly whose every page is valid) |
+| `CompatibilityMatrixTests` | reads the [compatibility matrix](compatibility.md#compatibility-matrix) and checks that every *supported* row names a test that exists |
+| `RouterLogTests` | each log event's id, name, level and placeholders, and the [Log events](observability.md#log-events) table against the code |
+| `TelemetryTests` | the activities and records of every kind of navigation |
+| `RouterDiagnosticsTests` | the history |
+| `OutletWarningTests` | the outlet warning's probe table, in both render modes |
+| `ExplainAdditionsTests` | the structured `Explain` candidates and `TryGetRouteUrl` |
+
+In a real browser, the sample's `tools/verify-modes.mjs` checks the pages and markup modes, and `tools/verify-compat.mjs` the compat mode.
 
 The whole suite also runs in two telemetry modes, which must pass like the plain run (a few tests about one mode only are
 reported as inconclusive in the other):

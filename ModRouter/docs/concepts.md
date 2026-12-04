@@ -6,7 +6,14 @@ If you would rather click than read, the [sample CRM](https://modrouter.github.i
 
 ## The idea in one paragraph
 
-A web address goes in and a page comes out. ModRouter sits in between. It keeps a list of your **routes**, finds the one that matches the address, checks that the visitor may go there, loads the data the page needs, and only then shows the page. Until that moment the old page stays on screen and the address bar does not change, so the visitor never sees a half-finished page.
+A web address goes in and a page comes out. ModRouter sits in between. It keeps a list of your **routes** and, for each address:
+
+1. finds the route that matches;
+2. checks that the visitor may go there;
+3. loads the data the page needs;
+4. shows the page.
+
+Until step 4 the old page stays on screen and the address bar does not change, so the visitor never sees a half-finished page.
 
 ```mermaid
 flowchart LR
@@ -163,7 +170,11 @@ Each route component renders its own column, then an outlet for the next one. On
 .column  { min-width: 14rem; }
 ```
 
-Because a parent is updated in place and not rebuilt, picking another book changes only the last column. The shelves and the book list keep their state and scroll position, and the address stays the full path, so Back, a bookmark or a shared link restores every column. A column that needs the picked value declares a `[Parameter]` for it, as the [Getting started](getting-started.md) example does.
+A parent is updated in place, not rebuilt, so picking another book changes only the last column:
+
+- The shelves and the book list keep their state and scroll position.
+- The address stays the full path, so Back, a bookmark or a shared link restores every column.
+- A column that needs the picked value declares a `[Parameter]` for it, as the [Getting started](getting-started.md) example does.
 
 This is a sketch: neither the sample app nor the lessons contain it, and it has not been run.
 
@@ -239,7 +250,9 @@ Plain critical data can also be **cached**: it stays fresh for a while, is then 
 
 ## What the router remembers
 
-After every commit the router publishes its **route state**: the address, the chain of matched levels, the page title, how the navigation began, and any error. Your components can read it and react to changes through `INavigationService`. The router also keeps a short history of finished navigations (which stage ran, how long, how it ended) that the [route log lesson](lessons/10-the-route-log.md) shows.
+After every commit the router publishes its **route state**: the address, the chain of matched levels, the page title, how the navigation began, and any error. Your components read it and react to changes through `INavigationService`.
+
+The router also keeps a short history of finished navigations: which stage ran, how long, how it ended. The [route log lesson](lessons/10-the-route-log.md) shows it.
 
 ## Pages that stay alive, and fades
 

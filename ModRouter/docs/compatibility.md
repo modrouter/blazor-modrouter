@@ -4,12 +4,14 @@ The drop-in layer over the built-in Router and the compatibility matrix. Back to
 
 ## Compatibility with the built-in Router
 
-`ModRouter.Compatibility` holds drop-in replacements for the built-in `Router`, `RouteView` and
-`AuthorizeRouteView` with the built-in's parameter names, built on `ModRouter`. The migration of a site is a mechanical edit
-of `App.razor`: the two opening and the two closing tag names, **fully qualified**. Razor ignores a `@using X = ...` alias for
-a tag name (a plain `<Router>` keeps binding to the built-in, silently) and importing the namespace next to the framework's
-is RZ9985, so neither is documented. Parameters, the `Found`/`NotAuthorized`/`NotFound` fragments, `context`, `routeData` and
-`App.razor.cs` stay as they are.
+`ModRouter.Compatibility` holds drop-in replacements for the built-in `Router`, `RouteView` and `AuthorizeRouteView`, with the built-in's parameter names. Migrating a site is a mechanical edit of `App.razor`: change the two opening and two closing tag names to their **fully qualified** form. Parameters, the `Found`/`NotAuthorized`/`NotFound` fragments, `context`, `routeData` and `App.razor.cs` stay as they are.
+
+The names must be fully qualified:
+
+- Razor ignores a `@using X = ...` alias for a tag name, so a plain `<Router>` would keep binding to the built-in, silently.
+- Importing the namespace next to the framework's is RZ9985.
+
+So neither is documented.
 
 Before (a typical `App.razor`):
 
@@ -67,30 +69,44 @@ After (the four tag names are the whole change):
 </CascadingAuthenticationState>
 ```
 
-`Program.cs` adds `builder.Services.AddModRouter()` (with fluent routes only for what has no page form). The pages are
-discovered by the compat `Router` itself at its first navigation, so a startup `Redirect(...)` or guard redirect that targets a
-*discovered* page by name fails at `AddModRouter` with RT0017: declare such a route with `AddPages` at startup, in markup, or in
-the fluent map. The sequence: the first render shows `Navigating` bare; `OnNavigateAsync` runs for the first navigation (add
-the "lazy" assemblies there); `AppAssembly` and `AdditionalAssemblies` are read **once**; the pages are discovered, compiled with
-the startup routes and frozen; the first navigation starts. Every later navigation runs `OnNavigateAsync` after its location
-changed (`NavigationManager.Uri` is the new URI) and before its page renders, with the old page kept and the navigation
-indicator on; its `NavigationContext` is the framework type (`Path` base-relative with query and fragment, as the built-in
-gives it) and its token is canceled only while the callback is still running, when the next location change, a reload that replaces the
-navigation or the router's removal supersedes it (a navigation that is then canceled or prevented supersedes nothing); once the callback
-has returned its token is never canceled.
-Unlike the built-in, it runs only for a navigation to another path or query (not for a fragment-only or same-URL one), and
-only once the route was recognized and its guards and loaders ran, while the location was changing; the built-in runs it for
-every location change, before route matching, so per-route lazy loading or state a guard reads cannot rely on it here. A reload while the
-callback runs (a retry, a sign-in or sign-out) replaces the waiting navigation: it renders the location the platform shows and commits
-once, as that navigation (its trigger, so the new page's title, announcement, focus and scroll run, not a reload's none). `RouteView` renders the chain inside the depth-0
-page's `[Layout]` else `DefaultLayout`; `AuthorizeRouteView` has no authorization logic of its own (the guard decided before the
-commit) and maps a `NotAuthorized` error at any level to its `NotAuthorized` fragment with the `AuthenticationState` from
-`CascadingAuthenticationState` or the provider; that fragment, like every other error content of the router, is wrapped in
-`<div data-mod-route-error-host style="display:contents">` (the built-in renders it bare), which keeps the layout but may matter
-to a CSS child combinator on that content. Either view outside the compat `Router` throws an `InvalidOperationException`
-that says so. An intercepted link click to a URL no route matches renders `NotFound` here; the built-in treats such a URL as
-possibly non-Blazor content and does a full page load, so there only a navigation that is not intercepted (`NavigateTo`, a typed
-URL) shows `NotFound`.
+### Startup
+
+`Program.cs` adds `builder.Services.AddModRouter()`, with fluent routes only for what has no page form.
+
+The compat `Router` discovers the pages itself at its first navigation. A startup `Redirect(...)` or guard redirect that targets a *discovered* page by name therefore fails at `AddModRouter` with RT0017. Declare such a route with `AddPages` at startup, in markup, or in the fluent map.
+
+The sequence:
+
+1. The first render shows `Navigating` bare.
+2. `OnNavigateAsync` runs for the first navigation. Add the "lazy" assemblies there.
+3. `AppAssembly` and `AdditionalAssemblies` are read **once**.
+4. The pages are discovered, compiled with the startup routes and frozen.
+5. The first navigation starts.
+
+### OnNavigateAsync
+
+Every later navigation runs `OnNavigateAsync` after its location changed (`NavigationManager.Uri` is the new URI) and before its page renders. The old page is kept and the navigation indicator is on.
+
+- Its `NavigationContext` is the framework type. `Path` is base-relative with query and fragment, as the built-in gives it.
+- Its token is canceled only while the callback is still running, when the next location change, a reload that replaces the navigation, or the router's removal supersedes it. A navigation that is then canceled or prevented supersedes nothing.
+- Once the callback has returned, its token is never canceled.
+
+It differs from the built-in:
+
+- It runs only for a navigation to another path or query, not a fragment-only or same-URL one.
+- It runs only once the route was recognized and its guards and loaders ran, while the location was changing. The built-in runs it for every location change, before route matching. Per-route lazy loading, or state a guard reads, cannot rely on it here.
+- A reload while the callback runs (a retry, a sign-in or sign-out) replaces the waiting navigation. It renders the location the platform shows and commits once, as that navigation. Its trigger applies, so the new page's title, announcement, focus and scroll run, not a reload's none.
+
+### RouteView and AuthorizeRouteView
+
+- `RouteView` renders the chain inside the depth-0 page's `[Layout]`, else `DefaultLayout`.
+- `AuthorizeRouteView` has no authorization logic of its own, because the guard decided before the commit. It maps a `NotAuthorized` error at any level to its `NotAuthorized` fragment, with the `AuthenticationState` from `CascadingAuthenticationState` or the provider.
+- That fragment, like every other error content of the router, is wrapped in `<div data-mod-route-error-host style="display:contents">`. The built-in renders it bare. The layout is kept, but a CSS child combinator on that content may need a change.
+- Either view outside the compat `Router` throws an `InvalidOperationException` that says so.
+
+### Links to unmatched URLs
+
+An intercepted link click to a URL no route matches renders `NotFound` here. The built-in treats such a URL as possibly non-Blazor content and does a full page load. There, only a navigation that is not intercepted (`NavigateTo`, a typed URL) shows `NotFound`.
 
 ### Compatibility matrix
 

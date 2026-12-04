@@ -1,11 +1,12 @@
 # ModRouter
 
-An alternative to the built-in Blazor `Router` with nested routes, named routes, reverse URL generation and a deterministic
-precedence-based matcher: the route table is compiled once, precedence never depends on declaration order, and a table with
-ambiguous or invalid routes fails at startup with a code and a message. It also ships a compatibility layer (a drop-in `Router`,
-`RouteView` and `AuthorizeRouteView`), so an app can adopt it without rewriting its `App.razor` or its `@page` components.
-It is for Blazor WebAssembly apps, and Blazor Web Apps with server rendering, that need nested layouts, guards and loaders, named routes or readable routing
-diagnostics. The router needs nothing but Blazor.
+An alternative to the built-in Blazor `Router`: nested routes, named routes, reverse URL generation and a deterministic matcher.
+
+- The route table is compiled once. Precedence never depends on declaration order.
+- A table with ambiguous or invalid routes fails at startup with a code and a message.
+- A compatibility layer (a drop-in `Router`, `RouteView` and `AuthorizeRouteView`) lets an app adopt it without rewriting `App.razor` or its `@page` components.
+- It is for Blazor WebAssembly apps, and Blazor Web Apps with server rendering, that need nested layouts, guards and loaders, named routes or readable diagnostics.
+- It needs nothing but Blazor.
 
 ## Why use it instead of the built-in router
 
@@ -64,11 +65,10 @@ builder.Services.AddModRouter(routes => routes
 </ModRouter>
 ```
 
-A route component places `<ModRouterOutlet />` where its child route should render. Navigate with `INavigationService`
-(`NavigateTo`, `NavigateToRoute("customer-details", new { id = 42 })`, `GetRouteUrl`) or with plain links and `NavigationManager`:
-all of them pass through the same pipeline. Routes can also come from `@page` components (`AddPages`, with the `Route*`
-attributes) or from markup (`<ModRouter><Routes>`). To keep an app that already uses the built-in `Router`, swap its tag for the
-compatibility `Router`.
+- A route component places `<ModRouterOutlet />` where its child route renders.
+- Navigate with `INavigationService` (`NavigateTo`, `NavigateToRoute("customer-details", new { id = 42 })`, `GetRouteUrl`), or with plain links and `NavigationManager`. All of them pass through the same pipeline.
+- Routes can also come from `@page` components (`AddPages`, with the `Route*` attributes) or from markup (`<ModRouter><Routes>`).
+- To keep an app that already uses the built-in `Router`, swap its tag for the compatibility `Router`.
 
 ## Documentation
 
@@ -108,7 +108,10 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 
 ## Requirements
 
-- .NET 8, 9, 10 or 11: `ModRouter` and `ModRouter.Server` target all four (`net8.0;net9.0;net10.0;net11.0`) and the test suite runs on each. Differences by framework: on .NET 8 a failed navigation's exception is recorded as an `exception` event on its activity rather than with `Activity.AddException`, and `[ExcludeFromInteractiveRouting]` is only honored from .NET 9 (the attribute does not exist before). Blazor WebAssembly is the main target; a Blazor Web App (interactive Server, WebAssembly or Auto, with or without prerendering) works too, see [Hosting](docs/hosting.md). Blazor Hybrid is not handled.
+- .NET 8, 9, 10 or 11: `ModRouter` and `ModRouter.Server` target all four (`net8.0;net9.0;net10.0;net11.0`) and the test suite runs on each.
+  - On .NET 8 a failed navigation's exception is recorded as an `exception` event on its activity rather than with `Activity.AddException`.
+  - `[ExcludeFromInteractiveRouting]` is only honored from .NET 9 (the attribute does not exist before).
+- Blazor WebAssembly is the main target. A Blazor Web App (interactive Server, WebAssembly or Auto, with or without prerendering) works too, see [Hosting](docs/hosting.md). Blazor Hybrid is not handled.
 - Nothing else: `RouteLink` and `RouteBreadcrumb` are plain markup.
 - Trimming: the default WebAssembly publish needs nothing, but an assembly that opts into trimming and holds pages found only by
   reflection must be rooted in the app project (see [Trimming](docs/route-sources.md#trimming)).

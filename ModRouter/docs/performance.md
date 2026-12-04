@@ -38,31 +38,33 @@ of the four table sizes; the allocated bytes are identical at every size.
 | Encoded | 1,648 | 816 | 50% | 300 | 195 |
 | Catch-all | 1,296 | 792 | 39% | 203 | 144 |
 
-"Before" is the router before the match path was optimized; "After" is the router as shipped. The change was a count-then-fill
-path splitter, a span-based percent-decoder (a stack or pooled buffer instead of a `List<byte>`, an intermediate array and a
-substring per escape), one parameter dictionary for a level with no inherited parameters (it used to build two) and
-`string.Join` instead of LINQ for a catch-all. The encoded path gains most. The miss time is within the noise of a short job: the
-splitter now counts before it fills.
+"Before" is the router before the match path was optimized. "After" is the router as shipped. The optimization was:
 
-**Generating a URL**: about 210 to 260 ns and 1.13 KB per call at every table size. Not changed by that optimization.
+- a count-then-fill path splitter;
+- a span-based percent-decoder (a stack or pooled buffer instead of a `List<byte>`, an intermediate array and a substring per escape);
+- one parameter dictionary for a level with no inherited parameters (it used to build two);
+- `string.Join` instead of LINQ for a catch-all.
 
-**Compiling the table** allocates about 6 KB per route, and its time per route grows with the table (about 1 microsecond at 10
-and 100 routes, 2 at 1,000, 5 at 10,000), paid once at startup (roughly 2 ms for 1,000 routes and 50 ms for 10,000). The optimization added about 5% to 7% to the allocations of a compile, because the trie now
-computes a canonical key for each constraint list (48.7 KB to 51.0 KB at 10 routes, 54.6 MB to 58.4 MB at 10,000); the time is
-within the noise of a short job.
+The encoded path gains most. The miss time is within the noise of a short job: the splitter now counts before it fills.
 
-**`Explain` is linear in the number of routes** by design: it tests every route against the path and keeps the verdict of each
-(Before figures: 0.7 microseconds at 10 routes, 46 microseconds at 1,000, about 0.5 milliseconds and 2.3 MB at 10,000; that
-optimization changed only how it ranks matching candidates and did not measure it again). It is the engine of the
-debug panel's explorer and of diagnostics, not a hot path, and nothing in a navigation calls it.
+### Other operations
+
+- **Generating a URL:** about 210 to 260 ns and 1.13 KB per call at every table size. The optimization did not change it.
+- **Compiling the table:** about 6 KB allocated per route, paid once at startup.
+  - Time per route grows with the table: about 1 microsecond at 10 and 100 routes, 2 at 1,000, 5 at 10,000.
+  - That is roughly 2 ms for 1,000 routes and 50 ms for 10,000.
+  - The optimization added 5% to 7% to the allocations of a compile, because the trie now computes a canonical key for each constraint list (48.7 KB to 51.0 KB at 10 routes, 54.6 MB to 58.4 MB at 10,000). The time is within the noise of a short job.
+- **`Explain`:** linear in the number of routes by design, because it tests every route against the path and keeps each verdict.
+  - Before figures: 0.7 microseconds at 10 routes, 46 microseconds at 1,000, about 0.5 milliseconds and 2.3 MB at 10,000.
+  - The optimization changed only how it ranks matching candidates, and it was not measured again.
+  - It is the engine of the debug panel's explorer and of diagnostics. Nothing in a navigation calls it.
 
 ## Match time does not depend on the number of routes
 
-Literal segments are looked up in a dictionary and the walk is bounded by the depth of the path, so a table of 10,000 routes
-matches as fast, and allocates as much, as a table of 10. The same holds for generation (one named lookup and a string build).
-This is why the span-based trie walk the first design sketched (a "zero-allocation walk") was evaluated and **rejected**: the
-baseline shows that scale is not the problem, so rewriting the walk would add risk for nothing the numbers ask for. The match path
-was instead trimmed where the allocations are: the splitter and decoder, and the chain builder.
+- Literal segments are looked up in a dictionary and the walk is bounded by the depth of the path. A table of 10,000 routes matches as fast, and allocates as much, as a table of 10.
+- The same holds for generation: one named lookup and a string build.
+- A span-based trie walk (a "zero-allocation walk") was evaluated and **rejected**. The baseline shows that scale is not the problem, so rewriting the walk would add risk for nothing the numbers ask for.
+- The match path was trimmed where the allocations are instead: the splitter and decoder, and the chain builder.
 
 ## The allocation budget
 
@@ -76,11 +78,10 @@ allocates on the current thread after warmup, in Debug and Release alike, and fa
 | Miss | 224 B | 245 B |
 | Encoded | 816 B | 900 B |
 
-Each budget is the measured figure plus up to 10%, and never above the target set when the baseline was taken (static 480,
-parameter 900, miss 260, encoded 1,000); the static path therefore has only 8 bytes of headroom, so one more field on its path
-fails the test. The test also asserts that each path still matches (or, for the miss, misses), so a regression that ends a walk
-early cannot pass on fewer bytes. It is a guard against regressions, not a performance contract: a change that needs more
-should say why and raise the budget in the same commit.
+- Each budget is the measured figure plus up to 10%, and never above the target set when the baseline was taken (static 480, parameter 900, miss 260, encoded 1,000).
+- The static path therefore has only 8 bytes of headroom, so one more field on its path fails the test.
+- The test also asserts that each path still matches (or, for the miss, misses), so a regression that ends a walk early cannot pass on fewer bytes.
+- It is a guard against regressions, not a performance contract. A change that needs more should say why and raise the budget in the same commit.
 
 ## Limits of these numbers
 

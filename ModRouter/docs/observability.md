@@ -86,18 +86,25 @@ started the chain (for example an app's "click" activity). Tags:
 | `router.committed_as` | the trigger it committed as (a programmatic navigation recognized as back/forward commits as `HistoryRestore`; a reload that replaces a navigation waiting on `OnNavigateAsync` commits as that navigation), only when it committed |
 | `router.redirect.count` | the hops before this one |
 | `router.outcome` | `Committed`, `Redirected`, `Canceled`, `Superseded` or `Failed` |
-| `router.outcome.detail` | for `Committed` `NotFound`, `RedirectLoop` or an error kind at its level (`LoadFailed@1`, `NotAuthorized@0`); for `Redirected` the next hop's absolute path (the target's, with no hop after it, when the target is where the user already is; `external ` and the scheme, host and path for a full page load: never its query or fragment); for `Canceled` by a stage `canceled by <stage>`, and `the router was disposed` for one the disposal ended while it waited for its location change or `OnNavigateAsync` (otherwise none); for `Superseded` `released before its location change` or `released while OnNavigateAsync ran` when it was already prepared, and `a newer navigation committed while the flag dropped` when a `NavigatingChanged` subscriber's navigation committed during its commit (none when a newer navigation canceled it while it was preparing); for `Failed` the exception type (the activity's status is then `Error` with an exception event, carrying the exception's own message, which the router does not control) |
+| `router.outcome.detail` | what lies behind the outcome; see the list below the table |
 
-Every activity the router starts is stopped, whatever becomes of the navigation (a navigation that a newer one supersedes
-ends when its running stage returns: a stage that ignores its cancellation token keeps its activity, and the navigation's,
-open until it does), also when a listener's `Sample`,
-`ActivityStarted`, `ActivityStopped` or `ExceptionRecorder` throws (the navigation goes on and its record is still kept).
-The router's disposal ends a navigation that was waiting for its location change or for `OnNavigateAsync` as `Canceled`
-(`the router was disposed`). One limit: when the router prepared a navigation and allowed it but another location-changing
-handler of the app prevents it, the platform tells the router nothing, so that navigation's activity stays open (and its record
-unpublished) until the next navigation or location change, which ends it as `Superseded` (`released before its
-location change`). To see them without OpenTelemetry, for
-example in a test or a development build:
+`router.outcome.detail` by outcome:
+
+- `Committed`: `NotFound`, `RedirectLoop`, or an error kind at its level (`LoadFailed@1`, `NotAuthorized@0`).
+- `Redirected`: the next hop's absolute path. When the target is where the user already is, so there is no hop after it, the target's path. For a full page load, `external ` plus the scheme, host and path, never its query or fragment.
+- `Canceled`: `canceled by <stage>` when a stage canceled it, and `the router was disposed` when disposal ended a navigation that was waiting for its location change or `OnNavigateAsync`. Otherwise none.
+- `Superseded`: `released before its location change` or `released while OnNavigateAsync ran` when it was already prepared. `a newer navigation committed while the flag dropped` when a `NavigatingChanged` subscriber's navigation committed during its commit. None when a newer navigation canceled it while it was preparing.
+- `Failed`: the exception type. The activity's status is then `Error`, with an exception event that carries the exception's own message, which the router does not control.
+
+Every activity the router starts is stopped, whatever becomes of the navigation:
+
+- A navigation that a newer one supersedes ends when its running stage returns. A stage that ignores its cancellation token keeps its activity, and the navigation's, open until it does.
+- A listener whose `Sample`, `ActivityStarted`, `ActivityStopped` or `ExceptionRecorder` throws does not stop it. The navigation goes on and its record is still kept.
+- The router's disposal ends a navigation that was waiting for its location change or for `OnNavigateAsync` as `Canceled` (`the router was disposed`).
+
+One limit: the router can prepare a navigation and allow it, and then another location-changing handler of the app prevents it. The platform tells the router nothing, so that navigation's activity stays open (and its record unpublished) until the next navigation or location change. That one ends it as `Superseded` (`released before its location change`).
+
+To see the activities without OpenTelemetry, for example in a test or a development build:
 
 ```csharp
 using var listener = new ActivityListener
@@ -115,15 +122,24 @@ is not traced; the reload it causes is an ordinary `Reload` navigation.
 
 ### Navigation history
 
-`ModRouterOptions.Diagnostics.HistorySize` (default 0, at most `DiagnosticsOptions.MaxHistorySize` = 1000; anything else
-fails at `AddModRouter`) keeps the last navigations in the scoped `RouterDiagnostics`: `History` (oldest first, a snapshot)
-of immutable `NavigationRecord`s (id, target path, the trigger it started with and the one it committed as, start time,
-duration, outcome and detail, the redirect chain's first path and the hop count, and a `StageRecord` per stage with its
-name, duration and outcome, plus `location-change` for the wait for the platform when there was one) and `Changed`, raised
-once per navigation when it ends (a subscriber that throws is logged as 1801 and skipped). A record holds only strings,
-numbers and enums. With 0 nothing is recorded or allocated, and with neither a listener nor the history the
-instrumentation's cost is not measurable (the spike measured 3.1–4.7 µs per navigation against a 3.3–4.1 µs baseline; a
-history of 50 adds about 1 µs, a listener sampling everything 2–10 µs).
+`ModRouterOptions.Diagnostics.HistorySize` turns the history on. The default is 0 (off). The most is `DiagnosticsOptions.MaxHistorySize` = 1000; anything else fails at `AddModRouter`.
+
+The scoped `RouterDiagnostics` then keeps the last navigations:
+
+- `History` is a snapshot, oldest first, of immutable `NavigationRecord`s. A record holds only strings, numbers and enums:
+    - the id and the target path;
+    - the trigger it started with and the one it committed as;
+    - the start time and the duration;
+    - the outcome and its detail;
+    - the redirect chain's first path and the hop count;
+    - a `StageRecord` per stage, with its name, duration and outcome, plus `location-change` for the wait for the platform when there was one.
+- `Changed` is raised once per navigation when it ends. A subscriber that throws is logged as 1801 and skipped.
+
+Cost:
+
+- With `HistorySize` 0, nothing is recorded or allocated.
+- With neither a listener nor the history, the instrumentation's cost is not measurable. The spike measured 3.1–4.7 µs per navigation against a 3.3–4.1 µs baseline.
+- A history of 50 adds about 1 µs. A listener sampling everything adds 2–10 µs.
 
 ### An analytics tap
 
@@ -181,14 +197,22 @@ outcomes, redirect chains and stage timings; the `ActivitySource` for distribute
 
 ### The outlet warning
 
-Event 1410 (`OutletNotRendered`, Warning) names a route whose component never rendered an `ModRouterOutlet` while a child
-route it matched was supposed to show: the parent page rendered (its own depth was claimed by an outlet) but the next depth
-never was. The router judges a state when it leaves the screen (the next navigation commits, or the router is disposed), not
-when it commits, so a parent that renders its outlet after loading does not warn: a state shown for less than a second, one
-that never rendered, one without a chain (not found) and anything past a failed level (its error replaces the page) are not
-judged, and each route warns once per router. Its limits follow from that: the second counts from the state's first render,
-so a parent that loads its own data for more than a second and renders its outlet only afterwards can warn when the user
-leaves before it did (a false positive), and a state replaced within its first second is never judged (a missing outlet
-there goes unreported until a state that stays longer). Typical causes: the outlet is missing, or it sits inside a condition that never
-became true. It behaves the same with `Found` and the compatibility `RouteView`.
+Event 1410 (`OutletNotRendered`, Warning) names a route whose component never rendered a `ModRouterOutlet` while a child route it matched was supposed to show. The parent page rendered (its own depth was claimed by an outlet), but the next depth never was.
 
+The router judges a state when it leaves the screen (the next navigation commits, or the router is disposed), not when it commits. A parent that renders its outlet after loading therefore does not warn.
+
+Not judged:
+
+- a state shown for less than a second,
+- a state that never rendered,
+- a state without a chain (not found),
+- anything past a failed level, because its error replaces the page.
+
+Each route warns once per router.
+
+Limits that follow from this:
+
+- The second counts from the state's first render. A parent that loads its own data for more than a second and renders its outlet only afterwards can warn when the user leaves before it did (a false positive).
+- A state replaced within its first second is never judged. A missing outlet there goes unreported until a state that stays longer.
+
+Typical causes: the outlet is missing, or it sits inside a condition that never became true. It behaves the same with `Found` and the compatibility `RouteView`.
