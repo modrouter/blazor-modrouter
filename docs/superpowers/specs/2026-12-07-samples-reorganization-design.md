@@ -69,7 +69,7 @@ one. Their behavior and checks do not change.
   the matched route and its parameters. The shell takes navigation links from the sample and never declares routes, guards
   or loaders.
 - Plain CSS, light and dark following the system. No Node, no UI library.
-- `net10.0`, project and namespace `ModRouter.Samples.<Name>`, a fixed local port per sample from 5300 up, recorded in
+- `net11.0`, project and namespace `ModRouter.Samples.<Name>`, a fixed local port per sample from 5300 up, recorded in
   `launchSettings.json` and the README.
 - The same folders: `Program.cs`, a routes file or component, `Pages/`, `Routing/` (guards, loaders), `README.md`.
 - The README sections, in order: **What it shows**, **Run it**, **Read these files first**, **Docs**.
@@ -79,7 +79,7 @@ one. Their behavior and checks do not change.
   package command.
 
 The CRM is the exception: it moves and keeps its own look, Tailwind build, assembly name and guide. It gets the README
-sections and nothing else.
+sections and moves to `net11.0`, and nothing else changes.
 
 ## The samples
 
@@ -187,7 +187,6 @@ Each phase ends with a passing build and is its own pull request.
 Not discussed in conversation; check these.
 
 - The bookshop domain.
-- `net10.0` (long-term support), although the old sample is on `net11.0`.
 - No separate sample for interactive WebAssembly inside a Web App; the Auto README covers it.
 - Hosting samples use page attributes for their routes.
 - Streaming has its own small API rather than being added to a hosting sample.
