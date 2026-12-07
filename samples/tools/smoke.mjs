@@ -243,6 +243,11 @@ async function fluentRoutes(page, url, check) {
   check('an old address redirects to the book', await path(), '/books/1');
 }
 
+async function pageRoutes(page, url, check) {
+  // Page attributes cannot compute a title.
+  await routeSources(page, url, check, { bookTitle: 'Book' });
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -268,6 +273,7 @@ const samples = [
   { name: 'auto', project: 'samples/Hosting/Auto/Server', port: 5302, checks: auto },
   { name: 'staticssr', project: 'samples/Hosting/StaticSsr', port: 5303, checks: staticSsr },
   { name: 'fluent', project: 'samples/Routes/Fluent', port: 5304, checks: fluentRoutes },
+  { name: 'pages', project: 'samples/Routes/Pages', port: 5305, checks: pageRoutes },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.

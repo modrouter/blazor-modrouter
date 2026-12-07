@@ -1,0 +1,13 @@
+@page "/books/{id:int}/author"
+@attribute [RouteParent(typeof(BookPage))]
+@attribute [RouteName("book-author")]
+@attribute [RouteTitle("Author")]
+
+<h2 data-testid="author-name">@Details.Author?.Name</h2>
+<p>Also in the shop:</p>
+<ul>
+    @foreach (var other in Catalog.Books.Where(b => b.AuthorId == Details.Author?.Id && b.Id != Details.Book?.Id))
+    {
+        <li><RouteLink Route="book" Parameters="@(new { id = other.Id })">@other.Title</RouteLink></li>
+    }
+</ul>

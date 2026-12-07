@@ -2,6 +2,10 @@
 
 Compile-checked route names and URL helpers from the pages' own attributes. Back to the [README](../README.md).
 
+**See it running:** the [page attributes sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Pages) links by `RouteNames` and navigates with a generated helper ([all samples](samples.md)).
+
+**See it running:** the [page attributes sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Pages) links by `RouteNames` and navigates with a generated helper ([all samples](samples.md)).
+
 The `ModRouter.Generators` package is a Roslyn source generator. For every page that carries both `[Route]` (what `@page` compiles to) and
 [`[RouteName]`](route-sources.md), it generates, in a namespace named after the assembly:
 

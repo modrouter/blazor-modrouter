@@ -1,0 +1,21 @@
+@page "/books/{id:int}"
+@attribute [RouteParent(typeof(BooksSection))]
+@attribute [RouteName("book")]
+@attribute [RouteTitle("Book")]
+@attribute [RouteLoader<BookLoader>]
+
+@if (Details.Book is { } book)
+{
+    <h1 data-testid="book-title">@book.Title</h1>
+    <nav class="sample-tabs" aria-label="About this book">
+        <RouteLink Route="book" Parameters="@(new { id = book.Id })" Match="RouteLinkMatch.Exact" data-testid="tab-overview">Overview</RouteLink>
+        <RouteLink Route="book-author" Parameters="@(new { id = book.Id })" data-testid="tab-author">Author</RouteLink>
+        <RouteLink Route="book-edit" Parameters="@(new { id = book.Id })" data-testid="tab-edit">Your note</RouteLink>
+    </nav>
+    <ModRouterOutlet />
+}
+else
+{
+    <h1 data-testid="no-book">No such book</h1>
+    <p><RouteLink Route="books">Back to the books</RouteLink></p>
+}

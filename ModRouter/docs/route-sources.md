@@ -2,7 +2,7 @@
 
 How routes get into the table: page discovery, the Route attributes and the markup facade. Back to the [README](../README.md).
 
-**See it running:** the same small app with its routes in [the fluent map](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Fluent) ([all samples](samples.md)).
+**See it running:** the same small app with its routes in [the fluent map](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Fluent) or on [its pages](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Pages) or on [its pages](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Pages) ([all samples](samples.md)).
 
 ## Route sources
 
