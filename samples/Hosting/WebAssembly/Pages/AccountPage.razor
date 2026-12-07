@@ -1,0 +1,7 @@
+@page "/account"
+@attribute [RouteName("account")]
+@attribute [RouteTitle("Account")]
+@attribute [RouteGuard<SignedInGuard>]
+
+<h1>Your account</h1>
+<p>Signed in as <strong data-testid="account-user">@Session.UserName</strong>. Only a signed-in visitor gets here.</p>

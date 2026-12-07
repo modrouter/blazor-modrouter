@@ -1,10 +1,55 @@
+using System.Text.RegularExpressions;
+
 namespace ModRouter.Test;
 
-/// <summary>The samples stay findable: a sample is any folder below <c>samples/</c> that has a README.md.</summary>
+/// <summary>The samples stay findable and alike: a sample is any folder below <c>samples/</c> that has a README.md.</summary>
 [TestFixture]
-public sealed class SampleConsistencyTests
+public sealed partial class SampleConsistencyTests
 {
     static string RepositoryRoot => Path.GetFullPath(Path.Combine(RouterDocs.Root, ".."));
+
+    [GeneratedRegex(@"ModRouter\.Samples\.[\w.]+")]
+    private static partial Regex SampleNamespace();
+
+    static string SamplesRoot => Path.Combine(RepositoryRoot, "samples");
+
+    // Every file below the samples that somebody wrote: no build output and no npm packages.
+    static IEnumerable<string> SourceFiles(string folder, string pattern)
+    {
+        foreach (var file in Directory.GetFiles(folder, pattern).Order(StringComparer.Ordinal))
+        {
+            yield return file;
+        }
+
+        foreach (var child in Directory.GetDirectories(folder).Order(StringComparer.Ordinal))
+        {
+            if (Path.GetFileName(child) is not ("bin" or "obj" or "node_modules"))
+            {
+                foreach (var file in SourceFiles(child, pattern))
+                {
+                    yield return file;
+                }
+            }
+        }
+    }
+
+    // The Pages and Routing files of a hosting sample, by "folder/file", with the sample's own namespace taken out.
+    static SortedDictionary<string, string> SharedApp(string sample)
+    {
+        var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var file in SourceFiles(sample, "*"))
+        {
+            var folder = Path.GetFileName(Path.GetDirectoryName(file)!);
+
+            if (folder is "Pages" or "Routing")
+            {
+                files.Add($"{folder}/{Path.GetFileName(file)}", SampleNamespace().Replace(File.ReadAllText(file).ReplaceLineEndings("\n"), "ModRouter.Samples.X"));
+            }
+        }
+
+        return files;
+    }
 
     // Build output and npm packages carry README files of their own.
     static IEnumerable<string> Samples(string folder)
@@ -40,6 +85,74 @@ public sealed class SampleConsistencyTests
         foreach (var sample in samples)
         {
             Assert.That(page, Does.Contain($"https://github.com/modrouter/blazor-modrouter/tree/main/{sample})"), $"docs/samples.md does not link {sample}");
+        }
+    }
+
+    [Test]
+    public void Every_sample_readme_has_the_sections_in_order()
+    {
+        string[] expected = ["## What it shows", "## Run it", "## Read these files first", "## Docs"];
+
+        foreach (var sample in Samples(SamplesRoot))
+        {
+            var headings = File.ReadAllLines(Path.Combine(RepositoryRoot, sample, "README.md")).Where(l => l.StartsWith("## ", StringComparison.Ordinal)).ToList();
+
+            Assert.That(headings.Take(expected.Length), Is.EqualTo(expected), sample);
+        }
+    }
+
+    [Test]
+    public void Every_sample_project_is_in_the_samples_solution()
+    {
+        var solution = File.ReadAllText(Path.Combine(SamplesRoot, "Samples.slnx"));
+
+        foreach (var project in SourceFiles(SamplesRoot, "*.csproj"))
+        {
+            var path = Path.GetRelativePath(SamplesRoot, project).Replace(Path.DirectorySeparatorChar, '/');
+
+            Assert.That(solution, Does.Contain($"Path=\"{path}\""), $"samples/Samples.slnx lacks {path}");
+        }
+    }
+
+    [Test]
+    public void Every_sample_component_has_a_code_behind()
+    {
+        var missing = SourceFiles(SamplesRoot, "*.razor")
+            .Where(f => Path.GetFileName(f) != "_Imports.razor" && !File.Exists(f + ".cs"))
+            .Select(f => Path.GetRelativePath(RepositoryRoot, f))
+            .ToList();
+
+        Assert.That(missing, Is.Empty);
+    }
+
+    [Test]
+    public void Hosting_samples_share_their_pages_and_routing()
+    {
+        var root = Path.Combine(SamplesRoot, "Hosting");
+
+        Assert.That(Directory.Exists(root), Is.True, "samples/Hosting is missing");
+
+        var reference = SharedApp(Path.Combine(root, "WebAssembly"));
+
+        Assert.That(reference, Is.Not.Empty);
+
+        foreach (var sample in Directory.GetDirectories(root).Order(StringComparer.Ordinal))
+        {
+            var name = Path.GetFileName(sample);
+            var files = SharedApp(sample);
+
+            // Static SSR has no interactivity, so its sign-in page cannot be the interactive one.
+            var skip = name == "StaticSsr" ? "Pages/SignInPage." : null;
+
+            Assert.That(files.Keys, Is.EqualTo(reference.Keys), name);
+
+            foreach (var (file, text) in files)
+            {
+                if (skip is null || !file.StartsWith(skip, StringComparison.Ordinal))
+                {
+                    Assert.That(text, Is.EqualTo(reference[file]), $"{name}/{file} differs from WebAssembly's");
+                }
+            }
         }
     }
 }

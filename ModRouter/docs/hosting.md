@@ -2,6 +2,8 @@
 
 Render modes, prerendering, the HTTP status of a server-rendered page and carrying loader data to the interactive pass. Back to the [README](../README.md).
 
+**See it running:** the same small app on [standalone WebAssembly](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/WebAssembly) ([all samples](samples.md)).
+
 ## Which package
 
 One install per project, chosen by where the project runs. `ModRouter.Server` depends on `ModRouter`, so a server project never installs both.

@@ -12,5 +12,6 @@ Each command below runs from the repository root and needs the .NET 11 SDK.
 | I want to see | Sample | Run it |
 |---|---|---|
 | The router's features one at a time, with a guide | [Sample CRM](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Crm) ([live](https://modrouter.github.io/blazor-modrouter/crm/)) | `dotnet run --project samples/Crm` |
+| The least it takes in a standalone WebAssembly app | [Bookshop on WebAssembly](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/WebAssembly) | `dotnet run --project samples/Hosting/WebAssembly` |
 
 The [guided lessons](lessons.md) follow the sample CRM chapter by chapter.

@@ -4,4 +4,6 @@
     <Project Path="../ModRouter.DevTools/ModRouter.DevTools.csproj" />
   </Folder>
   <Project Path="Crm/ModRouter.Crm.csproj" />
+  <Project Path="Hosting/WebAssembly/ModRouter.Samples.WebAssembly.csproj" />
+  <Project Path="Shared/ModRouter.Samples.Shared.csproj" />
 </Solution>

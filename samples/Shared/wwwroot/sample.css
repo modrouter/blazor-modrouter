@@ -1,0 +1,85 @@
+/* The one look of the samples. Link it after _content/ModRouter/mod-router.css. Light and dark follow the system. */
+:root {
+    color-scheme: light dark;
+    --sample-bg: #faf9f7;
+    --sample-panel: #ffffff;
+    --sample-text: #1f1d1a;
+    --sample-muted: #66615a;
+    --sample-line: #e4e0d9;
+    --mod-accent: #8a4b16;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --sample-bg: #151412;
+        --sample-panel: #1e1c19;
+        --sample-text: #ece8e1;
+        --sample-muted: #a39d93;
+        --sample-line: #33302b;
+        --mod-accent: #e0a36a;
+    }
+}
+
+body {
+    margin: 0;
+    background: var(--sample-bg);
+    color: var(--sample-text);
+    font: 16px/1.55 system-ui, "Segoe UI", sans-serif;
+}
+
+a { color: var(--mod-accent); }
+
+.sample {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 0 1.25rem 2rem;
+}
+
+.sample-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.5rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--sample-line);
+}
+
+.sample-nav {
+    display: flex;
+    gap: 1rem;
+    flex: 1;
+}
+
+.sample-try {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--sample-panel);
+    border: 1px solid var(--sample-line);
+    border-radius: 8px;
+    color: var(--sample-muted);
+    font-size: 0.9rem;
+}
+
+.sample-try ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.2rem;
+}
+
+.sample-main { min-height: 14rem; }
+
+.sample-readout {
+    border-top: 1px solid var(--sample-line);
+    padding-top: 0.75rem;
+    color: var(--sample-muted);
+    font-size: 0.85rem;
+}
+
+button {
+    font: inherit;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--sample-line);
+    border-radius: 6px;
+    background: var(--sample-panel);
+    color: inherit;
+    cursor: pointer;
+}
