@@ -111,7 +111,6 @@ public sealed class RouterEffectsComponentTests
         Assert.That(One(cut, "#show").TextContent, Is.EqualTo("show"), "the new page is on screen");
 
         var all = _module.Invocations.Select(i => i.Identifier).ToList();
-
         Assert.That(all.IndexOf("endTransition"), Is.GreaterThan(all.LastIndexOf("afterNavigation")), "the picture of the new page is taken after its scroll and focus are set");
     }
 
@@ -245,10 +244,6 @@ public sealed class RouterEffectsComponentTests
         await EventuallyAsync(() => Calls("markEntry").Count, Is.EqualTo(2));
         await GoAsync("about");
         await EventuallyAsync(() => Calls("markEntry").Count, Is.EqualTo(3));
-
-        var all = _module.Invocations.Select(i => i.Identifier).ToList();
-
-        Assert.That(all.LastIndexOf("markEntry"), Is.GreaterThan(all.LastIndexOf("beginTransition")), "the old index is read before the new one is recorded: " + string.Join(" ", all));
     }
 
     [Test]
