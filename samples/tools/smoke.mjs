@@ -38,6 +38,17 @@ async function signsIn(page, url, check, where = '', ready) {
   check('and back after signing in' + where, [await path(), await text('account-user')], ['/account', 'Ada']);
 }
 
+// Anyone can write a returnUrl into a link: signing in must not follow it out of the app.
+async function staysInApp(page, url, check, ready) {
+  const { evaluate, open, click } = drive(page, url, ready);
+  for (const outside of ['https://example.com/', '//example.com/', '/\t/example.com/', '/\n/example.com/']) {
+    await open('/sign-in?returnUrl=' + encodeURIComponent(outside));
+    await click('sign-in', `location.pathname === '/' || location.host !== '${new URL(url).host}'`);
+    await sleep(500);
+    check(`a returnUrl of ${JSON.stringify(outside)} does not leave the app`, await evaluate(`return [location.host, location.pathname];`), [new URL(url).host, '/']);
+  }
+}
+
 // The bookshop, whatever hosts it.
 async function hosting(page, url, check, ready) {
   const { evaluate, path, text, open, click } = drive(page, url, ready);
@@ -57,12 +68,7 @@ async function hosting(page, url, check, ready) {
 
   await signsIn(page, url, check, '', ready);
 
-  for (const outside of ['https://example.com/', '//example.com/', '/\t/example.com/', '/\n/example.com/']) {
-    await open('/sign-in?returnUrl=' + encodeURIComponent(outside));
-    await click('sign-in', `location.pathname === '/' || location.host !== '${new URL(url).host}'`);
-    await sleep(500);
-    check(`a returnUrl of ${JSON.stringify(outside)} does not leave the app`, await evaluate(`return [location.host, location.pathname];`), [new URL(url).host, '/']);
-  }
+  await staysInApp(page, url, check, ready);
 
   await page.navigate(url + '/nowhere');
   await waitFor(page, `${sel('not-found')} !== null`, 60000);
@@ -140,6 +146,103 @@ async function staticSsr(page, url, check) {
   }
 }
 
+// The same app three times, its routes declared three ways: it has to behave the same.
+async function routeSources(page, url, check, { bookTitle }) {
+  const { evaluate, path, text, open, click } = drive(page, url);
+  const present = id => evaluate(`return ${sel(id)} !== null;`);
+  const value = id => evaluate(`return ${sel(id)}.value;`);
+  const type = (id, typed) => evaluate(`const field = ${sel(id)}; field.focus(); field.value = '${typed}'; field.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
+  const asked = () => waitFor(page, `${sel('discard-prompt')} !== null`);
+  const keepEditing = () => click('keep-editing', `${sel('discard-prompt')} === null`);
+
+  await open('/books/1');
+  check('a deep link renders the book', await text('book-title'), 'Frankenstein');
+  await waitFor(page, `document.title === '${bookTitle}'`).catch(() => {});
+  check('the browser tab has the route title', await evaluate(`return document.title;`), bookTitle);
+  check('the breadcrumb follows the nesting', await evaluate(`return [...document.querySelectorAll('.mod-breadcrumb-link, .mod-breadcrumb-current')].map(e => e.textContent.trim());`), ['Home', 'Books', bookTitle]);
+
+  await click('tab-author', `location.pathname === '/books/1/author' && ${sel('author-name')} !== null`);
+  await waitFor(page, `document.title === 'Author'`).catch(() => {});
+  check('a tab is a child route inside the book', [await text('book-title'), await evaluate(`return document.title;`)], ['Frankenstein', 'Author']);
+
+  await open('/library');
+  check('the alias shows the books and keeps its address', [await path(), await present('book-link-1')], ['/library', true]);
+
+  await open('/books');
+  await type('book-filter', 'frank');
+  await waitFor(page, `location.search === '?q=frank' && ${sel('book-link-2')} === null`);
+  await sleep(500);
+  check('the filter is in the address and keeps the focus', [await present('book-link-1'), await evaluate(`return document.activeElement === ${sel('book-filter')};`)], [true, true]);
+  await open('/books?q=frank');
+  check('a reload keeps the filter', [await present('book-link-1'), await present('book-link-2')], [true, false]);
+
+  // The leave guard. Back has to stay inside the app, so the form is reached by a click. No full load while a note is unsaved:
+  // the browser's own prompt would stop the run.
+  await open('/books/1');
+  await click('tab-edit', `${sel('note-input')} !== null`);
+  await type('note-input', 'draft');
+  await click('tab-overview', `${sel('discard-prompt')} !== null`);
+  check('leaving an unsaved note asks first', await path(), '/books/1/edit');
+  await keepEditing();
+  check('keep editing keeps the text', await value('note-input'), 'draft');
+
+  await evaluate(`history.back(); return true;`);
+  await asked();
+  await sleep(500);
+  check('Back asks too, and the address stays', await path(), '/books/1/edit');
+  await keepEditing();
+
+  await click('tab-author', `${sel('discard-prompt')} !== null`);
+  await evaluate(`${sel('nav-books')}.click(); return true;`);
+  await sleep(500);
+  check('a second link leaves one question', await evaluate(`return document.querySelectorAll('[data-testid="discard-prompt"]').length;`), 1);
+  await click('discard', `location.pathname === '/books' && ${sel('book-link-1')} !== null`);
+  check('and discarding goes where the last link pointed', await path(), '/books');
+
+  await click('book-link-1', `${sel('tab-edit')} !== null`);
+  await click('tab-edit', `${sel('note-input')} !== null`);
+  check('a discarded note is gone', await value('note-input'), '');
+  await type('note-input', 'kept');
+  await click('save-note', `location.pathname === '/books/1' && ${sel('note')} !== null`);
+  check('saving leaves without asking', [await present('discard-prompt'), await text('note')], [false, 'kept']);
+
+  await open('/books/1/edit');
+  await click('nav-books', `${sel('book-link-2')} !== null`);
+  await click('book-link-2', `location.pathname === '/books/2' && ${sel('tab-edit')} !== null`);
+  await click('tab-edit', `location.pathname === '/books/2/edit' && ${sel('note-input')} !== null`);
+  await type('note-input', 'x');
+  await evaluate(`history.go(-3); return true;`);
+  await asked();
+  await click('discard', `location.pathname === '/books/1/edit' && ${sel('discard-prompt')} === null`);
+  await sleep(500);
+  check('jumping to another book asks, and its note does not come along', await value('note-input'), '');
+
+  for (const missing of ['/books/999', '/books/999/edit']) {
+    await open(missing);
+    check(`${missing} says there is no such book`, await text('no-book'), 'No such book');
+  }
+
+  await signsIn(page, url, check);
+  await click('nav-orders', `location.pathname === '/orders'`);
+  check('the other member page is open once signed in', await path(), '/orders');
+  await open('/orders');
+  check('and guarded after a reload', await path(), '/sign-in');
+
+  await staysInApp(page, url, check);
+
+  await page.navigate(url + '/nowhere');
+  await waitFor(page, `${sel('not-found')} !== null`, 60000);
+  check('an unknown address shows not found', await text('not-found'), 'Not found');
+}
+
+async function fluentRoutes(page, url, check) {
+  await routeSources(page, url, check, { bookTitle: 'Frankenstein' });
+
+  const { path, open } = drive(page, url);
+  await open('/shop/1');
+  check('an old address redirects to the book', await path(), '/books/1');
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -164,6 +267,7 @@ const samples = [
   { name: 'server', project: 'samples/Hosting/Server', port: 5301, checks: server },
   { name: 'auto', project: 'samples/Hosting/Auto/Server', port: 5302, checks: auto },
   { name: 'staticssr', project: 'samples/Hosting/StaticSsr', port: 5303, checks: staticSsr },
+  { name: 'fluent', project: 'samples/Routes/Fluent', port: 5304, checks: fluentRoutes },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.

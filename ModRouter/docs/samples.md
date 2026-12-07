@@ -16,5 +16,6 @@ Each command below runs from the repository root and needs the .NET 11 SDK.
 | Blazor Server with prerendering: status codes, loader data carried across | [Bookshop on Server](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/Server) | `dotnet run --project samples/Hosting/Server` |
 | Interactive Auto: one app, first over a circuit, then in WebAssembly | [Bookshop on Auto](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/Auto) | `dotnet run --project samples/Hosting/Auto/Server` |
 | Static server rendering: loaders, guards and status codes with no circuit and no WebAssembly | [Bookshop with static SSR](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/StaticSsr) | `dotnet run --project samples/Hosting/StaticSsr` |
+| Every route in the fluent map: nested tabs, groups, redirects, a leave guard | [Bookshop with fluent routes](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Fluent) | `dotnet run --project samples/Routes/Fluent` |
 
 The [guided lessons](lessons.md) follow the sample CRM chapter by chapter.

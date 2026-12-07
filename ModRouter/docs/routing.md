@@ -2,6 +2,8 @@
 
 The routing core: templates, constraints, precedence, the compiled table and how the router renders it. Back to the [README](../README.md).
 
+**See it running:** nested routes, an alias, a group and a redirect rule in the [fluent routes sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Fluent) ([all samples](samples.md)).
+
 ## The routing core (`Core/`)
 
 | Area | Types |

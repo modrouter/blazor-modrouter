@@ -83,3 +83,23 @@ button {
     color: inherit;
     cursor: pointer;
 }
+
+.sample-tabs {
+    display: flex;
+    gap: 1rem;
+    border-bottom: 1px solid var(--sample-line);
+    padding-bottom: 0.5rem;
+}
+
+.sample-main a[aria-current] { font-weight: 600; }
+
+input, textarea {
+    font: inherit;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--sample-line);
+    border-radius: 6px;
+    background: var(--sample-panel);
+    color: inherit;
+}
+
+textarea { width: 100%; box-sizing: border-box; }
