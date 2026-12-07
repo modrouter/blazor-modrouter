@@ -63,6 +63,33 @@ async function hosting(page, url, check) {
   check('an unknown address shows not found', await text('not-found'), 'Not found');
 }
 
+// What only a host that renders on the server can answer: real status codes, and a loader that ran once for one visit.
+async function serverRendered(page, url, check) {
+  const status = path => fetch(url + path, { redirect: 'manual' });
+
+  const book = await status('/books/1');
+  check('a book answers 200 with the book in the HTML', [book.status, (await book.text()).includes('Frankenstein')], [200, true]);
+  check('an unknown address answers 404', (await status('/nowhere')).status, 404);
+  const account = await status('/account');
+  check('a guarded page answers 302 to sign in', [account.status, (account.headers.get('location') ?? '').includes('/sign-in')], [302, true]);
+
+  // Every load id the page ever shows: a second run of the loader after the prerender would add one.
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.__loads = new Set();
+    new MutationObserver(() => {
+      const id = ${sel('load-id')}?.textContent;
+      if (id) window.__loads.add(id);
+    }).observe(document, { childList: true, subtree: true, characterData: true });` });
+  await drive(page, url).open('/books/1');
+  await sleep(1500);
+  check('the prerendered data is reused, not loaded again', await page.evaluate(`return window.__loads.size;`), 1);
+}
+
+async function server(page, url, check) {
+  await hosting(page, url, check);
+  await serverRendered(page, url, check);
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -73,6 +100,7 @@ const samples = [
     },
   },
   { name: 'webassembly', project: 'samples/Hosting/WebAssembly', port: 5300, checks: hosting },
+  { name: 'server', project: 'samples/Hosting/Server', port: 5301, checks: server },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.
