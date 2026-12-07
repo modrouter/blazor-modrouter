@@ -20,7 +20,7 @@ In the route log, a canceled navigation shows as canceled, with no new page. The
 A **leave guard** is the mirror image of a guard. A guard is asked about the page you are going *to*. A leave guard is asked about the page that is on screen, *before it goes away*:
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 public sealed class UnsavedChangesGuard(EditDraft draft, Ui.DialogService dialogs) : IRouteLeaveGuard
 public async ValueTask<RouteLeaveResult> CanDeactivateAsync(RouteLeaveContext context)
 if (!draft.IsDirty)
@@ -34,7 +34,7 @@ Like a guard, it can await. While the question is open, the old page and address
 You attach it to the route whose page it protects:
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 .Route("edit", typeof(AccountEdit), name: "account-edit", title: "Edit").LeaveGuard<UnsavedChangesGuard>())
 ```
 
@@ -43,7 +43,7 @@ You attach it to the route whose page it protects:
 The guard is a separate class, so it cannot read the page's fields. The CRM shares the state through a service: the edit page fills in `EditDraft`, and the guard reads `IsDirty`:
 
 ```csharp
-// ModRouter.Crm/Data/Services.cs
+// samples/Crm/Data/Services.cs
 public bool IsDirty => AccountId != 0 && Name != _saved;
 ```
 
@@ -68,7 +68,7 @@ A leave guard also does not run when:
 The browser decides those at once and will not wait for a dialog. For them the edit page uses Blazor's own `NavigationLock`, which turns on the browser's "leave this site?" prompt while the draft is dirty:
 
 ```razor
-@* ModRouter.Crm/Crm/Pages/AccountEdit.razor *@
+@* samples/Crm/Crm/Pages/AccountEdit.razor *@
 <NavigationLock ConfirmExternalNavigation="@Draft.IsDirty" />
 ```
 
@@ -77,7 +77,7 @@ It is a parameter, so it follows every keystroke with no extra code. See [Naviga
 The edit page needs the case in the middle: moving from one account's form to another's is the same route, so the route's guard is not asked. A page can guard itself without a service by implementing `IRouteNavigationLock`. It is asked in the same cases as a leave guard, and also when the same route stays but its values change:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/AccountEdit.razor.cs
+// samples/Crm/Crm/Pages/AccountEdit.razor.cs
 public ValueTask<RouteLeaveResult> CanLeaveAsync(RouteLeaveContext context)
 => context.IsParameterChange ? new UnsavedChangesGuard(Draft, Dialogs).CanDeactivateAsync(context) : ValueTask.FromResult(RouteLeaveResult.Allow());
 ```

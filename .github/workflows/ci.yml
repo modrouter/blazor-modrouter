@@ -31,7 +31,7 @@ jobs:
       - name: Build the sample CRM and the browser-test app (net11.0 only)
         if: matrix.framework == 'net11.0'
         run: |
-          dotnet build ModRouter.Crm/ModRouter.Crm.csproj -c Release
+          dotnet build samples/Samples.slnx -c Release
           dotnet build ModRouter.BrowserTests/ModRouter.BrowserTests.csproj -c Release
       - name: Test
         run: dotnet test ModRouter.Test/ModRouter.Test.csproj -c Release -f ${{ matrix.framework }} --no-build --logger "trx;LogFileName=test-${{ matrix.framework }}.trx"

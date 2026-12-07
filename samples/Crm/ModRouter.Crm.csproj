@@ -5,19 +5,19 @@
 	  when Node is installed the build regenerates it from the markup.
 	-->
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<RootNamespace>ModRouter.Crm</RootNamespace>
 	</PropertyGroup>
 	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.14" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.14" PrivateAssets="all" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
 	</ItemGroup>
 	<ItemGroup>
-		<ProjectReference Include="..\ModRouter\ModRouter.csproj" />
+		<ProjectReference Include="..\..\ModRouter\ModRouter.csproj" />
 		<!-- The route inspector in ShellLayout; it renders only in Development (see Program.cs), so the published demo does not show it. -->
-		<ProjectReference Include="..\ModRouter.DevTools\ModRouter.DevTools.csproj" />
+		<ProjectReference Include="..\..\ModRouter.DevTools\ModRouter.DevTools.csproj" />
 	</ItemGroup>
 	<!-- Rebuild the stylesheet when Tailwind is installed (npm install). Without it the checked-in output.css is used as it is. -->
 	<Target Name="RunTailwind" BeforeTargets="BeforeBuild" Condition="Exists('$(MSBuildProjectDirectory)\node_modules\.bin\tailwindcss.cmd') Or Exists('$(MSBuildProjectDirectory)/node_modules/.bin/tailwindcss')">

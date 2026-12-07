@@ -15,7 +15,7 @@ Link by name so an address can change without breaking anything, and forward old
 Every route in the CRM has a name. Links ask for a name and the router builds the address, so the nav links never contain a path:
 
 ```razor
-@* ModRouter.Crm/Crm/CrmLayout.razor *@
+@* samples/Crm/Crm/CrmLayout.razor *@
 <li><RouteLink Route="accounts" Class="crm-nav-link"><UiIcon Icon="@Icons.Outlined.Building" />Accounts</RouteLink></li>
 ```
 
@@ -35,7 +35,7 @@ The address includes the app's base path. The CRM is served from `/blazor-modrou
 A redirect rule needs no component. It forwards an old address to a named route, and its values follow:
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 .Redirect("clients/{id:int}", "account"));
 ```
 
@@ -46,7 +46,7 @@ A redirect rule needs no component. It forwards an old address to a named route,
 The breadcrumb is not a list you maintain. It reads the matched chain of levels, and takes each label from the route's title, which is why [lesson 2](02-parameters.md) made the title a function of the value:
 
 ```razor
-@* ModRouter.Crm/Crm/CrmLayout.razor *@
+@* samples/Crm/Crm/CrmLayout.razor *@
 <RouteBreadcrumb Home="Dashboard" Class="mb-3" />
 ```
 
@@ -55,7 +55,7 @@ Move a page to another place in the table and its breadcrumb follows.
 Its look comes from ModRouter's optional stylesheet, `_content/ModRouter/mod-router.css`, which the CRM links in `index.html`. The stylesheet reads `--mod-*` variables, and the CRM points them at its own theme tokens once, so the breadcrumb follows the light and dark themes with no CSS of its own:
 
 ```css
-/* ModRouter.Crm/wwwroot/css/theme.css */
+/* samples/Crm/wwwroot/css/theme.css */
 --mod-accent: hsl(var(--brandForegroundLink));
 --mod-breadcrumb-link-color: hsl(var(--brandForegroundLink));
 --mod-breadcrumb-current-color: hsl(var(--foreground));

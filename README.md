@@ -29,7 +29,7 @@ Targets .NET 8, 9, 10 and 11. Read the [documentation site](https://modrouter.gi
 | [`ModRouter.Generators`](ModRouter.Generators) | Source generator for typed route names and URL helpers |
 | [`ModRouter.Test`](ModRouter.Test), [`ModRouter.Test.Fixtures`](ModRouter.Test.Fixtures) | The test suite and the pages it routes |
 | [`ModRouter.BrowserTests`](ModRouter.BrowserTests), [`ModRouter.BrowserTests.Extra`](ModRouter.BrowserTests.Extra) | The browser-test app, and the class library whose pages it finds by reflection |
-| [`ModRouter.Crm`](ModRouter.Crm) | A sample CRM in a browser-style frame with a guide beside it that turns on one router feature at a time, [live online](https://modrouter.github.io/blazor-modrouter/crm/) |
+| [`samples`](samples) | Sample apps, starting with the guided CRM, [live online](https://modrouter.github.io/blazor-modrouter/crm/) |
 | [`ModRouter.Benchmarks`](ModRouter.Benchmarks) | BenchmarkDotNet benchmarks for matching, generation, `Explain` and compilation |
 | [`docs-site`](docs-site) | DocFX configuration for the documentation site: the guide in `ModRouter/docs` plus the generated API reference |
 

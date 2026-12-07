@@ -7,14 +7,14 @@ on:
     branches: [main]
     paths:
       - "ModRouter/**"
-      - "ModRouter.Crm/**"
+      - "samples/Crm/**"
       - "docs-site/**"
       - "dotnet-tools.json"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "ModRouter/**"
-      - "ModRouter.Crm/**"
+      - "samples/Crm/**"
       - "docs-site/**"
       - "dotnet-tools.json"
       - ".github/workflows/docs.yml"
@@ -48,7 +48,7 @@ jobs:
         # The CRM is a Blazor WebAssembly app served from /blazor-modrouter/crm/, so its base address changes. Deep links into it
         # come back through docs-site/404.html.
         run: |
-          dotnet publish ModRouter.Crm/ModRouter.Crm.csproj -c Release -o crm-out
+          dotnet publish samples/Crm/ModRouter.Crm.csproj -c Release -o crm-out
           sed -i 's#<base href="/" />#<base href="/blazor-modrouter/crm/" />#' crm-out/wwwroot/index.html
           mkdir -p docs-site/_site/crm
           cp -r crm-out/wwwroot/. docs-site/_site/crm/

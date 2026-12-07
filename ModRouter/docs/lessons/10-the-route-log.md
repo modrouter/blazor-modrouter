@@ -18,14 +18,14 @@ A stage that did not run, because an earlier one stopped the navigation, reads "
 The router keeps a short history of the navigations that ended. It is off by default, and one option turns it on:
 
 ```csharp
-// ModRouter.Crm/Program.cs
+// samples/Crm/Program.cs
 options.Diagnostics.HistorySize = 40;          // the guide's route log reads this history
 ```
 
 The history lives in a service, `RouterDiagnostics`. Its `History` is a snapshot, oldest first, and `Changed` fires after each record. The route log reads it and redraws:
 
 ```csharp
-// ModRouter.Crm/Guide/RouterLog.razor.cs
+// samples/Crm/Guide/RouterLog.razor.cs
 var history = Diagnostics.History;
 Last = history.Count > 0 ? history[^1] : null;
 Diagnostics.Changed += OnChanged;
@@ -47,7 +47,7 @@ A record is plain data (text, numbers and enums), so keeping many of them holds 
 The list of rows is the router's pipeline, which this whole course has walked through:
 
 ```csharp
-// ModRouter.Crm/Guide/RouterLog.razor.cs
+// samples/Crm/Guide/RouterLog.razor.cs
 ("Recognize", "Find the matching route."),
 ("LeaveGuard", "May the current page be left?"),
 ("Guard", "May this navigation go on?"),
@@ -60,7 +60,7 @@ Recognize is [lesson 1](01-a-url-is-a-screen.md) to [4](04-the-query-string.md),
 The log draws a row for each stage in that list. A stage that is not in the record did not run, so the log marks it "Not reached". The wording of the outcome is a small mapping:
 
 ```csharp
-// ModRouter.Crm/Guide/RouterLog.razor.cs
+// samples/Crm/Guide/RouterLog.razor.cs
 NavigationRecordOutcome.Committed => "shown",
 ```
 

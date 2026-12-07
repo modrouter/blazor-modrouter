@@ -16,7 +16,7 @@ Declare a route table so that every screen of an app has an address. Back to the
 ModRouter replaces Blazor's built-in `Router`. Instead of a `@page` line on every component, you declare the whole **route table** in one place. A route is a template (the address), the component it shows, and a name:
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 routes.Route("/sign-in", typeof(SignInPage), name: "sign-in", title: "Sign in");
 ```
 
@@ -27,7 +27,7 @@ routes.Route("/sign-in", typeof(SignInPage), name: "sign-in", title: "Sign in");
 Most of the CRM sits inside one frame: the app bar, the navigation and the page area. A **group** gives a set of routes a shared layout without adding anything to their addresses:
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 routes.Group(typeof(CrmLayout), crm => crm
 .Index(typeof(DashboardPage), name: "home")
 ```
@@ -37,7 +37,7 @@ routes.Group(typeof(CrmLayout), crm => crm
 The layout is a component. It decides where the page appears by placing an outlet:
 
 ```razor
-@* ModRouter.Crm/Crm/CrmLayout.razor *@
+@* samples/Crm/Crm/CrmLayout.razor *@
 <ModRouterOutlet />
 ```
 
@@ -46,7 +46,7 @@ The layout is a component. It decides where the page appears by placing an outle
 The table is handed to `AddModRouter` when the app starts. The options are the second argument:
 
 ```csharp
-// ModRouter.Crm/Program.cs
+// samples/Crm/Program.cs
 builder.Services.AddModRouter(
 routes => CrmRoutes.Declare(routes),
 options =>
@@ -56,7 +56,7 @@ options.Title.Format = "{0} - Northwind CRM";
 The root component swaps the built-in router for `ModRouter`. What the router shows when no route matches is declared in it too:
 
 ```razor
-@* ModRouter.Crm/App.razor *@
+@* samples/Crm/App.razor *@
 <ModRouter DefaultLayout="typeof(ShellLayout)">
 <NotFound>
 ```

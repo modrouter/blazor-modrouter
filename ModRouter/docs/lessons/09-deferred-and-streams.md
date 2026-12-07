@@ -20,7 +20,7 @@ Show the page at once and let the slow parts fill in: a deferred value arrives o
 ### The loader returns the page and promises the rest
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 public sealed class DashboardLoader(Network network) : IRouteLoader
 return ValueTask.FromResult(RouteLoadResult.Create(view)
 .Defer("forecast", FigureAsync(3, Forecast, lifetime))
@@ -39,7 +39,7 @@ Neither one holds the navigation up, and a failure in either stays in its own sl
 The loader is on the dashboard's route:
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 .Loader<DashboardLoader>()
 ```
 
@@ -48,7 +48,7 @@ The loader is on the dashboard's route:
 Each figure is an ordinary task. The pretend network makes each hop take time, so the figures with more hops arrive later:
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 await network.WaitAsync(lifetime);
 ```
 
@@ -57,7 +57,7 @@ Pass `context.LifetimeToken` (here `lifetime`) to the work. It is canceled when 
 The forecast throws on its first call so the error view has something to show:
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 ? throw new InvalidOperationException("The forecast service is warming up.")
 ```
 
@@ -66,7 +66,7 @@ The forecast throws on its first call so the error view has something to show:
 A card names the slot it wants and says what to show in each state:
 
 ```razor
-@* ModRouter.Crm/Crm/Pages/DashboardPage.razor *@
+@* samples/Crm/Crm/Pages/DashboardPage.razor *@
 <ModDeferred T="string" Name="forecast">
 <ChildContent Context="value">@value</ChildContent>
 </ModDeferred>
@@ -77,7 +77,7 @@ A card names the slot it wants and says what to show in each state:
 ### A stream starts when the page commits
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 async IAsyncEnumerable<LiveEvent> LiveAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
 await Task.Delay(Math.Max(500, network.LatencyMs + 300), cancellationToken);
 yield return new LiveEvent(Script[i].Kind, account.Id, account.Name, Script[i].Verb);
@@ -86,7 +86,7 @@ yield return new LiveEvent(Script[i].Kind, account.Id, account.Name, Script[i].V
 The source is an `IAsyncEnumerable<T>`. The router does not enumerate it while the navigation is only being prepared, so a navigation a guard turns away starts nothing. It starts when the navigation **commits**, and cancels it when the level is discarded: that is why the feed starts over when you come back, and why nothing keeps running while you are on another page.
 
 ```razor
-@* ModRouter.Crm/Crm/Pages/DashboardPage.razor *@
+@* samples/Crm/Crm/Pages/DashboardPage.razor *@
 <ModStream T="LiveEvent" Name="live">
 <ItemTemplate Context="item">
 </ModStream>
@@ -97,7 +97,7 @@ The source is an `IAsyncEnumerable<T>`. The router does not enumerate it while t
 ### Starting over
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/DashboardPage.razor.cs
+// samples/Crm/Crm/Pages/DashboardPage.razor.cs
 Task Replay() => Navigation.ReloadAsync();
 ```
 

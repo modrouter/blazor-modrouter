@@ -17,7 +17,7 @@ Keep state in the address so a link restores it and Back undoes it. Back to the 
 A filter that lives only in a component is lost on reload and cannot be shared. A filter in the address can be bookmarked, sent in a message, and stepped back through. The accounts list reads three values from the query string:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/AccountsPage.razor.cs
+// samples/Crm/Crm/Pages/AccountsPage.razor.cs
 [Parameter, SupplyParameterFromQuery(Name = "q")]
 public string? Q { get; set; }
 ```
@@ -31,12 +31,12 @@ The query is not part of the route. `/accounts?stage=Won` and `/accounts` are th
 A link names the route and gives the query. Each chip changes one value and keeps the others, so a link is built from the current values with one replaced. A null value drops the key from the address:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/AccountsPage.razor.cs
+// samples/Crm/Crm/Pages/AccountsPage.razor.cs
 Dictionary<string, object?> WithStage(string? stage) => new() { ["q"] = Q, ["stage"] = stage, ["sort"] = Sort };
 ```
 
 ```razor
-@* ModRouter.Crm/Crm/Pages/AccountsPage.razor *@
+@* samples/Crm/Crm/Pages/AccountsPage.razor *@
 <RouteLink Route="accounts" Query="@WithStage(null)" Class="@Chip(Stage is null)">All</RouteLink>
 ```
 
@@ -45,7 +45,7 @@ Dictionary<string, object?> WithStage(string? stage) => new() { ["q"] = Q, ["sta
 The search box is not a link, so it navigates from code. It builds the address from the three values and escapes the text:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/AccountsPage.razor.cs
+// samples/Crm/Crm/Pages/AccountsPage.razor.cs
 Navigation.NavigateTo("accounts" + (parts.Count > 0 ? "?" + string.Join('&', parts) : string.Empty));
 ```
 

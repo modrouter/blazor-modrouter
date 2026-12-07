@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Libraries/">
+    <Project Path="../ModRouter/ModRouter.csproj" />
+    <Project Path="../ModRouter.DevTools/ModRouter.DevTools.csproj" />
+  </Folder>
+  <Project Path="Crm/ModRouter.Crm.csproj" />
+</Solution>
