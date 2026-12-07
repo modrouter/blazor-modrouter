@@ -29,6 +29,15 @@ function drive(page, url) {
   };
 }
 
+// A guarded page sends a visitor to sign in, and back.
+async function signsIn(page, url, check, where = '') {
+  const { evaluate, path, text, open, click } = drive(page, url);
+  await open('/account');
+  check('a signed-out visitor is sent to sign in' + where, [await path(), await evaluate(`return new URLSearchParams(location.search).get('returnUrl');`)], ['/sign-in', '/account']);
+  await click('sign-in', `${sel('account-user')} !== null`);
+  check('and back after signing in' + where, [await path(), await text('account-user')], ['/account', 'Ada']);
+}
+
 // The bookshop, whatever hosts it.
 async function hosting(page, url, check) {
   const { evaluate, path, text, open, click } = drive(page, url);
@@ -46,10 +55,7 @@ async function hosting(page, url, check) {
   await open('/books/999');
   check('an unknown book says so', await text('no-book'), 'No such book');
 
-  await open('/account');
-  check('a signed-out visitor is sent to sign in', [await path(), await evaluate(`return new URLSearchParams(location.search).get('returnUrl');`)], ['/sign-in', '/account']);
-  await click('sign-in', `${sel('account-user')} !== null`);
-  check('and back after signing in', [await path(), await text('account-user')], ['/account', 'Ada']);
+  await signsIn(page, url, check);
 
   for (const outside of ['https://example.com/', '//example.com/']) {
     await open('/sign-in?returnUrl=' + encodeURIComponent(outside));
@@ -90,6 +96,28 @@ async function server(page, url, check) {
   await serverRendered(page, url, check);
 }
 
+// Auto renders over a circuit on the first visit and in WebAssembly once its files are cached. The same app has to work in both.
+async function auto(page, url, check) {
+  await server(page, url, check);
+
+  const { text, open, click } = drive(page, url);
+  const bookTwo = async () => {
+    await click('nav-books', `${sel('book-link-2')} !== null`);
+    await click('book-link-2', `location.pathname === '/books/2' && ${sel('loaded-in')} !== null`);
+    return text('loaded-in');
+  };
+
+  let where;
+  for (const end = Date.now() + 60000; where !== 'browser' && Date.now() < end; await sleep(where === 'browser' ? 0 : 3000)) {
+    await open('/books');
+    where = await bookTwo();
+  }
+  check('a later visit runs in WebAssembly', where, 'browser');
+
+  await signsIn(page, url, check, ' in WebAssembly');
+  check('and that page was running in the browser', await bookTwo(), 'browser');
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -101,6 +129,7 @@ const samples = [
   },
   { name: 'webassembly', project: 'samples/Hosting/WebAssembly', port: 5300, checks: hosting },
   { name: 'server', project: 'samples/Hosting/Server', port: 5301, checks: server },
+  { name: 'auto', project: 'samples/Hosting/Auto/Server', port: 5302, checks: auto },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.

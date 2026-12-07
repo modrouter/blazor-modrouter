@@ -1,0 +1,17 @@
+@inherits LayoutComponentBase
+
+<SampleShell Title="Bookshop · Auto" Folder="samples/Hosting/Auto">
+    <Nav>
+        <RouteLink Route="home">Home</RouteLink>
+        <RouteLink Route="books" data-testid="nav-books">Books</RouteLink>
+        <RouteLink Route="account">Account</RouteLink>
+    </Nav>
+    <TryThis>
+        <ul>
+            <li>Open a book from the list and read where it loaded: the server on a first visit.</li>
+            <li>Wait a few seconds, reload, and open another book: now it loads in the browser.</li>
+            <li>Sign in after the reload: the same guard runs in WebAssembly.</li>
+        </ul>
+    </TryThis>
+    <ChildContent>@Body</ChildContent>
+</SampleShell>

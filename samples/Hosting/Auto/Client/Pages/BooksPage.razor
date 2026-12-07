@@ -1,0 +1,11 @@
+@page "/books"
+@attribute [RouteName("books")]
+@attribute [RouteTitle("Books")]
+
+<h1>Books</h1>
+<ul>
+    @foreach (var book in Catalog.Books)
+    {
+        <li><RouteLink Route="book" Parameters="@(new { id = book.Id })" data-testid="@($"book-link-{book.Id}")">@book.Title</RouteLink></li>
+    }
+</ul>
