@@ -180,7 +180,10 @@ async function routeSources(page, url, check, { bookTitle }) {
   // the browser's own prompt would stop the run.
   await open('/books/1');
   await click('tab-edit', `${sel('note-input')} !== null`);
+  const warnsOnReload = () => evaluate(`const leaving = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(leaving); return leaving.defaultPrevented;`);
   await type('note-input', 'draft');
+  await sleep(500);
+  check('a reload or a closed tab would warn too', await warnsOnReload(), true);
   await click('tab-overview', `${sel('discard-prompt')} !== null`);
   check('leaving an unsaved note asks first', await path(), '/books/1/edit');
   await keepEditing();
@@ -205,6 +208,7 @@ async function routeSources(page, url, check, { bookTitle }) {
   await type('note-input', 'kept');
   await click('save-note', `location.pathname === '/books/1' && ${sel('note')} !== null`);
   check('saving leaves without asking', [await present('discard-prompt'), await text('note')], [false, 'kept']);
+  check('and nothing warns on reload any more', await warnsOnReload(), false);
 
   await open('/books/1/edit');
   await click('nav-books', `${sel('book-link-2')} !== null`);
@@ -248,6 +252,10 @@ async function pageRoutes(page, url, check) {
   await routeSources(page, url, check, { bookTitle: 'Book' });
 }
 
+async function markupRoutes(page, url, check) {
+  await routeSources(page, url, check, { bookTitle: 'Frankenstein' });
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -274,6 +282,7 @@ const samples = [
   { name: 'staticssr', project: 'samples/Hosting/StaticSsr', port: 5303, checks: staticSsr },
   { name: 'fluent', project: 'samples/Routes/Fluent', port: 5304, checks: fluentRoutes },
   { name: 'pages', project: 'samples/Routes/Pages', port: 5305, checks: pageRoutes },
+  { name: 'markup', project: 'samples/Routes/Markup', port: 5306, checks: markupRoutes },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.

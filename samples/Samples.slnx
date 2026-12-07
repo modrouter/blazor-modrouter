@@ -11,7 +11,7 @@
   <Project Path="Hosting/StaticSsr/ModRouter.Samples.StaticSsr.csproj" />
   <Project Path="Hosting/WebAssembly/ModRouter.Samples.WebAssembly.csproj" />
   <Project Path="Routes/Fluent/ModRouter.Samples.FluentRoutes.csproj" />
-  <Project Path="Routes/Pages/ModRouter.Samples.PageRoutes.csproj" />
+  <Project Path="Routes/Markup/ModRouter.Samples.MarkupRoutes.csproj" />
   <Project Path="Routes/Pages/ModRouter.Samples.PageRoutes.csproj" />
   <Project Path="Shared/ModRouter.Samples.Shared.csproj" />
 </Solution>

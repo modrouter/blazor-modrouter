@@ -1,0 +1,8 @@
+<h1>Books</h1>
+<p><label>Filter <input data-testid="book-filter" value="@Q" @oninput="Filter" /></label></p>
+<ul>
+    @foreach (var book in Shown)
+    {
+        <li><RouteLink Route="book" Parameters="@(new { id = book.Id })" data-testid="@($"book-link-{book.Id}")">@book.Title</RouteLink></li>
+    }
+</ul>

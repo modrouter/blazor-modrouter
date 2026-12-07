@@ -18,6 +18,6 @@ Each command below runs from the repository root and needs the .NET 11 SDK.
 | Static server rendering: loaders, guards and status codes with no circuit and no WebAssembly | [Bookshop with static SSR](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/StaticSsr) | `dotnet run --project samples/Hosting/StaticSsr` |
 | Every route in the fluent map: nested tabs, groups, redirects, a leave guard | [Bookshop with fluent routes](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Fluent) | `dotnet run --project samples/Routes/Fluent` |
 | Every route on its page with `@page` and attributes, plus generated typed helpers | [Bookshop with page attributes](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Pages) | `dotnet run --project samples/Routes/Pages` |
-| Every route on its page with `@page` and attributes, plus generated typed helpers | [Bookshop with page attributes](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Pages) | `dotnet run --project samples/Routes/Pages` |
+| Every route written as markup inside the router | [Bookshop with markup routes](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Markup) | `dotnet run --project samples/Routes/Markup` |
 
 The [guided lessons](lessons.md) follow the sample CRM chapter by chapter.

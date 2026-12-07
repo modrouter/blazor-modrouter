@@ -42,7 +42,8 @@ public sealed partial class SampleConsistencyTests
         {
             var folder = Path.GetFileName(Path.GetDirectoryName(file)!);
 
-            if (folder is "Pages" or "Routing")
+            // The sample's own folder may be called Pages too (samples/Routes/Pages); its root files are not screens.
+            if (folder is "Pages" or "Routing" && Path.GetDirectoryName(file) != sample)
             {
                 files.Add($"{folder}/{Path.GetFileName(file)}", SampleNamespace().Replace(File.ReadAllText(file).ReplaceLineEndings("\n"), "ModRouter.Samples.X"));
             }
@@ -50,6 +51,11 @@ public sealed partial class SampleConsistencyTests
 
         return files;
     }
+
+    // A screen without what only one route source writes on it: its route attributes, and the usings they need.
+    static string Screen(string text)
+        => string.Join('\n', text.Split('\n').Where(line => !line.StartsWith("@page ", StringComparison.Ordinal)
+            && !line.StartsWith("@attribute ", StringComparison.Ordinal) && !line.StartsWith("@using ", StringComparison.Ordinal))).TrimStart('\n');
 
     // Build output and npm packages carry README files of their own.
     static IEnumerable<string> Samples(string folder)
@@ -84,7 +90,7 @@ public sealed partial class SampleConsistencyTests
 
         foreach (var sample in samples)
         {
-            Assert.That(page, Does.Contain($"https://github.com/modrouter/blazor-modrouter/tree/main/{sample})"), $"docs/samples.md does not link {sample}");
+            Assert.That(page.Split($"https://github.com/modrouter/blazor-modrouter/tree/main/{sample})"), Has.Length.EqualTo(2), $"docs/samples.md must link {sample} once");
         }
     }
 
@@ -110,7 +116,7 @@ public sealed partial class SampleConsistencyTests
         {
             var path = Path.GetRelativePath(SamplesRoot, project).Replace(Path.DirectorySeparatorChar, '/');
 
-            Assert.That(solution, Does.Contain($"Path=\"{path}\""), $"samples/Samples.slnx lacks {path}");
+            Assert.That(solution.Split($"Path=\"{path}\""), Has.Length.EqualTo(2), $"samples/Samples.slnx must list {path} once");
         }
     }
 
@@ -143,6 +149,39 @@ public sealed partial class SampleConsistencyTests
         }
 
         Assert.That(checkedSamples, Is.Not.Zero);
+    }
+
+    [Test]
+    public void Route_samples_share_their_screens_and_routing()
+    {
+        var root = Path.Combine(SamplesRoot, "Routes");
+        var samples = Directory.GetDirectories(root).Order(StringComparer.Ordinal).ToList();
+
+        Assert.That(samples, Has.Count.GreaterThan(1), "samples/Routes has nothing to compare");
+
+        var reference = SharedApp(Path.Combine(root, "Fluent"));
+
+        Assert.That(reference, Is.Not.Empty);
+
+        foreach (var sample in samples)
+        {
+            var name = Path.GetFileName(sample);
+            var files = SharedApp(sample);
+
+            // Page attributes cannot declare a group, so that sample has no layout for one.
+            var expected = reference.Keys.Where(f => name != "Pages" || !f.StartsWith("Pages/MembersSection.", StringComparison.Ordinal));
+
+            Assert.That(files.Keys, Is.EqualTo(expected), name);
+
+            foreach (var (file, text) in files)
+            {
+                // The page attribute sample saves with the generated typed helper.
+                if (name != "Pages" || file != "Pages/BookEditPage.razor.cs")
+                {
+                    Assert.That(Screen(text), Is.EqualTo(Screen(reference[file])), $"{name}/{file} differs from Fluent's");
+                }
+            }
+        }
     }
 
     [Test]
