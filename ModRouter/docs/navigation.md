@@ -449,7 +449,32 @@ Timing and limits:
 
 #### View transitions
 
-Set `o.ViewTransitions.Enabled = true` (off by default). A navigation that changes the page then runs inside the browser's `document.startViewTransition`. The browser keeps a picture of the old page while the new one renders, then cross-fades to it. Style it with `::view-transition-old(root)` and `::view-transition-new(root)`.
+Set `o.ViewTransitions.Enabled = true` (off by default). A navigation that changes the page then runs inside the browser's `document.startViewTransition`. The browser keeps a picture of the old page while the new one renders, then cross-fades to it.
+
+**Choosing a transition per route.** Name it where the route is declared:
+
+| Route source | Declaration |
+|---|---|
+| Fluent map | `.Transition("slide")` after the route or group |
+| `@page` component | `[RouteTransition("slide")]` |
+| Markup | `<ModRouteEntry Transition="slide" ...>` |
+
+- A level without one takes its parent's, then `ViewTransitions.Name`. With neither, the browser's cross-fade runs.
+- So a child change inside a section plays the section's transition. Give the child its own name to change that.
+- Going forward uses the name of the page opened. Going back uses the name of the page left, reversed, so what slid in slides back out.
+- `none` switches without animation.
+
+**The presets** are `fade`, `slide` and `lift`, in the optional [stylesheet](styling.md#page-transitions). Link it and put `class="mod-page-transition"` on the element that holds the page.
+
+**Your own effects.** While a transition runs, `<html>` carries `data-mod-transition="{name}"` and `data-mod-direction="forward"` or `"back"`:
+
+```css
+html[data-mod-transition="zoom"]::view-transition-new(root) { animation: zoom-in 200ms ease both; }
+html[data-mod-transition="zoom"][data-mod-direction="back"]::view-transition-new(root) { animation: zoom-out 200ms ease both; }
+```
+
+**When it runs**
+
 
 - The router starts the transition, renders, sets the scroll and focus, and only then lets the browser take the picture of the new page.
 - `ViewTransitions.Timeout` (default 300 ms) bounds how long the old page is held while the new one renders. Browsers do not paint during that wait, so a slow circuit gets the page without the animation instead of a frozen screen.

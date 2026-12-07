@@ -28,6 +28,7 @@ builder.Services.AddModRouter(
         options.Title.Default = "Northwind CRM";
         options.Focus.Selector = "main h1";
         options.ViewTransitions.Enabled = true;
+        options.ViewTransitions.Name = "fade";         // routes that declare no transition of their own
         options.Diagnostics.HistorySize = 40;          // the guide's route log reads this history
     });
 
