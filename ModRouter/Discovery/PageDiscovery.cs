@@ -149,6 +149,11 @@ internal static class PageDiscovery
             errors.Add(Error("RT0022", "[RouteKeepAlive] needs a Max of at least 1.", page));
         }
 
+        if (type.GetCustomAttribute<RouteTransitionAttribute>(inherit: false) is { } moving && string.IsNullOrWhiteSpace(moving.Name))
+        {
+            errors.Add(Error("RT0022", "[RouteTransition] needs a name, such as fade or none.", page));
+        }
+
         foreach (var slot in type.GetCustomAttributes<RouteSlotAttribute>(inherit: false))
         {
             if (string.IsNullOrWhiteSpace(slot.Name) || !typeof(IComponent).IsAssignableFrom(slot.Component))
@@ -310,6 +315,11 @@ internal static class PageDiscovery
         if (type.GetCustomAttribute<RouteKeepAliveAttribute>(inherit: false) is { } keepAlive)
         {
             items.Add(new RouteKeepAliveMetadata(keepAlive.Max));
+        }
+
+        if (type.GetCustomAttribute<RouteTransitionAttribute>(inherit: false) is { Name: var transition } && !string.IsNullOrWhiteSpace(transition))
+        {
+            items.Add(new RouteTransitionMetadata(transition));
         }
 
         if (type.GetCustomAttribute<RouteLoaderAttribute>(inherit: false) is { } loader)

@@ -109,6 +109,7 @@ internal sealed class RouteTableBuilder(IConstraintRegistry registry)
         ValidateExperienceMetadata(definition);
         ValidateSlots(definition);
         ValidateKeepAlive(definition);
+        ValidateTransition(definition);
 
         if (definition.IsIndex)
         {
@@ -202,6 +203,26 @@ internal sealed class RouteTableBuilder(IConstraintRegistry registry)
         if (keeps.Count > 0 && (definition.IsGroup || definition.Metadata.Contains<RouteRedirectMetadata>()))
         {
             AddError("RT0029", "KeepAlive keeps the page of a route alive; a group is only a layout and a redirect renders nothing. Put it on the routes inside the group.", definition);
+        }
+    }
+
+    void ValidateTransition(RouteDefinition definition)
+    {
+        var transitions = definition.Metadata.GetAll<RouteTransitionMetadata>().ToList();
+
+        if (transitions.Count > 1)
+        {
+            AddError("RT0030", "A route has one page transition; remove the extra Transition.", definition);
+        }
+
+        if (transitions.Any(t => string.IsNullOrWhiteSpace(t.Name)))
+        {
+            AddError("RT0030", "Transition needs a name, such as fade or none.", definition);
+        }
+
+        if (transitions.Count > 0 && definition.Metadata.Contains<RouteRedirectMetadata>())
+        {
+            AddError("RT0030", "A redirect renders nothing, so it has no page transition. Put it on the route it forwards to.", definition);
         }
     }
 

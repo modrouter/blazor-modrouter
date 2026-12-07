@@ -141,7 +141,8 @@ public sealed class MarkupRoutesTests
         Func<Core.Matching.RouteParameters, string>? titleFunc = null,
         bool canonicalAlias = false,
         string? focus = null,
-        bool noAnnounce = false)
+        bool noAnnounce = false,
+        string? transition = null)
         => builder =>
         {
             builder.OpenComponent<ModRouteEntry>(0);
@@ -160,6 +161,7 @@ public sealed class MarkupRoutesTests
             builder.AddComponentParameter(13, nameof(ModRouteEntry.CanonicalAlias), canonicalAlias);
             builder.AddComponentParameter(14, nameof(ModRouteEntry.Focus), focus);
             builder.AddComponentParameter(15, nameof(ModRouteEntry.NoAnnounce), noAnnounce);
+            builder.AddComponentParameter(16, nameof(ModRouteEntry.Transition), transition);
             builder.CloseComponent();
         };
 
@@ -273,6 +275,16 @@ public sealed class MarkupRoutesTests
         Assert.That(Store.Current.Title, Is.EqualTo("Order"));
         Assert.That(One(cut, "#layout #customers #details #order").TextContent, Does.StartWith("Order 4ec9a2a2-1b9f-47b9-8d1a-6e8b2f2b9d77 of customer 5"));
         Assert.That(Probes.Count("ctor:NotFoundProbe"), Is.Zero, "no flash of not-found");
+    }
+
+    [Test]
+    public async Task An_entry_declares_its_page_transition()
+    {
+        var cut = Mount(Entry("/moving", typeof(ShowProbe), "moving", transition: "lift"), "http://localhost/moving");
+        await EventuallyAsync(() => All(cut, "#show").Count, Is.EqualTo(1));
+
+        Assert.That(Holder.Table.TryGetRoute("moving", out var route), Is.True);
+        Assert.That(route!.Metadata.Get<RouteTransitionMetadata>(), Is.EqualTo(new RouteTransitionMetadata("lift")));
     }
 
     [Test]

@@ -209,6 +209,19 @@ public sealed class RouteMap
         return WithLast(new RouteKeepAliveMetadata(max), nameof(KeepAlive));
     }
 
+    /// <summary>
+    /// Names the page transition of the route or group declared last. A level without one takes its parent's, then
+    /// <c>ModRouterOptions.ViewTransitions.Name</c>. It animates only when <c>ViewTransitions.Enabled</c> is on; <c>none</c> switches
+    /// without animation.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="name"/> is blank.</exception>
+    public RouteMap Transition(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        return WithLast(new RouteTransitionMetadata(name), nameof(Transition));
+    }
+
     /// <summary>Gives the route declared last a fixed breadcrumb label.</summary>
     public RouteMap Breadcrumb(string label)
     {

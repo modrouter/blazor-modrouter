@@ -456,3 +456,24 @@ namespace ModRouter.Test.Pages.BadKeep
         protected override string ElementId => "bad-keep";
     }
 }
+
+namespace ModRouter.Test.Pages.Moving
+{
+    [Route("/moving")]
+    [RouteName("moving")]
+    [RouteTransition("slide")]
+    public sealed class MovingPage : FixturePage
+    {
+        protected override string ElementId => "moving";
+    }
+}
+
+namespace ModRouter.Test.Pages.BadTransition
+{
+    [Route("/bad-transition")]
+    [RouteTransition(" ")]
+    public sealed class BadTransitionPage : FixturePage
+    {
+        protected override string ElementId => "bad-transition";
+    }
+}
