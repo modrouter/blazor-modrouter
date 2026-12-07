@@ -23,6 +23,9 @@ dotnet run --project samples/Hosting/Server
 It listens on http://localhost:5301. In your own app, add the package instead of the project reference:
 `dotnet add package ModRouter.Server --prerelease`.
 
+The launch profile runs it in Development. To run it in another environment, `dotnet publish` it and start the
+published app: outside Development `dotnet run` serves no scripts or styles.
+
 ## Read these files first
 
 - [`Program.cs`](Program.cs): the registration and the status code pages

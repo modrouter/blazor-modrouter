@@ -24,7 +24,8 @@ public partial class SignInPage
         Navigation.NavigateTo(Local(ReturnUrl));
     }
 
-    // Anyone can write a returnUrl into a link, so only a rooted path inside this app is followed.
+    // Anyone can write a returnUrl into a link, so only a rooted path inside this app is followed. A browser reads "\" as
+    // "/" and drops tabs and newlines, so neither may turn that path into "//another.site".
     static string Local(string? returnUrl)
-        => returnUrl is ['/', ..] && !returnUrl.StartsWith("//", StringComparison.Ordinal) && !returnUrl.StartsWith("/\\", StringComparison.Ordinal) ? returnUrl : "";
+        => returnUrl is ['/', ..] && returnUrl is not ['/', '/' or '\\', ..] && !returnUrl.Any(char.IsControl) ? returnUrl : "";
 }

@@ -125,6 +125,26 @@ public sealed partial class SampleConsistencyTests
         Assert.That(missing, Is.Empty);
     }
 
+    // Outside Development, `dotnet run` serves no scripts or styles from MapStaticAssets: the app looks broken and says nothing.
+    [Test]
+    public void A_server_sample_readme_says_how_to_run_it_outside_development()
+    {
+        var checkedSamples = 0;
+
+        foreach (var sample in Samples(SamplesRoot))
+        {
+            var folder = Path.Combine(RepositoryRoot, sample);
+
+            if (SourceFiles(folder, "Program.cs").Any(f => File.ReadAllText(f).Contains("MapStaticAssets", StringComparison.Ordinal)))
+            {
+                checkedSamples++;
+                Assert.That(File.ReadAllText(Path.Combine(folder, "README.md")), Does.Contain("dotnet publish"), sample);
+            }
+        }
+
+        Assert.That(checkedSamples, Is.Not.Zero);
+    }
+
     [Test]
     public void Hosting_samples_share_their_pages_and_routing()
     {

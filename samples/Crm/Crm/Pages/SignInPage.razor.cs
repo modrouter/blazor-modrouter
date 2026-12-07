@@ -21,7 +21,11 @@ public partial class SignInPage
     {
         Session.SignInAs(role);
 
-        // Only a path inside the app is a safe place to return to.
-        Navigation.NavigateTo(ReturnUrl is { Length: > 0 } && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//") ? ReturnUrl : "/");
+        Navigation.NavigateTo(Local(ReturnUrl));
     }
+
+    // Anyone can write a returnUrl into a link, so only a rooted path inside this app is followed. A browser reads "\" as
+    // "/" and drops tabs and newlines, so neither may turn that path into "//another.site".
+    static string Local(string? returnUrl)
+        => returnUrl is ['/', ..] && returnUrl is not ['/', '/' or '\\', ..] && !returnUrl.Any(char.IsControl) ? returnUrl : "/";
 }

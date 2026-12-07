@@ -61,7 +61,7 @@ public sealed class BookLoader : IRouteLoader
 
 // SignInPage.razor.cs: only a rooted path inside this app is followed
 internal static string Local(string? returnUrl)
-    => returnUrl is ['/', ..] && !returnUrl.StartsWith("//") && !returnUrl.StartsWith("/\\") ? returnUrl : "";
+    => returnUrl is ['/', ..] && returnUrl is not ['/', '/' or '\\', ..] && !returnUrl.Any(char.IsControl) ? returnUrl : "";
 ```
 
 Each sample's `MainLayout` wraps `@Body` in `SampleShell` and passes `RouteLink`s to `home`, `books`, `account`. The `<ModRouter DefaultLayout="typeof(MainLayout)">` has `NotFound` content that renders `<NotFoundPage />`.

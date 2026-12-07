@@ -24,6 +24,9 @@ dotnet run --project samples/Hosting/Auto/Server
 It listens on http://localhost:5302. In your own app, add the packages instead of the project references:
 `dotnet add package ModRouter --prerelease` to the client and `dotnet add package ModRouter.Server --prerelease` to the server.
 
+The launch profile runs it in Development. To run it in another environment, `dotnet publish` it and start the
+published app: outside Development `dotnet run` serves no scripts or styles.
+
 ## Read these files first
 
 - [`Client/AppRoutes.cs`](Client/AppRoutes.cs): the route table both hosts build from

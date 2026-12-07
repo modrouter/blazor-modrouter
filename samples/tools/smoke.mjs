@@ -57,11 +57,11 @@ async function hosting(page, url, check, ready) {
 
   await signsIn(page, url, check, '', ready);
 
-  for (const outside of ['https://example.com/', '//example.com/']) {
+  for (const outside of ['https://example.com/', '//example.com/', '/\t/example.com/', '/\n/example.com/']) {
     await open('/sign-in?returnUrl=' + encodeURIComponent(outside));
     await click('sign-in', `location.pathname === '/' || location.host !== '${new URL(url).host}'`);
     await sleep(500);
-    check(`a returnUrl of ${outside} does not leave the app`, await evaluate(`return [location.host, location.pathname];`), [new URL(url).host, '/']);
+    check(`a returnUrl of ${JSON.stringify(outside)} does not leave the app`, await evaluate(`return [location.host, location.pathname];`), [new URL(url).host, '/']);
   }
 
   await page.navigate(url + '/nowhere');
@@ -147,6 +147,17 @@ const samples = [
       await page.navigate(url + '/accounts/1');
       await waitFor(page, `document.body.innerText.includes('Northwind Traders')`, 60000);
       check('a deep link opens the account', true, true);
+
+      const { host } = new URL(url);
+      for (const outside of ['//example.com/', '/\\example.com/', '/\t/example.com/']) {
+        await page.navigate(url + '/sign-in?returnUrl=' + encodeURIComponent(outside));
+        const button = `[...document.querySelectorAll('button')].find(b => b.textContent.includes('sales rep'))`;
+        await waitFor(page, `${button} !== undefined`, 60000);
+        await page.evaluate(`${button}.click(); return true;`);
+        await waitFor(page, `location.pathname !== '/sign-in' || location.host !== '${host}'`);
+        await sleep(500);
+        check(`a returnUrl of ${JSON.stringify(outside)} does not leave the app`, await page.evaluate(`return location.host;`), host);
+      }
     },
   },
   { name: 'webassembly', project: 'samples/Hosting/WebAssembly', port: 5300, checks: hosting },
