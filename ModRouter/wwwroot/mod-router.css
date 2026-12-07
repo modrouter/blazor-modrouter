@@ -186,3 +186,36 @@
     border-radius: var(--mod-route-error-radius);
     padding: var(--mod-route-error-padding);
 }
+
+/* Page transitions (ModRouterOptions.ViewTransitions with .Transition("fade" | "slide" | "lift")). Put the class on the one
+   element that holds the page, so headers and sidebars stay still. */
+.mod-page-transition {
+    view-transition-name: mod-page;
+}
+
+/* The old and the new page keep their own size: nothing is stretched from one height to the other. */
+html:is([data-mod-transition="fade"], [data-mod-transition="slide"], [data-mod-transition="lift"])::view-transition-group(mod-page) {
+    animation: none;
+}
+
+html[data-mod-transition="fade"]::view-transition-old(mod-page) { animation: mod-fade-out 200ms ease both; }
+html[data-mod-transition="fade"]::view-transition-new(mod-page) { animation: mod-fade-in 200ms ease both; }
+
+html[data-mod-transition="slide"]::view-transition-old(mod-page) { animation: mod-slide-out-left 200ms ease both; }
+html[data-mod-transition="slide"]::view-transition-new(mod-page) { animation: mod-slide-in-right 200ms ease both; }
+html[data-mod-transition="slide"][data-mod-direction="back"]::view-transition-old(mod-page) { animation-name: mod-slide-out-right; }
+html[data-mod-transition="slide"][data-mod-direction="back"]::view-transition-new(mod-page) { animation-name: mod-slide-in-left; }
+
+html[data-mod-transition="lift"]::view-transition-old(mod-page) { animation: mod-fade-out 200ms ease both; }
+html[data-mod-transition="lift"]::view-transition-new(mod-page) { animation: mod-lift-in 200ms ease both; }
+html[data-mod-transition="lift"][data-mod-direction="back"]::view-transition-old(mod-page) { animation-name: mod-lift-out; z-index: 1; }
+html[data-mod-transition="lift"][data-mod-direction="back"]::view-transition-new(mod-page) { animation-name: mod-fade-in; }
+
+@keyframes mod-fade-in { from { opacity: 0; } }
+@keyframes mod-fade-out { to { opacity: 0; } }
+@keyframes mod-slide-in-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes mod-slide-in-left { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes mod-slide-out-left { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes mod-slide-out-right { to { opacity: 0; transform: translateX(24px); } }
+@keyframes mod-lift-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes mod-lift-out { to { opacity: 0; transform: translateY(12px) scale(0.98); } }

@@ -77,9 +77,10 @@ builder.Services.AddModRouter(
                 .Index(typeof(CustomerListPage), name: "customer-list")
                 .Route("{id:int}", typeof(CustomerDetailsPage), p => $"Customer {p["id"]}", name: "customer-details", children: customer => customer
                     .Route("orders/{orderId:guid}", typeof(OrderPage), p => $"Order {p["orderId"]}", name: "customer-order-details")))
+            .Transition("slide")
 
             // Slice 3b: title, focus, scroll and fragments.
-            .Route("/long/{id:int}", typeof(LongPage), p => $"Long {p["id"]}", name: "long")
+            .Route("/long/{id:int}", typeof(LongPage), p => $"Long {p["id"]}", name: "long").Transition("none")
             .Route("/late", typeof(LatePage), name: "late", title: "Late")
             .Route("/anchors", typeof(AnchorsPage), name: "anchors", title: "Anchors")
             .Route("/no-heading", typeof(NoHeadingPage), name: "no-heading", title: "No heading")
@@ -134,6 +135,12 @@ var host = builder.Build();
 if (SampleJs.Read(host.Services.GetRequiredService<IJSRuntime>(), "sampleUsesScroller", false))
 {
     host.Services.GetRequiredService<ModRouterOptions>().Scroll.Container = "#scroller";
+}
+
+// ?transitions=1 animates page changes (tools/verify-transitions.mjs).
+if (SampleJs.Read(host.Services.GetRequiredService<IJSRuntime>(), "sampleUsesTransitions", false))
+{
+    host.Services.GetRequiredService<ModRouterOptions>().ViewTransitions.Enabled = true;
 }
 
 await host.RunAsync();

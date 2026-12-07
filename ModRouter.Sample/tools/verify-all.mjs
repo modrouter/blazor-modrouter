@@ -13,6 +13,7 @@ const runs = [
   ['navigation, guards, loaders, links, title, focus and scroll', 'verify.mjs', []],
   ['the pages and markup route sources', 'verify-modes.mjs', ['all']],
   ['the compatibility layer', 'verify-compat.mjs', []],
+  ['per-route page transitions', 'verify-transitions.mjs', []],
 ];
 
 const failed = [];

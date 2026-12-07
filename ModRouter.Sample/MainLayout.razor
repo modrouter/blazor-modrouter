@@ -61,11 +61,11 @@
 <hr />
 @if (_useScroller)
 {
-    <div id="scroller"><main id="body">@Body</main></div>
+    <div id="scroller"><main id="body" class="@PageClass">@Body</main></div>
 }
 else
 {
-    <main id="body">@Body</main>
+    <main id="body" class="@PageClass">@Body</main>
 }
 <footer><small id="layout-instance">layout instance #@Instance</small></footer>
 
