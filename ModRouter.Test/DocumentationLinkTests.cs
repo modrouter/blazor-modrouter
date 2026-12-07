@@ -15,6 +15,9 @@ public sealed partial class DocumentationLinkTests
     [GeneratedRegex(@"\(slice \d[a-d]?\)", RegexOptions.IgnoreCase)]
     private static partial Regex SliceLabelPattern();
 
+    [GeneratedRegex(@"^https://github\.com/modrouter/blazor-modrouter/(?:blob|tree)/main/(?<path>[^#?]+)")]
+    private static partial Regex RepositoryLinkPattern();
+
     static IEnumerable<string> Files()
     {
         yield return "README.md";
@@ -92,6 +95,35 @@ public sealed partial class DocumentationLinkTests
 
         Assert.That(labelled, Is.Empty);
     }
+
+    [TestCaseSource(nameof(Files))]
+    public void Every_link_into_the_repository_names_something_that_exists(string file)
+    {
+        var broken = new List<string>();
+
+        foreach (var link in Links(RouterDocs.Read(file)))
+        {
+            var match = RepositoryLinkPattern().Match(link);
+
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            var path = Path.Combine(RouterDocs.Root, "..", match.Groups["path"].Value);
+
+            if (!File.Exists(path) && !Directory.Exists(path))
+            {
+                broken.Add(link);
+            }
+        }
+
+        Assert.That(broken, Is.Empty, $"{file}: {string.Join("; ", broken)}");
+    }
+
+    [TestCaseSource(nameof(Files))]
+    public void No_page_names_a_folder_that_moved(string file)
+        => Assert.That(RouterDocs.Read(file), Does.Not.Match(@"ModRouter\.Sample(?!s)|ModRouter\.Crm/|--project ModRouter\.Crm"));
 
     // Links outside fenced code blocks: a link in an example is not a link.
     static IEnumerable<string> Links(string text)

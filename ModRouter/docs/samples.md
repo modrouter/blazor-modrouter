@@ -1,0 +1,16 @@
+# Samples
+
+Apps to run and read, in the repository's `samples/` folder. Back to the [README](../README.md).
+
+```bash
+git clone https://github.com/modrouter/blazor-modrouter.git
+cd blazor-modrouter
+```
+
+Each command below runs from the repository root and needs the .NET 11 SDK.
+
+| I want to see | Sample | Run it |
+|---|---|---|
+| The router's features one at a time, with a guide | [Sample CRM](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Crm) ([live](https://modrouter.github.io/blazor-modrouter/crm/)) | `dotnet run --project samples/Crm` |
+
+The [guided lessons](lessons.md) follow the sample CRM chapter by chapter.

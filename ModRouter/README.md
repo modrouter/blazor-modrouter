@@ -82,6 +82,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 | [Concepts](docs/concepts.md) | What a route is, how an address becomes a page and what happens during a navigation, with diagrams |
 | [Why ModRouter](docs/why-modrouter.md) | What it adds to the built-in `Router`, what it costs, and when to keep the built-in one |
 | [Guided lessons](docs/lessons.md) | Ten lessons that follow the sample CRM, from a route table to the route log, each with the code and an exercise |
+| [Samples](docs/samples.md) | Which sample app shows what, and how to run it |
 | [Glossary](docs/glossary.md) | The words ModRouter uses, in plain language |
 
 ### Reference
