@@ -475,9 +475,8 @@ html[data-mod-transition="zoom"][data-mod-direction="back"]::view-transition-new
 
 **When it runs**
 
-
 - The router starts the transition, renders, sets the scroll and focus, and only then lets the browser take the picture of the new page.
-- `ViewTransitions.Timeout` (default 300 ms) bounds how long the old page is held while the new one renders. Browsers do not paint during that wait, so a slow circuit gets the page without the animation instead of a frozen screen.
+- `ViewTransitions.Timeout` (default 300 ms) bounds each of the two waits: for the browser to picture the old page, and for the new one to render. Browsers do not paint during that wait, so a slow circuit gets the page without the animation instead of a frozen screen.
 - It is skipped for the first load, a change of query or fragment only, an error or not-found page on either side, a browser without the API, and a user who prefers reduced motion.
 - The first navigation after the module loads is never delayed by its import.
 

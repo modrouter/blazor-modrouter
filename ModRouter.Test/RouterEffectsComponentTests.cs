@@ -257,6 +257,38 @@ public sealed class RouterEffectsComponentTests
     }
 
     [Test]
+    public async Task A_navigation_that_commits_while_the_old_page_is_being_pictured_waits_and_joins_that_transition()
+    {
+        var picture = _module.Setup<bool>("beginTransition", _ => true);
+        var cut = Mount(o => o.ViewTransitions.Enabled = true);
+
+        await GoAsync("about");
+        await GoAsync("lifted");
+        Assert.That(All(cut, "#home"), Has.Count.EqualTo(1), "nothing renders before the old page is pictured");
+
+        picture.SetResult(true);
+
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
+        Assert.That(Calls("beginTransition"), Has.Count.EqualTo(1), "the second page joins the transition under way");
+        Assert.That(All(cut, "#show"), Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task A_render_during_the_picture_of_the_old_page_still_ends_the_transition()
+    {
+        var picture = _module.Setup<bool>("beginTransition", _ => true);
+        var cut = Mount(o => o.ViewTransitions.Enabled = true);
+        await GoAsync("about");
+
+        cut.Render(p => p.Add(r => r.DefaultLayout, typeof(MainLayoutProbe)));
+        await EventuallyAsync(() => All(cut, "#show").Count, Is.EqualTo(1));
+
+        picture.SetResult(true);
+
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
+    }
+
+    [Test]
     public void The_view_transition_timeout_must_be_positive()
     {
         var services = new ServiceCollection();

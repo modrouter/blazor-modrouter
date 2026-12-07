@@ -57,6 +57,7 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
     RouteEntryCollector? _collector;
     bool _started;
     bool _transitionOpen;
+    bool _transitionStarting; // the browser has been asked for the picture of the old page and has not answered
     RouteError? _configurationError;
     RouteData? _routeData;
     ILogger? _logger;
@@ -666,8 +667,16 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
         var previous = _state;
         Apply(state);
 
+        // Nothing may render before the old page is pictured. The render that follows the picture shows the latest state,
+        // so a page that commits during the wait joins the transition under way.
+        if (_transitionStarting)
+        {
+            return;
+        }
+
         if (ShouldTransition(previous, state))
         {
+            _transitionStarting = true;
             _ = RenderInTransitionAsync(TransitionName(state), TransitionName(previous!));
 
             return;
@@ -723,10 +732,20 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
             Diagnostics.RouterLog.EffectsFailed(Logger, exception);
         }
 
-        await InvokeAsync(() =>
+        await InvokeAsync(async () =>
         {
-            _transitionOpen = began;
+            _transitionStarting = false;
+
+            // Something else (a parent re-render) may have shown the new page during the wait: no render of ours will end the
+            // transition then, so end it here.
+            var rendered = ReferenceEquals(_state, _effectsRanFor);
+            _transitionOpen = began && !rendered;
             StateHasChanged();
+
+            if (began && rendered)
+            {
+                await EndTransitionAsync();
+            }
         });
     }
 

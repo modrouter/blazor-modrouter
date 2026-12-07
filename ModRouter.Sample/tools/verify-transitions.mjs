@@ -21,6 +21,16 @@ const recorder = `
   window.__vt = [];
   const original = Document.prototype.startViewTransition;
   Document.prototype.startViewTransition = function (update) {
+    const fault = window.__fault;
+    window.__fault = null;
+    if (fault === 'throw') {
+      throw new DOMException('refused', 'InvalidStateError');
+    }
+    if (fault === 'stall') {
+      // A browser that does not paint: the update step runs only when the transition is skipped.
+      let done;
+      return { ready: new Promise(() => {}), finished: new Promise(resolve => { done = resolve; }), skipTransition: () => { Promise.resolve(update()).then(done); } };
+    }
     const root = document.documentElement;
     const entry = { name: root.getAttribute('data-mod-transition'), direction: root.getAttribute('data-mod-direction'), oldHeight: document.getElementById('body')?.offsetHeight ?? 0 };
     window.__vt.push(entry);
@@ -98,7 +108,21 @@ try {
     check(preset + ' back animates the page area', (await last()).animations, ['new(mod-page) ' + back[0], 'old(mod-page) ' + back[1]]);
   }
 
-  check('no router warnings or exceptions in the browser console', page.messages.filter(m => /without a prepared navigation|^fail:|^crit:|^warn: ModRouter|Unhandled exception/.test(m) || m.startsWith('EXCEPTION')), []);
+  await evaluate(`window.__force = null; return true;`);
+  const shown = id => evaluate(`return document.getElementById(${JSON.stringify(id)}) !== null;`);
+  for (const fault of ['stall', 'throw']) {
+    await click('link-home');
+    await evaluate(`window.__fault = '${fault}'; return true;`);
+    await click('link-customers');
+    check(`${fault}: the page still switches`, await shown('customers'), true);
+    check(`${fault}: no attributes are left behind`, await attributes(), [null, null]);
+    const earlier = await count();
+    await click('link-home');
+    check(`${fault}: the next navigation animates again`, await count(), earlier + 1);
+  }
+
+  // 'throw' is reported by the router as a failed effect, on purpose.
+  check('no router warnings or exceptions in the browser console', page.messages.filter(m => (/without a prepared navigation|^fail:|^crit:|^warn: ModRouter|Unhandled exception/.test(m) && !/refused/.test(m)) || m.startsWith('EXCEPTION')), []);
 } catch (error) {
   failures.push('script error: ' + error.message);
   console.log('ERROR ' + error.message);

@@ -79,23 +79,39 @@ export function beginTransition(timeoutMs, forwardName, backName) {
   const own = { release: () => { clearTimeout(timer); release(); } };
   transition = own;
 
-  // The answer waits for the update step, which the browser runs once it has the picture of the old page. Answering at once
-  // would let the router render first: on WebAssembly that happens in the same task, and the "old" picture is the new page.
-  let pictured;
-  const ready = new Promise(resolve => { pictured = resolve; });
-  const started = document.startViewTransition(() => {
-    timer = setTimeout(release, timeoutMs);
-    pictured(true);
-    return updated;
-  });
-  started.ready.catch(() => {}); // the browser skips the animation (a duplicate view-transition-name): the page still switches
-  started.finished.finally(() => {
+  const clear = () => {
     if (transition === own) {
       transition = null;
       root.removeAttribute('data-mod-direction');
       root.removeAttribute('data-mod-transition');
     }
-  });
+  };
+
+  // The answer waits for the update step, which the browser runs once it has the picture of the old page. Answering at once
+  // would let the router render first: on WebAssembly that happens in the same task, and the "old" picture is the new page.
+  let pictured;
+  const ready = new Promise(resolve => { pictured = resolve; });
+  let started;
+  try {
+    started = document.startViewTransition(() => {
+      clearTimeout(timer);
+      timer = setTimeout(release, timeoutMs);
+      pictured(true);
+      return updated;
+    });
+  } catch (error) {
+    clear();
+    throw error;
+  }
+
+  // The wait for the picture is bounded too: a browser that is not painting must not hold the navigation back.
+  timer = setTimeout(() => {
+    started.skipTransition?.();
+    release();
+    pictured(true);
+  }, timeoutMs);
+  started.ready.catch(() => {}); // the browser skips the animation (a duplicate view-transition-name): the page still switches
+  started.finished.finally(clear);
 
   return ready;
 }
