@@ -221,6 +221,12 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
             {
                 await EndTransitionAsync();
             }
+
+            // After beginTransition has read the old entry, for every page, animated or not: the next one compares against it.
+            if (Options.ViewTransitions.Enabled)
+            {
+                await MarkEntryAsync();
+            }
         }
     }
 
@@ -662,7 +668,7 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
 
         if (ShouldTransition(previous, state))
         {
-            _ = RenderInTransitionAsync();
+            _ = RenderInTransitionAsync(TransitionName(state), TransitionName(previous!));
 
             return;
         }
@@ -681,11 +687,27 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
             && state is { Chain: not null, Error: null }
             && !string.Equals(previous.Path, state.Path, StringComparison.Ordinal);
 
+    /// <summary>The name the deepest level of the page declares, or the app's default.</summary>
+    string? TransitionName(RouteState state)
+    {
+        var matches = state.Chain!.Matches;
+
+        for (var depth = matches.Count - 1; depth >= 0; depth--)
+        {
+            if (matches[depth].Metadata.Get<RouteTransitionMetadata>() is { } transition)
+            {
+                return transition.Name;
+            }
+        }
+
+        return Options.ViewTransitions.Name;
+    }
+
     /// <summary>
     /// Asks the browser to freeze the old page (the picture it cross-fades from), then renders the new one; the transition is ended
     /// after the render by <see cref="EndTransitionAsync"/>, and by the module's own timeout when the render never comes.
     /// </summary>
-    async Task RenderInTransitionAsync()
+    async Task RenderInTransitionAsync(string? forwardName, string? backName)
     {
         var began = false;
 
@@ -693,7 +715,7 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
         {
             if (await _module! is { } module)
             {
-                began = await module.InvokeAsync<bool>("beginTransition", (int)Math.Clamp(Options.ViewTransitions.Timeout.TotalMilliseconds, 1, int.MaxValue));
+                began = await module.InvokeAsync<bool>("beginTransition", (int)Math.Clamp(Options.ViewTransitions.Timeout.TotalMilliseconds, 1, int.MaxValue), forwardName, backName);
             }
         }
         catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
@@ -706,6 +728,22 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
             _transitionOpen = began;
             StateHasChanged();
         });
+    }
+
+    /// <summary>Records the history entry of the page on screen, which is how the module tells back from forward.</summary>
+    async Task MarkEntryAsync()
+    {
+        try
+        {
+            if (await ModuleAsync() is { } module)
+            {
+                await module.InvokeVoidAsync("markEntry");
+            }
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
+        {
+            Diagnostics.RouterLog.EffectsFailed(Logger, exception);
+        }
     }
 
     /// <summary>Tells the browser the new page is in place so it can take the picture to animate to.</summary>
