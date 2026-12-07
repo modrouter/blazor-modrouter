@@ -1,0 +1,17 @@
+@inherits LayoutComponentBase
+
+<SampleShell Title="Bookshop · Static SSR" Folder="samples/Hosting/StaticSsr">
+    <Nav>
+        <RouteLink Route="home">Home</RouteLink>
+        <RouteLink Route="books" data-testid="nav-books">Books</RouteLink>
+        <RouteLink Route="account">Account</RouteLink>
+    </Nav>
+    <TryThis>
+        <ul>
+            <li>Open a book: the loader ran on the server and the page arrived complete.</li>
+            <li>Open the account page signed out: the guard's redirect is a real 302.</li>
+            <li>Follow a few links and watch the network tab: pages arrive as HTML, without a full reload.</li>
+        </ul>
+    </TryThis>
+    <ChildContent>@Body</ChildContent>
+</SampleShell>

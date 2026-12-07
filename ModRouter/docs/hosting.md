@@ -2,7 +2,7 @@
 
 Render modes, prerendering, the HTTP status of a server-rendered page and carrying loader data to the interactive pass. Back to the [README](../README.md).
 
-**See it running:** the same small app on [standalone WebAssembly](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/WebAssembly), [Blazor Server](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/Server) and [Interactive Auto](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/Auto) ([all samples](samples.md)).
+**See it running:** the same small app on [standalone WebAssembly](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/WebAssembly), [Blazor Server](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/Server), [Interactive Auto](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/Auto) and [static server rendering](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/StaticSsr) ([all samples](samples.md)).
 
 ## Which package
 
@@ -25,6 +25,7 @@ code out of every WebAssembly download. A server project that never prerenders c
 | Blazor Web App, interactive Server **without** prerendering | Works unchanged. Checked in a browser on a throw-away host: link interception, back and forward, a route declared only in the fluent map and the router's not-found content all work inside the circuit. |
 | Blazor Web App, interactive Server **with** prerendering (static SSR, then interactive) | Supported with the pieces below: `ModRouter.Server` for the status code, `PersistLoaderData` for loader data, `[Route]` or `@page` on every routed component. Checked on the same host. |
 | Interactive WebAssembly and Auto render modes in a Blazor Web App | Supported; see [Auto and WebAssembly](#auto-and-webassembly). Checked in a browser on a throw-away Web App (global `InteractiveAuto`): the first visit runs in the circuit, later visits in WebAssembly, and both behaved the same. |
+| Blazor Web App, static SSR only (no interactive render mode) | Pages, loaders, guards (a redirect is a 302), the 404 status and enhanced navigation work; checked in a browser with the [sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/StaticSsr). Nothing runs in the browser after a page is sent, so route titles, focus and scroll handling do not happen. The prerendering requirements below apply. |
 | Blazor Hybrid | Not handled. |
 
 What makes a server host safe: the route table holder (`Freeze`) takes a lock and publishes the table with a volatile write, the

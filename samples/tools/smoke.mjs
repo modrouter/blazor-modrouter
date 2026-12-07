@@ -10,17 +10,17 @@ import { launch, sleep, waitFor } from '../../ModRouter.BrowserTests/tools/cdp.m
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sel = id => `document.querySelector('[data-testid="${id}"]')`;
 
-// Helpers over one page and one sample address.
-function drive(page, url) {
+// Helpers over one page and one sample address. `ready` is the element that says the page has finished starting.
+function drive(page, url, ready = '.sample[data-interactive]') {
   const evaluate = body => page.evaluate(body);
   return {
     evaluate,
     path: () => evaluate(`return location.pathname;`),
     text: id => evaluate(`return ${sel(id)}?.textContent.trim() ?? null;`),
-    // A fresh page load, then wait until the page is interactive and has its heading: a server prerender shows the heading early.
+    // A fresh page load, then wait for the heading of a ready page: a server prerender shows the heading before the page is interactive.
     async open(path) {
       await page.navigate(url + path);
-      await waitFor(page, `document.querySelector('.sample[data-interactive] .sample-main h1') !== null`, 60000);
+      await waitFor(page, `document.querySelector('${ready} .sample-main h1') !== null`, 60000);
     },
     async click(id, then) {
       await evaluate(`${sel(id)}.click(); return true;`);
@@ -30,8 +30,8 @@ function drive(page, url) {
 }
 
 // A guarded page sends a visitor to sign in, and back.
-async function signsIn(page, url, check, where = '') {
-  const { evaluate, path, text, open, click } = drive(page, url);
+async function signsIn(page, url, check, where = '', ready) {
+  const { evaluate, path, text, open, click } = drive(page, url, ready);
   await open('/account');
   check('a signed-out visitor is sent to sign in' + where, [await path(), await evaluate(`return new URLSearchParams(location.search).get('returnUrl');`)], ['/sign-in', '/account']);
   await click('sign-in', `${sel('account-user')} !== null`);
@@ -39,8 +39,8 @@ async function signsIn(page, url, check, where = '') {
 }
 
 // The bookshop, whatever hosts it.
-async function hosting(page, url, check) {
-  const { evaluate, path, text, open, click } = drive(page, url);
+async function hosting(page, url, check, ready) {
+  const { evaluate, path, text, open, click } = drive(page, url, ready);
 
   await open('/books/1');
   check('a deep link renders the book', await text('book-title'), 'Frankenstein');
@@ -55,7 +55,7 @@ async function hosting(page, url, check) {
   await open('/books/999');
   check('an unknown book says so', await text('no-book'), 'No such book');
 
-  await signsIn(page, url, check);
+  await signsIn(page, url, check, '', ready);
 
   for (const outside of ['https://example.com/', '//example.com/']) {
     await open('/sign-in?returnUrl=' + encodeURIComponent(outside));
@@ -69,8 +69,8 @@ async function hosting(page, url, check) {
   check('an unknown address shows not found', await text('not-found'), 'Not found');
 }
 
-// What only a host that renders on the server can answer: real status codes, and a loader that ran once for one visit.
-async function serverRendered(page, url, check) {
+// What only a host that renders on the server can answer: real status codes.
+async function statusCodes(url, check) {
   const status = path => fetch(url + path, { redirect: 'manual' });
 
   const book = await status('/books/1');
@@ -78,7 +78,10 @@ async function serverRendered(page, url, check) {
   check('an unknown address answers 404', (await status('/nowhere')).status, 404);
   const account = await status('/account');
   check('a guarded page answers 302 to sign in', [account.status, (account.headers.get('location') ?? '').includes('/sign-in')], [302, true]);
+}
 
+// One visit, one load: what the prerender loaded is carried to the interactive page.
+async function loadsOnce(page, url, check) {
   // Every load id the page ever shows: a second run of the loader after the prerender would add one.
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.__loads = new Set();
@@ -93,7 +96,8 @@ async function serverRendered(page, url, check) {
 
 async function server(page, url, check) {
   await hosting(page, url, check);
-  await serverRendered(page, url, check);
+  await statusCodes(url, check);
+  await loadsOnce(page, url, check);
 }
 
 // Auto renders over a circuit on the first visit and in WebAssembly once its files are cached. The same app has to work in both.
@@ -118,6 +122,24 @@ async function auto(page, url, check) {
   check('and that page was running in the browser', await bookTwo(), 'browser');
 }
 
+// No circuit and no WebAssembly: every page is server HTML, and blazor.web.js swaps it in on a link click.
+async function staticSsr(page, url, check) {
+  const ready = '.sample';
+  await hosting(page, url, check, ready);
+  await statusCodes(url, check);
+
+  const { evaluate, open, click } = drive(page, url, ready);
+  await open('/books');
+  await evaluate(`window.__samePage = true; return true;`);
+  await click('book-link-2', `location.pathname === '/books/2' && ${sel('book-title')} !== null`);
+  check('a link click is an enhanced navigation, not a reload', await evaluate(`return window.__samePage === true;`), true);
+
+  for (const outside of ['https://example.com/', '//example.com/', '/\\example.com', '/\t/example.com']) {
+    const answer = await fetch(url + '/sign-in-as?returnUrl=' + encodeURIComponent(outside), { redirect: 'manual' });
+    check(`the sign-in endpoint does not redirect to ${JSON.stringify(outside)}`, [answer.status, answer.headers.get('location')], [302, '/']);
+  }
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -130,6 +152,7 @@ const samples = [
   { name: 'webassembly', project: 'samples/Hosting/WebAssembly', port: 5300, checks: hosting },
   { name: 'server', project: 'samples/Hosting/Server', port: 5301, checks: server },
   { name: 'auto', project: 'samples/Hosting/Auto/Server', port: 5302, checks: auto },
+  { name: 'staticssr', project: 'samples/Hosting/StaticSsr', port: 5303, checks: staticSsr },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.

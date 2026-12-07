@@ -8,6 +8,7 @@
   <Project Path="Hosting/Auto/Client/ModRouter.Samples.Auto.Client.csproj" />
   <Project Path="Hosting/Auto/Server/ModRouter.Samples.Auto.csproj" />
   <Project Path="Hosting/Server/ModRouter.Samples.Server.csproj" />
+  <Project Path="Hosting/StaticSsr/ModRouter.Samples.StaticSsr.csproj" />
   <Project Path="Hosting/WebAssembly/ModRouter.Samples.WebAssembly.csproj" />
   <Project Path="Shared/ModRouter.Samples.Shared.csproj" />
 </Solution>

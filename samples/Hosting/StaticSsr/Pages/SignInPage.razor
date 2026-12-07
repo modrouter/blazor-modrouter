@@ -1,0 +1,8 @@
+@page "/sign-in"
+@attribute [RouteName("sign-in")]
+@attribute [RouteTitle("Sign in")]
+
+<h1>Sign in</h1>
+<p>No password: this is a sample.</p>
+<!-- A button would do nothing without interactivity. This is a full request, so the cookie is in place for the next page. -->
+<a data-testid="sign-in" data-enhance-nav="false" href="@SignInUrl">Sign in as Ada</a>
