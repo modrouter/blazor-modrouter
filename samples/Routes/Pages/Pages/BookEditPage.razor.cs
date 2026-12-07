@@ -9,6 +9,10 @@ namespace ModRouter.Samples.PageRoutes.Pages;
 /// <summary>Edits your note about a book. Leaving with unsaved text asks first.</summary>
 public partial class BookEditPage : IRouteNavigationLock, IDisposable
 {
+    ElementReference _note;
+    ElementReference _keep;
+    bool _focusQuestion;
+
     [CascadingParameter]
     ModRouteData Data { get; set; } = default!;
 
@@ -43,7 +47,28 @@ public partial class BookEditPage : IRouteNavigationLock, IDisposable
     /// <inheritdoc />
     protected override void OnParametersSet() => Draft.Begin(BookId, Notes.Get(BookId));
 
-    void Refresh() => _ = InvokeAsync(StateHasChanged);
+    void Refresh() => _ = InvokeAsync(() =>
+    {
+        _focusQuestion = Draft.Asking;
+        StateHasChanged();
+    });
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A question that does not take the focus is missed by keyboard and screen reader users.
+        if (_focusQuestion && Draft.Asking)
+        {
+            _focusQuestion = false;
+            await _keep.FocusAsync();
+        }
+    }
+
+    async Task KeepEditing()
+    {
+        Draft.Answer(false);
+        await _note.FocusAsync();
+    }
 
     void Type(ChangeEventArgs change) => Draft.Text = change.Value as string ?? "";
 

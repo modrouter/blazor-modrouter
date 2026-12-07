@@ -186,7 +186,12 @@ async function routeSources(page, url, check, { bookTitle }) {
   check('a reload or a closed tab would warn too', await warnsOnReload(), true);
   await click('tab-overview', `${sel('discard-prompt')} !== null`);
   check('leaving an unsaved note asks first', await path(), '/books/1/edit');
+  const focused = id => evaluate(`return document.activeElement === ${sel(id)};`);
+  await sleep(300);
+  check('the question takes the focus', await focused('keep-editing'), true);
   await keepEditing();
+  await sleep(300);
+  check('keep editing gives the focus back to the note', await focused('note-input'), true);
   check('keep editing keeps the text', await value('note-input'), 'draft');
 
   await evaluate(`history.back(); return true;`);
@@ -199,6 +204,7 @@ async function routeSources(page, url, check, { bookTitle }) {
   await evaluate(`${sel('nav-books')}.click(); return true;`);
   await sleep(500);
   check('a second link leaves one question', await evaluate(`return document.querySelectorAll('[data-testid="discard-prompt"]').length;`), 1);
+  check('and that question has the focus', await focused('keep-editing'), true);
   await click('discard', `location.pathname === '/books' && ${sel('book-link-1')} !== null`);
   check('and discarding goes where the last link pointed', await path(), '/books');
 
