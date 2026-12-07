@@ -1,6 +1,6 @@
 # Development
 
-Running the tests, the sample, its browser checks and the benchmarks. Back to the [README](../README.md).
+Running the tests, the browser-test app, its browser checks and the benchmarks. Back to the [README](../README.md).
 
 ## Tests
 
@@ -28,7 +28,7 @@ What the main test classes check:
 | `OutletWarningTests` | the outlet warning's probe table, in both render modes |
 | `ExplainAdditionsTests` | the structured `Explain` candidates and `TryGetRouteUrl` |
 
-In a real browser, the sample's `tools/verify-modes.mjs` checks the pages and markup modes, and `tools/verify-compat.mjs` the compat mode.
+In a real browser, the browser-test app's `tools/verify-modes.mjs` checks the pages and markup modes, and `tools/verify-compat.mjs` the compat mode.
 
 The whole suite also runs in two telemetry modes, which must pass like the plain run (a few tests about one mode only are
 reported as inconclusive in the other):
@@ -41,24 +41,24 @@ MODROUTER_TEST_TELEMETRY=history dotnet test ModRouter.Test    # every coordinat
 In the listener mode the run fails (`TearDown failed for test fixture ... TelemetryModeSetup`, exit code 1) when an activity the
 suite started was never stopped.
 
-## The sample, the browser checks and the benchmarks
+## The browser-test app, the browser checks and the benchmarks
 
-`ModRouter.Sample` is a standalone Blazor WebAssembly app that exercises every feature in a real browser (it is not deployed). Run it, and see its pages, modes and checks, in its [README](../../ModRouter.Sample/README.md):
-
-```bash
-dotnet run --project ModRouter.Sample --urls http://localhost:5199
-```
-
-bUnit cannot reproduce Blazor's navigation hooks, so Node scripts in the sample's `tools/` folder (Node 22+ and Chrome) check the running sample. Each takes the URL of the running sample, and `verify-all.mjs` runs the other three in turn and fails if any does:
+`ModRouter.BrowserTests` is a standalone Blazor WebAssembly app that exercises every feature in a real browser (it is not deployed). Run it, and see its pages, modes and checks, in its [README](https://github.com/modrouter/blazor-modrouter/blob/main/ModRouter.BrowserTests/README.md):
 
 ```bash
-node ModRouter.Sample/tools/verify-all.mjs http://localhost:5199/            # all three of the following, one after the other
-node ModRouter.Sample/tools/verify.mjs http://localhost:5199/                # navigation, guards, loaders, links, title, focus and scroll
-node ModRouter.Sample/tools/verify-modes.mjs http://localhost:5199/ all     # the pages and markup modes (or: markup | pages)
-node ModRouter.Sample/tools/verify-compat.mjs http://localhost:5199/        # the compatibility layer
+dotnet run --project ModRouter.BrowserTests --urls http://localhost:5199
 ```
 
-The continuous integration runs them too, in the `browser` job: it publishes the sample trimmed in Release, serves the publish with `tools/serve.mjs` (as a published app is served) and runs `verify-all.mjs` in headless Chrome, so a regression in focus, scroll, view transitions or the trimmed build fails the build. Set `CHROME_PATH` when Chrome is not at its default location.
+bUnit cannot reproduce Blazor's navigation hooks, so Node scripts in the app's `tools/` folder (Node 22+ and Chrome) check the running app. Each takes the URL of the running app, and `verify-all.mjs` runs the other three in turn and fails if any does:
+
+```bash
+node ModRouter.BrowserTests/tools/verify-all.mjs http://localhost:5199/            # all three of the following, one after the other
+node ModRouter.BrowserTests/tools/verify.mjs http://localhost:5199/                # navigation, guards, loaders, links, title, focus and scroll
+node ModRouter.BrowserTests/tools/verify-modes.mjs http://localhost:5199/ all     # the pages and markup modes (or: markup | pages)
+node ModRouter.BrowserTests/tools/verify-compat.mjs http://localhost:5199/        # the compatibility layer
+```
+
+The continuous integration runs them too, in the `browser` job: it publishes the app trimmed in Release, serves the publish with `tools/serve.mjs` (as a published app is served) and runs `verify-all.mjs` in headless Chrome, so a regression in focus, scroll, view transitions or the trimmed build fails the build. Set `CHROME_PATH` when Chrome is not at its default location.
 
 The benchmarks (`ModRouter.Benchmarks`, BenchmarkDotNet) measure matching, generation, `Explain` and compilation through the public API over synthetic tables of 10 to 10,000 routes. Run one class at a time, in Release:
 

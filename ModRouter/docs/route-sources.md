@@ -197,7 +197,7 @@ An assembly that opts into trimming (`<IsTrimmable>true</IsTrimmable>`, or a NuG
 </ItemGroup>
 ```
 
-After adding a root, delete the app's `obj/` before publishing. ILLink is incremental and the root item is not one of its inputs, so a root added after a previous publish is silently ignored until then. The sample's trimming check reproduces this.
+After adding a root, delete the app's `obj/` before publishing. ILLink is incremental and the root item is not one of its inputs, so a root added after a previous publish is silently ignored until then. The browser-test app's trimming check reproduces this.
 
 Warnings:
 

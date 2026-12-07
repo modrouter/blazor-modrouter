@@ -28,7 +28,7 @@ Targets .NET 8, 9, 10 and 11. Read the [documentation site](https://modrouter.gi
 | [`ModRouter.Server`](ModRouter.Server) | The package for the server project of a Blazor Web App: includes `ModRouter` and sets the HTTP status of a server-rendered page |
 | [`ModRouter.Generators`](ModRouter.Generators) | Source generator for typed route names and URL helpers |
 | [`ModRouter.Test`](ModRouter.Test), [`ModRouter.Test.Fixtures`](ModRouter.Test.Fixtures) | The test suite and the pages it routes |
-| [`ModRouter.Sample`](ModRouter.Sample), [`ModRouter.Sample.Extra`](ModRouter.Sample.Extra) | A Blazor WebAssembly demo app with browser checks, and a class library whose pages are found by reflection |
+| [`ModRouter.BrowserTests`](ModRouter.BrowserTests), [`ModRouter.BrowserTests.Extra`](ModRouter.BrowserTests.Extra) | The browser-test app, and the class library whose pages it finds by reflection |
 | [`ModRouter.Crm`](ModRouter.Crm) | A sample CRM in a browser-style frame with a guide beside it that turns on one router feature at a time, [live online](https://modrouter.github.io/blazor-modrouter/crm/) |
 | [`ModRouter.Benchmarks`](ModRouter.Benchmarks) | BenchmarkDotNet benchmarks for matching, generation, `Explain` and compilation |
 | [`docs-site`](docs-site) | DocFX configuration for the documentation site: the guide in `ModRouter/docs` plus the generated API reference |
@@ -37,10 +37,10 @@ Targets .NET 8, 9, 10 and 11. Read the [documentation site](https://modrouter.gi
 
 ```bash
 dotnet test ModRouter.Test
-dotnet run --project ModRouter.Sample --urls http://localhost:5199
+dotnet run --project ModRouter.BrowserTests --urls http://localhost:5199
 ```
 
-See [Development](ModRouter/docs/development.md) for the sample's browser checks and the benchmarks.
+See [Development](ModRouter/docs/development.md) for the browser checks and the benchmarks.
 
 ## License
 

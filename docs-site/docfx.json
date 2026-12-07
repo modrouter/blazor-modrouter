@@ -33,8 +33,7 @@
         "files": [
           "ModRouter/README.md",
           "ModRouter/CHANGELOG.md",
-          "ModRouter/docs/**.md",
-          "ModRouter.Sample/README.md"
+          "ModRouter/docs/**.md"
         ]
       }
     ],

@@ -28,11 +28,11 @@ jobs:
             11.0.x
       - name: Build (warnings are errors)
         run: dotnet build ModRouter.Test/ModRouter.Test.csproj -c Release -f ${{ matrix.framework }}
-      - name: Build the sample CRM and the sample (net11.0 only)
+      - name: Build the sample CRM and the browser-test app (net11.0 only)
         if: matrix.framework == 'net11.0'
         run: |
           dotnet build ModRouter.Crm/ModRouter.Crm.csproj -c Release
-          dotnet build ModRouter.Sample/ModRouter.Sample.csproj -c Release
+          dotnet build ModRouter.BrowserTests/ModRouter.BrowserTests.csproj -c Release
       - name: Test
         run: dotnet test ModRouter.Test/ModRouter.Test.csproj -c Release -f ${{ matrix.framework }} --no-build --logger "trx;LogFileName=test-${{ matrix.framework }}.trx"
       - uses: actions/upload-artifact@v4
@@ -42,7 +42,7 @@ jobs:
           path: "**/TestResults/*.trx"
 
   # The behavior bUnit cannot reproduce (Blazor's navigation hooks, focus, scroll restore, view transitions, trimming) is checked in a
-  # real browser: the sample is published trimmed, served as a published app is, and driven by headless Chrome.
+  # real browser: the browser-test app is published trimmed, served as a published app is, and driven by headless Chrome.
   browser:
     name: Browser checks
     runs-on: ubuntu-latest
@@ -54,15 +54,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Publish the sample (Release, trimmed)
-        run: dotnet publish ModRouter.Sample/ModRouter.Sample.csproj -c Release -o pub
+      - name: Publish the browser-test app (Release, trimmed)
+        run: dotnet publish ModRouter.BrowserTests/ModRouter.BrowserTests.csproj -c Release -o pub
       - name: Serve it
         run: |
-          node ModRouter.Sample/tools/serve.mjs pub/wwwroot 5177 &
+          node ModRouter.BrowserTests/tools/serve.mjs pub/wwwroot 5177 &
           for attempt in $(seq 1 30); do curl -sf http://localhost:5177/ > /dev/null && exit 0; sleep 1; done
-          echo "the sample did not start" && exit 1
+          echo "the browser-test app did not start" && exit 1
       - name: Run the browser checks
-        run: node ModRouter.Sample/tools/verify-all.mjs http://localhost:5177/
+        run: node ModRouter.BrowserTests/tools/verify-all.mjs http://localhost:5177/
 
   pack:
     name: Pack

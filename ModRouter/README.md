@@ -101,7 +101,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 | [DevTools](docs/devtools.md) | The development-only route inspector (the compiled tree, Explain, the history) and the Markdown, Mermaid and JSON export of the route table |
 | [Styling](docs/styling.md) | The optional default stylesheet, its CSS variables and the class hooks of the components |
 | [Configuration](docs/configuration.md) | `ModRouterOptions`, the options `AddModRouter` takes (the router reads no `appsettings` keys) |
-| [Development](docs/development.md) | Running the tests, the sample and its browser checks, and the benchmarks |
+| [Development](docs/development.md) | Running the tests, the browser checks and the benchmarks |
 | [Performance](docs/performance.md) | What matching, generation, `Explain` and compilation cost, measured over 10 to 10,000 routes |
 | [Versioning](docs/versioning.md) | Semantic versioning, what counts as public API, deprecation, supported frameworks and how a release is cut |
 | [Known limitations](docs/known-limitations.md) | Behavior that can surprise you, known gaps, each marked accepted or open, and the public API surface |
@@ -126,11 +126,11 @@ open, and what was decided not to change, is on the [known limitations](docs/kno
 
 ```bash
 dotnet test ModRouter.Test
-dotnet run --project ModRouter.Sample --urls http://localhost:5199
+dotnet run --project ModRouter.BrowserTests --urls http://localhost:5199
 dotnet run -c Release --project ModRouter.Benchmarks -- --filter "*MatchBenchmarks*" --job short
 ```
 
-The suite, the sample's browser checks and the benchmarks are described in [Development](docs/development.md); the figures are on
+The suite, the browser checks and the benchmarks are described in [Development](docs/development.md); the figures are on
 the [performance](docs/performance.md) page.
 
 ## Author

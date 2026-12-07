@@ -67,7 +67,7 @@ The drawer has three tabs:
 - The panel's styles are scoped to it (Blazor CSS isolation) and keep their own colors, light and dark, so they do not clash with the app's.
 - They arrive through the app's CSS-isolation bundle, `<link href="{YourApp}.styles.css" rel="stylesheet" />`. The Blazor project templates already put it in `index.html` or `App.razor`. Without that link the panel works but looks unstyled.
 - `Tab` picks the tab shown first. `Class` adds classes to the drawer.
-- The sample app shows the launcher on every page when run with `dotnet run`.
+- The browser-test app (`ModRouter.BrowserTests`) shows the launcher on every page when run with `dotnet run`.
 
 ### Exporting the route table
 

@@ -198,6 +198,6 @@ which is resolved against the base and prepared before it commits like any other
   `Continue`), `RouteNavigationContext.From` is nullable (null before the first commit) and `RouteNavigationContext.Services` is
   required. The context is named `RouteNavigationContext` (it was `NavigationContext`, which is
   CS0104-ambiguous with `Microsoft.AspNetCore.Components.Routing.NavigationContext` in a file that imports both namespaces).
-- **Verification:** `ModRouter.Sample` plus `tools/verify.mjs` check all of this in a real browser;
+- **Verification:** `ModRouter.BrowserTests` plus `tools/verify.mjs` check all of this in a real browser;
   bUnit alone cannot reproduce Blazor's navigation hooks.
 
