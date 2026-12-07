@@ -42,13 +42,14 @@
             </ul>
         </nav>
 
-        <div class="min-w-0 flex-1 overflow-y-auto">
+        @* Page transitions move this scrolling column only: the sidebar stays still. *@
+        <div class="mod-page-transition min-w-0 flex-1 overflow-y-auto">
             <div class="mx-auto max-w-5xl px-6 py-5">
                 @if (Tour.Has(8))
                 {
                     <RouteBreadcrumb Home="Dashboard" Class="mb-3" />
                 }
-                <div class="crm-in" @key="Navigation.Current?.NavigationId">
+                <div @key="Navigation.Current?.NavigationId">
                     <ModRouterOutlet />
                 </div>
             </div>

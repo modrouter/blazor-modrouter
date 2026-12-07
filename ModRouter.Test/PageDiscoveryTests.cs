@@ -310,6 +310,17 @@ public sealed class PageDiscoveryTests
     }
 
     [Test]
+    public void RouteTransition_becomes_metadata_and_a_blank_name_is_RT0022()
+    {
+        Assert.That(Named(Discover("Moving"), "moving").Metadata.Get<RouteTransitionMetadata>(), Is.EqualTo(new RouteTransitionMetadata("slide")));
+
+        var bad = Fails("BadTransition").Errors.Single();
+
+        Assert.That(bad.Code, Is.EqualTo("RT0022"));
+        Assert.That(bad.Message, Does.Contain("[RouteTransition]").And.Contain("name"));
+    }
+
+    [Test]
     public void RouteSlot_attributes_become_slot_metadata_and_a_non_component_is_RT0022()
     {
         var slotted = Named(Discover("Slotted"), "slotted");
@@ -402,7 +413,7 @@ public sealed class PageDiscoveryTests
         Assert.That(attributes.Select(t => t.Name), Is.EquivalentTo(new[]
         {
             "RouteNameAttribute", "RouteTitleAttribute", "RouteBreadcrumbAttribute", "RouteGuardAttribute", "RouteLoaderAttribute",
-            "RouteFocusAttribute", "RouteNoAnnounceAttribute", "RouteIndexAttribute", "RouteCanonicalAliasAttribute", "RouteParentAttribute", "RoutePersistLoaderDataAttribute", "RouteLeaveGuardAttribute", "RouteLoaderCacheAttribute", "RouteSlotAttribute", "RouteKeepAliveAttribute",
+            "RouteFocusAttribute", "RouteNoAnnounceAttribute", "RouteIndexAttribute", "RouteCanonicalAliasAttribute", "RouteParentAttribute", "RoutePersistLoaderDataAttribute", "RouteLeaveGuardAttribute", "RouteLoaderCacheAttribute", "RouteSlotAttribute", "RouteKeepAliveAttribute", "RouteTransitionAttribute",
         }));
 
         foreach (var attribute in attributes)

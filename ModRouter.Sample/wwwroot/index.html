@@ -18,6 +18,10 @@
         window.sampleUsesScroller = () => new URLSearchParams(location.search).has('scroller');
         // ?mode=pages | markup | markup-dup | compat picks the route source (see Program.cs); the default is the fluent map.
         window.sampleMode = () => new URLSearchParams(location.search).get('mode') ?? '';
+        // ?transitions=1 turns on page transitions and the preset stylesheet; remembered for the tab, so a reload keeps them.
+        if (new URLSearchParams(location.search).has('transitions')) sessionStorage.setItem('sampleTransitions', '1');
+        window.sampleUsesTransitions = () => sessionStorage.getItem('sampleTransitions') === '1';
+        if (window.sampleUsesTransitions()) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="_content/ModRouter/mod-router.css" />');
         // ?slownav=1 (compat mode, read by AppCompat) makes OnNavigateAsync take 1.5 s.
         // What the user sees, in order, from the moment Blazor boots: every change of these milestones. The mode checks
         // read it to prove that a deep link never shows not-found, and that only a slow first navigation shows Loading.

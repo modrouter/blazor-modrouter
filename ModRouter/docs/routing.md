@@ -37,7 +37,7 @@ Console.WriteLine(table.Explain("/customers/new"));               // why a URL m
   first, ties by constraint key), then unconstrained parameter, then the omitted form of an optional parameter, then
   catch-all. A catch-all matches zero or more segments (`{*p}` and `{**p}` are the same).
 - Path segments are percent-decoded once as strict UTF-8; a malformed or non-UTF-8 escape is `MalformedPath`.
-- `RouteCompiler.Compile` reports every problem at once (`RouteCompilationException.Errors`, codes `RT0001`–`RT0018`, plus `RT0027` for groups, `RT0028` for slots and `RT0029` for keep-alive);
+- `RouteCompiler.Compile` reports every problem at once (`RouteCompilationException.Errors`, codes `RT0001`–`RT0018`, plus `RT0027` for groups, `RT0028` for slots, `RT0029` for keep-alive and `RT0030` for page transitions (declared twice, blank, or on a redirect));
   the same exception carries `RT0019`–`RT0022` and `RT0024` from page discovery and `RT0023` from the markup entry collector (see
   [Route sources](route-sources.md)).
 - `Match` never throws; `RouteMatchResult.Failure` is `NotFound` or `MalformedPath`.

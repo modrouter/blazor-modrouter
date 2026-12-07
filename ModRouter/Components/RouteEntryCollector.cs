@@ -36,6 +36,8 @@ internal sealed class RouteEntryNode
 
     public int? KeepAlive { get; init; }
 
+    public string? Transition { get; init; }
+
     public IReadOnlyDictionary<string, Type> Slots { get; init; } = new Dictionary<string, Type>();
 
     public string? Breadcrumb { get; init; }
@@ -96,6 +98,7 @@ internal sealed class RouteEntryNode
         Flag(text, "Index", IsIndex);
         Flag(text, "Group", IsGroup);
         Append(text, "KeepAlive", KeepAlive?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Append(text, "Transition", Transition);
 
         if (Slots.Count > 0)
         {
@@ -274,6 +277,11 @@ internal sealed class RouteEntryNode
         if (KeepAlive is { } keepAlive)
         {
             metadata.Add(new RouteKeepAliveMetadata(keepAlive));
+        }
+
+        if (Transition is not null)
+        {
+            metadata.Add(new RouteTransitionMetadata(Transition));
         }
 
         return new RouteDefinition

@@ -50,7 +50,12 @@ public sealed class RouterEffectsComponentTests
         .Route("/quiet", typeof(ShowProbe), name: "quiet", title: "Quiet").NoAnnounce()
         .Route("/secret", typeof(ShowProbe), name: "secret", title: "Secret").Guard<AuthGuard>()
         .Route("/slow", typeof(ShowProbe), name: "slow", title: "Slow").Guard<AuditGuard>()
-        .Route("/untitled", typeof(ShowProbe), name: "untitled");
+        .Route("/untitled", typeof(ShowProbe), name: "untitled")
+        .Route("/lifted", typeof(ShowProbe), name: "lifted").Transition("lift")
+        .Route("/section", typeof(CustomersProbe), name: "section", children: section => section
+            .Route("a", typeof(ShowProbe), name: "section-a")
+            .Route("b", typeof(ShowProbe), name: "section-b").Transition("none"))
+        .Transition("slide");
 
     IRenderedComponent<Components.ModRouter> Mount(
         Action<ModRouterOptions>? configure = null,
@@ -102,7 +107,7 @@ public sealed class RouterEffectsComponentTests
 
         await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
         Assert.That(Calls("beginTransition"), Has.Count.EqualTo(1));
-        Assert.That(Calls("beginTransition")[0].GetInt32(), Is.EqualTo(300), "the timeout is passed to the module in milliseconds");
+        Assert.That(Calls("beginTransition")[0][0].GetInt32(), Is.EqualTo(300), "the timeout is passed to the module in milliseconds");
         Assert.That(One(cut, "#show").TextContent, Is.EqualTo("show"), "the new page is on screen");
 
         var all = _module.Invocations.Select(i => i.Identifier).ToList();
@@ -175,8 +180,112 @@ public sealed class RouterEffectsComponentTests
         await GoAsync("about");
 
         await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
-        Assert.That(Calls("beginTransition")[0].GetInt32(), Is.EqualTo(2000));
+        Assert.That(Calls("beginTransition")[0][0].GetInt32(), Is.EqualTo(2000));
         Assert.That(One(cut, "#show").TextContent, Is.EqualTo("show"));
+    }
+
+    (string? Forward, string? Back) Names(int call)
+        => (Calls("beginTransition")[call][1].GetString(), Calls("beginTransition")[call][2].GetString());
+
+    [Test]
+    public async Task The_names_of_the_new_and_the_previous_page_are_passed()
+    {
+        BrowserSupportsViewTransitions();
+        Mount(o => o.ViewTransitions.Enabled = true);
+
+        await GoAsync("lifted");
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
+        await GoAsync("about");
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(2));
+
+        Assert.That(Names(0), Is.EqualTo(((string?)"lift", (string?)null)));
+        Assert.That(Names(1), Is.EqualTo(((string?)null, (string?)"lift")));
+    }
+
+    [Test]
+    public async Task The_deepest_declared_name_wins_and_children_inherit()
+    {
+        BrowserSupportsViewTransitions();
+        Mount(o => o.ViewTransitions.Enabled = true);
+
+        await GoAsync("section/a");
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
+        await GoAsync("section/b");
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(2));
+
+        Assert.That(Names(0).Forward, Is.EqualTo("slide"));
+        Assert.That(Names(1), Is.EqualTo(((string?)"none", (string?)"slide")));
+    }
+
+    [Test]
+    public async Task The_default_name_applies_to_routes_that_declare_none()
+    {
+        BrowserSupportsViewTransitions();
+        Mount(o =>
+        {
+            o.ViewTransitions.Enabled = true;
+            o.ViewTransitions.Name = "fade";
+        });
+
+        await GoAsync("about");
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
+
+        Assert.That(Names(0), Is.EqualTo(((string?)"fade", (string?)"fade")));
+    }
+
+    [Test]
+    public async Task The_entry_on_screen_is_marked_after_every_page_even_unanimated_ones()
+    {
+        BrowserSupportsViewTransitions();
+        Mount(o => o.ViewTransitions.Enabled = true);
+        await EventuallyAsync(() => Calls("markEntry").Count, Is.EqualTo(1));
+
+        await GoAsync("?tab=2");
+        await EventuallyAsync(() => Calls("markEntry").Count, Is.EqualTo(2));
+        await GoAsync("about");
+        await EventuallyAsync(() => Calls("markEntry").Count, Is.EqualTo(3));
+    }
+
+    [Test]
+    public async Task Without_the_option_the_entry_is_never_marked()
+    {
+        Mount();
+
+        await GoAsync("about");
+
+        Assert.That(Calls("markEntry"), Is.Empty);
+    }
+
+    [Test]
+    public async Task A_navigation_that_commits_while_the_old_page_is_being_pictured_waits_and_joins_that_transition()
+    {
+        var picture = _module.Setup<bool>("beginTransition", _ => true);
+        var cut = Mount(o => o.ViewTransitions.Enabled = true);
+
+        await GoAsync("about");
+        await GoAsync("lifted");
+        Assert.That(All(cut, "#home"), Has.Count.EqualTo(1), "nothing renders before the old page is pictured");
+
+        picture.SetResult(true);
+
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
+        Assert.That(Calls("beginTransition"), Has.Count.EqualTo(1), "the second page joins the transition under way");
+        Assert.That(All(cut, "#show"), Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task A_render_during_the_picture_of_the_old_page_still_ends_the_transition()
+    {
+        var picture = _module.Setup<bool>("beginTransition", _ => true);
+        var cut = Mount(o => o.ViewTransitions.Enabled = true);
+        await GoAsync("about");
+
+        cut.Render(p => p.Add(r => r.DefaultLayout, typeof(MainLayoutProbe)));
+        await EventuallyAsync(() => All(cut, "#show").Count, Is.EqualTo(1));
+
+        picture.SetResult(true);
+
+        await EventuallyAsync(() => Calls("endTransition").Count, Is.EqualTo(1));
     }
 
     [Test]

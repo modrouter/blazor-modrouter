@@ -1,3 +1,4 @@
+using ModRouter;
 using ModRouter.Navigation;
 using ModRouter.Sample.Features;
 using Microsoft.AspNetCore.Components;
@@ -18,7 +19,13 @@ public partial class MainLayout : IDisposable
     [Inject]
     NavigationManager Location { get; set; } = default!;
 
+    [Inject]
+    ModRouterOptions RouterOptions { get; set; } = default!;
+
     bool _useScroller;
+
+    // With ?transitions=1 the presets animate this element only, so the header stays still.
+    string? PageClass => RouterOptions.ViewTransitions.Enabled ? "mod-page-transition" : null;
 
     int Instance { get; } = Interlocked.Increment(ref instances);
 

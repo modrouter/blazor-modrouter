@@ -17,7 +17,8 @@ A template can have a hole, written `{name}`. The router fills it from the addre
 
 ```csharp
 // ModRouter.Crm/Crm/CrmRoutes.cs
-.Route("{id:int}", typeof(ContactPage), p => int.TryParse($"{p["id"]}", out var id) && CrmData.Contact(id) is { } contact ? contact.Name : $"Contact {p["id"]}", name: "contact"))
+.Route("{id:int}", typeof(ContactPage), p => int.TryParse($"{p["id"]}", out var id) && CrmData.Contact(id) is { } contact ? contact.Name : $"Contact {p["id"]}", name: "contact")
+.Transition("lift"))
 ```
 
 `{id:int}` accepts only whole numbers, so `abc` does not match this route. The third argument is a function of the values. Here it makes the title and the breadcrumb label the contact's name, not "Contact 7".

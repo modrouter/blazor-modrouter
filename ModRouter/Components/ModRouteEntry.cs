@@ -69,6 +69,10 @@ public sealed class ModRouteEntry : ComponentBase
     [Parameter]
     public int? KeepAlive { get; set; }
 
+    /// <summary>The page transition of this route (<c>.Transition(name)</c>), such as <c>slide</c>; nested entries take it too.</summary>
+    [Parameter]
+    public string? Transition { get; set; }
+
     /// <summary>The components that fill named outlets while this route is on screen, by outlet name (<c>.Slot(name, component)</c>).</summary>
     [Parameter]
     public IReadOnlyDictionary<string, Type>? Slots { get; set; }
@@ -221,6 +225,7 @@ public sealed class ModRouteEntry : ComponentBase
             IsIndex = Index,
             IsGroup = Group,
             KeepAlive = KeepAlive,
+            Transition = Transition,
             Slots = Slots ?? new Dictionary<string, Type>(),
             Breadcrumb = Breadcrumb,
             BreadcrumbHidden = BreadcrumbHidden,

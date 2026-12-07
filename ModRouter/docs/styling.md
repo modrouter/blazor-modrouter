@@ -78,6 +78,15 @@ included, beats every layered rule.)
 The class names are stable API: they change only in a major version, like any public member. The look of the stylesheet is not:
 a release may refine it, so pin what you depend on with the variables.
 
+### Page transitions
+
+With [view transitions](navigation.md#view-transitions) on, the stylesheet animates the routes named `fade`, `slide` or `lift` (200 ms).
+
+- Put `class="mod-page-transition"` on the element that holds the page, so headers and sidebars stay still. If the page scrolls inside an element, put it on that element.
+- Only one element on screen may carry the class. With two, the browser skips the animation and just switches the page.
+- Without the class, `slide` and `lift` have no effect and `fade` is the browser's cross-fade.
+- A sticky header over a window-scrolled page can be covered during the animation. Give it a `view-transition-name` of its own.
+
 ### What the stylesheet does
 
 - **Progress bar:** an indeterminate bar along the top edge of the window, shown only while a navigation outlasts the

@@ -26,7 +26,9 @@ public static class CrmRoutes
             .Route("contacts", typeof(Section), name: "contacts", title: "Contacts", children: contacts => contacts
                 .Index(typeof(ContactsPage), name: "contacts-list")
                 // Chapter 2: {id:int} is a parameter. It reaches the page converted to an int; "abc" matches nothing.
-                .Route("{id:int}", typeof(ContactPage), p => int.TryParse($"{p["id"]}", out var id) && CrmData.Contact(id) is { } contact ? contact.Name : $"Contact {p["id"]}", name: "contact"))
+                .Route("{id:int}", typeof(ContactPage), p => int.TryParse($"{p["id"]}", out var id) && CrmData.Contact(id) is { } contact ? contact.Name : $"Contact {p["id"]}", name: "contact")
+                // The record rises in, and drops away again on Back.
+                .Transition("lift"))
 
             // Chapter 3: children nest. Each child renders where its parent places a ModRouterOutlet.
             // Chapter 6: the loader runs before any of this appears; CacheFor keeps the answer for a while.
@@ -35,9 +37,12 @@ public static class CrmRoutes
                 .Route("{id:int}", typeof(AccountPage), p => int.TryParse($"{p["id"]}", out var id) && CrmData.Account(id) is { } account ? account.Name : $"Account {p["id"]}", name: "account", children: account => account
                     .Index(typeof(AccountOverview), name: "account-overview")
                     .Route("contacts", typeof(AccountContactsTab), name: "account-contacts", title: "Contacts")
+                    .Transition("fade")
                     .Route("activity", typeof(AccountActivityTab), name: "account-activity", title: "Activity").Loader<ActivityLoader>()
+                    .Transition("fade")
                     // Chapter 7: the leave guard asks before the edit page is left with unsaved changes.
                     .Route("edit", typeof(AccountEdit), name: "account-edit", title: "Edit").LeaveGuard<UnsavedChangesGuard>())
+                    .Transition("lift")
                     .Loader<AccountLoader>()
                     .CacheFor(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)))
 

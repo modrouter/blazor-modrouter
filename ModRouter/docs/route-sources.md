@@ -46,6 +46,7 @@ Discovery uses `Assembly.GetExportedTypes()`, like the built-in router.
 | `[RouteLoader<CustomerLoader>(RouteReloadPolicy.Never)]`, `[RouteLoader(typeof(CustomerLoader))]` | `.Loader<T>(policy)` |
 | `[RouteFocus("#heading")]`, `[RouteNoAnnounce]` | `.Focus(selector)`, `.NoAnnounce()` |
 | `[RouteCanonicalAlias]` | `.CanonicalAlias()` |
+| `[RouteTransition("slide")]` | `.Transition("slide")` |
 | `[RouteIndex]` | `.Index(...)`: the page is the index of its `[RouteParent]` |
 | `[RouteParent(typeof(CustomersPage))]` | nesting (below) |
 

@@ -31,6 +31,13 @@ public sealed record RouteSlotMetadata(string Name, Type Component);
 /// <param name="Max">How many hidden instances of this route one outlet keeps; the least recently shown is dropped first.</param>
 public sealed record RouteKeepAliveMetadata(int Max);
 
+/// <summary>
+/// Names the page transition of a route level (added by <c>RouteMap.Transition</c>): the router puts the name on the document
+/// while it animates the change into the page, and back out of it, so a stylesheet can pick the effect.
+/// </summary>
+/// <param name="Name">The transition name, such as <c>fade</c>, <c>slide</c>, <c>lift</c> or <c>none</c> (no animation).</param>
+public sealed record RouteTransitionMetadata(string Name);
+
 /// <summary>Declares the loader type of a route level (added by <c>RouteMap.Loader&lt;T&gt;()</c>).</summary>
 public sealed record RouteLoaderMetadata(Type LoaderType, RouteReloadPolicy Policy);
 

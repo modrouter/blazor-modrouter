@@ -107,6 +107,15 @@ public sealed class RouteKeepAliveAttribute(int max = 3) : Attribute
     public int Max { get; } = max;
 }
 
+/// <summary>The page transition of the discovered page (<c>.Transition(name)</c>).</summary>
+/// <param name="name">The transition name, such as <c>fade</c>, <c>slide</c>, <c>lift</c> or <c>none</c>; not blank (RT0022 otherwise).</param>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
+public sealed class RouteTransitionAttribute(string name) : Attribute
+{
+    /// <summary>The transition name.</summary>
+    public string Name { get; } = name;
+}
+
 /// <summary>The loader of a discovered page (<c>.Loader&lt;T&gt;(policy)</c>); at most one per page.</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public class RouteLoaderAttribute([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type loaderType, RouteReloadPolicy policy = RouteReloadPolicy.WhenParametersChange) : Attribute

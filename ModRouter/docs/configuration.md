@@ -23,6 +23,7 @@ The options AddModRouter takes. Back to the [README](../README.md).
 | `Scroll.Restore` | `true` | restore the position on back and forward |
 | `ViewTransitions.Enabled` | `false` | see [Navigation](navigation.md) |
 | `ViewTransitions.Timeout` | 300 ms | see [Navigation](navigation.md) |
+| `ViewTransitions.Name` | null | the [transition](navigation.md#view-transitions) of routes that declare none; null is the browser's cross-fade |
 | `UnmanagedPaths` | `/authentication/` | base-relative paths rendered without guards or loaders and without a location-changing handler; see [Authorization](authorization.md#sign-in-callback-pages-msal-and-other-oidc-libraries) |
 | `Pages` | none | the assemblies whose pages are discovered at startup, after the fluent routes |
 | `Diagnostics.HistorySize` | 0 | the navigation history; 0 is off; see [Observability](observability.md) |

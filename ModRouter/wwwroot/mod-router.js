@@ -21,10 +21,13 @@ function containerKey(selector) {
   return selector ?? windowKey;
 }
 
-// Blazor keeps a per-entry index in history.state (null for the first entry); it is stable across back/forward.
+// Blazor keeps a per-entry index in history.state (null for the first entry); it is stable across back/forward and reloads.
+function historyIndex() {
+  return history.state && typeof history.state._index === 'number' ? history.state._index : 0;
+}
+
 function entryKey(selector) {
-  const index = history.state && typeof history.state._index === 'number' ? history.state._index : 0;
-  return `${index}|${containerKey(selector)}`;
+  return `${historyIndex()}|${containerKey(selector)}`;
 }
 
 function readPosition(selector) {
@@ -42,25 +45,75 @@ function scrollTo(selector, x, y) {
 }
 
 let transition = null; // the view transition whose update the router is still rendering
+let shownIndex = 0; // the history entry of the page on screen
+
+// Called after every page the router renders, so the next transition can tell back from forward.
+export function markEntry() {
+  shownIndex = historyIndex();
+}
 
 // Starts a view transition whose update step waits for endTransition (or the timeout). The browser keeps a picture of the
-// current page until then and paints nothing, so the wait is bounded. Returns false (and the router renders as usual) when
-// the browser has no API, the user prefers reduced motion, or a transition is still running.
-export function beginTransition(timeoutMs) {
+// current page until then and paints nothing, so the wait is bounded. While it runs, <html> says which transition and which
+// way: forward takes the name of the page opened, back the name of the page left. Returns false (and the router renders as
+// usual) when the browser has no API, the user prefers reduced motion, a transition is still running or the name is "none".
+export function beginTransition(timeoutMs, forwardName, backName) {
   if (typeof document.startViewTransition !== 'function' || transition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return false;
   }
 
+  const direction = historyIndex() < shownIndex ? 'back' : 'forward';
+  const name = direction === 'back' ? backName : forwardName;
+  if (name === 'none') {
+    return false;
+  }
+
+  const root = document.documentElement;
+  root.setAttribute('data-mod-direction', direction);
+  if (name) {
+    root.setAttribute('data-mod-transition', name);
+  }
+
   let release;
   const updated = new Promise(resolve => { release = resolve; });
-  const timer = setTimeout(release, timeoutMs);
+  let timer;
   const own = { release: () => { clearTimeout(timer); release(); } };
   transition = own;
 
-  const started = document.startViewTransition(() => updated);
-  started.finished.finally(() => { if (transition === own) { transition = null; } });
+  const clear = () => {
+    if (transition === own) {
+      transition = null;
+      root.removeAttribute('data-mod-direction');
+      root.removeAttribute('data-mod-transition');
+    }
+  };
 
-  return true;
+  // The answer waits for the update step, which the browser runs once it has the picture of the old page. Answering at once
+  // would let the router render first: on WebAssembly that happens in the same task, and the "old" picture is the new page.
+  let pictured;
+  const ready = new Promise(resolve => { pictured = resolve; });
+  let started;
+  try {
+    started = document.startViewTransition(() => {
+      clearTimeout(timer);
+      timer = setTimeout(release, timeoutMs);
+      pictured(true);
+      return updated;
+    });
+  } catch (error) {
+    clear();
+    throw error;
+  }
+
+  // The wait for the picture is bounded too: a browser that is not painting must not hold the navigation back.
+  timer = setTimeout(() => {
+    started.skipTransition?.();
+    release();
+    pictured(true);
+  }, timeoutMs);
+  started.ready.catch(() => {}); // the browser skips the animation (a duplicate view-transition-name): the page still switches
+  started.finished.finally(clear);
+
+  return ready;
 }
 
 // The new page has rendered (and its scroll and focus are in place): let the browser take the picture of it.

@@ -59,6 +59,12 @@ public sealed class ViewTransitionOptions
     /// page updates without the animation. The browser pauses painting for this long at most. Default 300 ms.
     /// </summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>
+    /// The transition of a route that declares none (<c>.Transition(name)</c>), such as <c>fade</c>. Null (the default) leaves the
+    /// browser's cross-fade.
+    /// </summary>
+    public string? Name { get; set; }
 }
 
 /// <summary>Scroll handling (<c>ModRouterOptions.Scroll</c>).</summary>

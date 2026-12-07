@@ -3,6 +3,20 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
+## Unreleased
+
+### Added
+
+- **Per-route page transitions.** `.Transition(name)`, `[RouteTransition(name)]` or `ModRouteEntry Transition` name a route's view
+  transition, `ViewTransitions.Name` sets the default, and Back plays the name of the page left in reverse. `mod-router.css` ships
+  `fade`, `slide` and `lift`, which animate the element with `mod-page-transition`; `<html>` carries `data-mod-transition` and
+  `data-mod-direction` for your own effects. A name declared twice, blank or on a redirect is `RT0030`.
+
+### Fixed
+
+- **View transitions on WebAssembly.** The new page rendered before the browser had its picture of the old one, so a transition
+  animated the new page to itself. The router now renders only after the picture is taken.
+
 ## 0.1.0-preview.8
 
 A trickle mode for `ModNavigationIndicator`, a deferred-and-streams demo in the CRM and a rewrite of the docs into shorter sections. No API breaks.
