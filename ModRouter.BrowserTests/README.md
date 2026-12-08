@@ -84,7 +84,7 @@ Needs Node 22+ and Chrome (`CHROME_PATH` overrides the default location). With t
 node ModRouter.BrowserTests/tools/verify.mjs http://localhost:5199/
 ```
 
-104 assertions. 24 for navigation and rendering: link clicks, `NavigateTo` (relative and rooted, the latter from
+108 assertions. 24 for navigation and rendering: link clicks, `NavigateTo` (relative and rooted, the latter from
 `GetRouteUrl`), named-route navigation with ambient values, browser back/forward recognized as `HistoryRestore`,
 query-only updates in place, not-found inside the layout (including leaving a page that hosts an outlet), navigation
 between two sections that both have child routes and rapid clicks. 33 for slice 3a: every behavior listed above (the
@@ -99,7 +99,8 @@ console (no unhandled exceptions, no router warning such as "without a prepared 
 other than the two the app provokes on purpose: the flaky loader and the redirect loop). Slice 4e added 10 of the 104:
 eight that call the module directly with a bad focus selector, a bad scroll container and a malformed fragment (no throw, the
 element with the literal id is scrolled to, the error alert takes focus, a warning once per selector, listeners released at
-once and at the deadlines, the other effect still runs), and two for the alert of the layout (below).
+once and at the deadlines, the other effect still runs), and two for the alert of the layout (below). The last 4 sign in with a crafted `returnUrl` that
+names another site and check that the app is not left.
 
 For the base-path run set `<base href="/myapp/" />` in `wwwroot/index.html`, serve with
 `MSYS_NO_PATHCONV=1 dotnet run ... --urls http://localhost:5198 -- --pathbase=/myapp` (the dev server's `--pathbase`

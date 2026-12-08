@@ -2,10 +2,10 @@
 //   node tools/verify.mjs http://localhost:5199/
 // For the base-path variant serve with `--pathbase=/myapp` and a <base href="/myapp/"> and pass .../myapp/.
 // Exits non-zero if any check fails. Needs Chrome (set CHROME_PATH if it is not the default location).
-// 104 assertions: 26 for navigation and rendering, 33 for guards, loaders, redirects and error states, 37 for the title,
+// 108 assertions: 26 for navigation and rendering, 33 for guards, loaders, redirects and error states, 37 for the title,
 // announcement, focus, scroll, route links and breadcrumb (the last 7 with the content in a scrolling container; the focus
-// ones include a page without a heading next to a layout that carries a permanent role="alert") and 8 for the module's
-// handling of a bad focus selector, scroll container or fragment.
+// ones include a page without a heading next to a layout that carries a permanent role="alert") 8 for the module's
+// handling of a bad focus selector, scroll container or fragment and 4 for a crafted returnUrl on the login page.
 import { launch, sleep, waitFor } from './cdp.mjs';
 
 const url = process.argv[2] ?? 'http://localhost:5199/';
@@ -484,6 +484,17 @@ try {
     await page.evaluate(`history.back(); return true;`);
   }, 900);
   check('back to a page whose container was never scrolled lands the container at the top', await containerTop(), 0);
+
+  // ---- a crafted returnUrl on the login page ---------------------------------------------------------------------------
+
+  // The browser reads all four as another site: "\" counts as "/" and a tab is dropped.
+  for (const crafted of ['https://example.com/', '//example.com/', '/\\example.com/', '/\t/example.com/']) {
+    await page.navigate(new URL('login?returnUrl=' + encodeURIComponent(crafted), url).href);
+    await waitFor(page, `document.getElementById('btn-login-user') !== null`);
+    await click('btn-login-user');
+    await sleep(800);
+    check(`signing in with returnUrl ${JSON.stringify(crafted)} stays in the app`, await page.evaluate(`return location.href;`), new URL('.', url).href);
+  }
 
   // The flaky loader and the redirect loop are logged as errors on purpose; anything else is a problem.
   const expected = /the loader of level|redirected in a loop/;
