@@ -451,6 +451,8 @@ Timing and limits:
 
 #### View transitions
 
+For pages that move while both are live, can be interrupted and can be swiped back, see [Live transitions](transitions.md) instead.
+
 Set `o.ViewTransitions.Enabled = true` (off by default). A navigation that changes the page then runs inside the browser's `document.startViewTransition`. The browser keeps a picture of the old page while the new one renders, then cross-fades to it.
 
 **Choosing a transition per route.** Name it where the route is declared:

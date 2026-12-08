@@ -20,6 +20,7 @@ Each command below runs from the repository root and needs the .NET 11 SDK.
 | Every route on its page with `@page` and attributes, plus generated typed helpers | [Bookshop with page attributes](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Pages) | `dotnet run --project samples/Routes/Pages` |
 | Every route written as markup inside the router | [Bookshop with markup routes](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Markup) | `dotnet run --project samples/Routes/Markup` |
 | Deferred values and result streams from a slow API: fallbacks, retry, cancellation | [Streaming](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/Streaming) | `dotnet run --project samples/Features/Streaming/Api` |
+| Live transitions with swipe-back, springs and a playground | [Fluid transitions](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/FluidTransitions) | `dotnet run --project samples/Features/FluidTransitions` |
 | Pages that slide like a phone app's, forward and back | [Mobile transitions](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/MobileTransitions) | `dotnet run --project samples/Features/MobileTransitions` |
 | An app switched from the built-in `Router`, before and after | [Migration](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/Migration) | `dotnet run --project samples/Features/Migration/After` |
 

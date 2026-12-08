@@ -1,0 +1,27 @@
+@inherits LayoutComponentBase
+
+<SampleShell Title="Fluid transitions" Folder="samples/Features/FluidTransitions">
+    <TryThis>
+        <ul>
+            <li>Open a person, then drag from the left edge of the screen. Let go early, or flick.</li>
+            <li>Press Back, here or in the browser, while a screen is still moving: it turns around.</li>
+            <li>Type a note, go to the next person and swipe back: the note is still there.</li>
+            <li>In "New message", type something and try to leave.</li>
+        </ul>
+    </TryThis>
+    <ChildContent>
+        <div class="demo">
+            <div class="phone" dir="@(_rtl ? "rtl" : "ltr")">
+                <div class="phone-bar">
+                    @if (CanGoBack)
+                    {
+                        <button type="button" class="phone-back" data-testid="back" @onclick="BackAsync">Back</button>
+                    }
+                    <strong>Directory</strong>
+                </div>
+                <div class="phone-screen mr-fill">@Body</div>
+            </div>
+            <Playground RightToLeftChanged="rtl => _rtl = rtl" />
+        </div>
+    </ChildContent>
+</SampleShell>

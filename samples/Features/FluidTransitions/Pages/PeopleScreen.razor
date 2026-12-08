@@ -1,0 +1,13 @@
+<h1>People</h1>
+<ul class="rows">
+    <li><RouteLink Route="compose" data-testid="compose">New message</RouteLink></li>
+    <li><RouteLink Route="slow" data-testid="slow">Slow report (loads for a second)</RouteLink></li>
+    @foreach (var person in Directory.All)
+    {
+        <li>
+            <RouteLink Route="person" Parameters="@(new { id = person.Id })" data-testid="@($"person-{person.Id}")">
+                @person.Name <small>@person.Role</small>
+            </RouteLink>
+        </li>
+    }
+</ul>

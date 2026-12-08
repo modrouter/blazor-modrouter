@@ -28,6 +28,15 @@ public sealed class ModNavigationOptions
     /// </summary>
     public string? HistoryState { get; init; }
 
+    /// <summary>
+    /// The live transition of this navigation (<c>ModRouterOptions.Transitions</c>), over the route's, the outlet's and the
+    /// app's. <c>"none"</c> switches at once.
+    /// </summary>
+    public string? Transition { get; init; }
+
+    /// <summary>Which way the transition plays; <see cref="NavigationTransitionDirection.Auto"/> reads the browser history.</summary>
+    public NavigationTransitionDirection TransitionDirection { get; init; }
+
     internal NavigationCompletion? Completion { get; init; }
 
     /// <summary>A copy of these options that also settles <paramref name="completion"/> when the navigation ends.</summary>
@@ -39,6 +48,8 @@ public sealed class ModNavigationOptions
         ReplaceHistory = ReplaceHistory,
         ForceLoad = ForceLoad,
         HistoryState = HistoryState,
+        Transition = Transition,
+        TransitionDirection = TransitionDirection,
         Completion = completion,
     };
 }

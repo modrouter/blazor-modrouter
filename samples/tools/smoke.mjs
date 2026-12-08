@@ -459,6 +459,171 @@ function phoneApp(page, url) {
 const push = ['push-in', 'push-under'];
 const pop = ['pop-out', 'pop-reveal'];
 
+// Live transitions: what is on screen is read from the wrappers, and the drag is real mouse and touch input.
+async function fluid(page, url, check) {
+  const { evaluate, path, open } = drive(page, url);
+  const pages = (outlet = 0) => evaluate(`return [...document.querySelectorAll('[data-mr-outlet="${outlet}"] > [data-mr-page]')].map(e => e.dataset.mrPage + ':' + (e.querySelector('h1')?.textContent.trim() ?? ''));`);
+  const idle = () => waitFor(page, `[...document.querySelectorAll('.mr-transition-host')].every(h => (h.dataset.mrState ?? 'idle') === 'idle') && !document.querySelector('[data-mr-page="leaving"]') && !document.getAnimations().some(a => a.effect?.target?.closest('.mr-transition-host') && a.constructor.name === 'Animation')`);
+  const tap = async (id, then) => { await evaluate(`${sel(id)}.click(); return true;`); await waitFor(page, then); };
+  const heading = name => `document.querySelector('[data-mr-page="active"] h1')?.textContent.trim() === '${name}'`;
+  const box = () => evaluate(`const b = document.querySelector('[data-mr-outlet="0"]').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height };`);
+  const mouse = (type, x, y) => page.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  const touch = (type, x, y) => page.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  // From the edge to `to` of the width in `steps` moves `pause` ms apart, then lift.
+  async function drag(send, names, to, steps, pause, hold = 0) {
+    const b = await box();
+    const y = b.y + b.h * 0.6;
+    await send(names[0], b.x + 6, y);
+    for (let i = 1; i <= steps; i++) {
+      await send(names[1], b.x + 6 + b.w * to * i / steps, y);
+      await sleep(pause);
+    }
+    await sleep(hold);
+    await send(names[2], b.x + 6 + b.w * to, y);
+  }
+  const byMouse = (...args) => drag(mouse, ['mousePressed', 'mouseMoved', 'mouseReleased'], ...args);
+  const byTouch = (...args) => drag(touch, ['touchStart', 'touchMove', 'touchEnd'], ...args);
+
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 900, deviceScaleFactor: 1, mobile: false });
+  await open('/');
+  await evaluate(`window.__states = []; document.addEventListener('mr:transition', e => window.__states.push(e.detail.state)); return true;`);
+  await sleep(500);
+
+  await evaluate(`${sel('person-1')}.click(); return true;`);
+  await waitFor(page, `document.querySelector('[data-mr-page="leaving"]') !== null && document.getAnimations().length > 0`);
+  await sleep(120);
+  const mid = await evaluate(`const x = s => new DOMMatrix(getComputedStyle(document.querySelector(s)).transform).m41;
+    return [x('[data-mr-outlet="0"] > [data-mr-page="active"]'), x('[data-mr-outlet="0"] > [data-mr-page="leaving"]'), Number(getComputedStyle(document.querySelector('[data-mr-outlet="0"] > .mr-dim')).opacity)];`);
+  check('forward: the new page comes from the right, the old one gives way left and dims', [mid[0] > 0, mid[1] < 0, mid[2] > 0], [true, true, true]);
+  await idle();
+  check('then the list waits hidden for a swipe', await pages(), ['previous:People', 'active:Ada Lovelace']);
+  check('and nothing of the animation is left on the page', await evaluate(`const e = document.querySelector('[data-mr-page="active"]'); return [getComputedStyle(e).transform, getComputedStyle(e).opacity];`), ['none', '1']);
+
+  await byMouse(0.2, 8, 40, 200);
+  await sleep(100);
+  await idle();
+  check('a short slow drag springs back', [await path(), await pages()], ['/people/1', ['previous:People', 'active:Ada Lovelace']]);
+  check('and the hidden page is hidden again', await evaluate(`return getComputedStyle(document.querySelector('[data-mr-page="previous"]')).visibility;`), 'hidden');
+
+  await byMouse(0.7, 10, 30, 150);
+  await waitFor(page, `location.pathname === '/'`);
+  await idle();
+  check('a long drag goes back, once', [await pages(), await evaluate(`return history.state?._index ?? 0;`)], [['active:People'], 0]);
+
+  await tap('person-2', heading('Grace Hopper'));
+  await idle();
+  await byMouse(0.25, 3, 8);
+  await waitFor(page, `location.pathname === '/'`);
+  await idle();
+  check('a flick goes back from a short way', await pages(), ['active:People']);
+
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await tap('person-3', heading('Alan Turing'));
+  await idle();
+  await byTouch(0.7, 8, 20, 100);
+  await waitFor(page, `location.pathname === '/'`);
+  await idle();
+  check('a finger goes back too', await pages(), ['active:People']);
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+
+  await tap('person-1', heading('Ada Lovelace'));
+  await evaluate(`const n = ${sel('note')}; n.value = 'kept'; n.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
+  await idle();
+  await tap('next', heading('Grace Hopper'));
+  await idle();
+  await evaluate(`history.back(); return true;`);
+  await waitFor(page, `location.pathname === '/people/1'`);
+  await idle();
+  check('browser Back returns to the same instance', await evaluate(`return document.querySelector('[data-mr-page="active"] [data-testid="note"]').value;`), 'kept');
+  await evaluate(`history.forward(); return true;`);
+  await waitFor(page, heading('Grace Hopper'));
+  await idle();
+  check('and Forward goes forward', await path(), '/people/2');
+
+  await evaluate(`${sel('back')}.click(); return true;`);
+  await waitFor(page, `location.pathname === '/people/1'`);
+  await idle();
+
+  await evaluate(`document.querySelector('[data-mr-page="active"] [data-testid="tab-activity"]').click(); return true;`);
+  await waitFor(page, `location.pathname === '/people/1/activity' && document.getAnimations().length > 0`);
+  check('a tab moves only the tabs', await evaluate(`return [...new Set(document.getAnimations().map(a => a.effect.target.closest('.mr-transition-host')?.dataset.mrOutlet).filter(Boolean))].join();`), '1');
+  await idle();
+
+  // Back while still going forward.
+  await open('/');
+  await sleep(400);
+  await tap('person-4', heading('Katherine Johnson'));
+  await sleep(150);
+  await evaluate(`history.back(); return true;`);
+  await sleep(40);
+  const turning = await evaluate(`const e = document.querySelector('[data-mr-outlet="0"] > [data-mr-id="2"]'); return e ? new DOMMatrix(getComputedStyle(e).transform).m41 : -1;`);
+  check('Back during a push turns it around from where it is', turning > 0, true);
+  await idle();
+  check('and ends on the list', [await path(), (await pages()).filter(p => p.startsWith('active'))], ['/', ['active:People']]);
+
+  await tap('person-1', heading('Ada Lovelace'));
+  await idle();
+  await tap('rapid', heading('Katherine Johnson'));
+  await idle();
+  check('navigations that overtake each other end on the last, with nothing left over',
+    [await path(), (await pages()).filter(p => !p.startsWith('previous') && !p.startsWith('retained'))], ['/people/4', ['active:Katherine Johnson']]);
+  check('no more than the retained pages stay mounted', (await pages()).length <= 4, true);
+
+  await open('/');
+  await sleep(400);
+  await tap('compose', heading('New message'));
+  await idle();
+  await evaluate(`const m = ${sel('message')}; m.value = 'draft'; m.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
+  await byMouse(0.7, 10, 20, 100);
+  await waitFor(page, `${sel('ask')} !== null`);
+  await sleep(1500);
+  await idle();
+  check('a swipe the guard holds springs back and shows the question', [await path(), await evaluate(`return getComputedStyle(document.querySelector('[data-mr-page="active"]')).transform;`)], ['/compose', 'none']);
+  await tap('keep', `${sel('ask')} === null`);
+  await sleep(300);
+  check('keeping the draft stays', [await path(), await evaluate(`return ${sel('message')}.value;`)], ['/compose', 'draft']);
+  await evaluate(`const m = ${sel('message')}; m.value = ''; m.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
+
+  await open('/people/5');
+  await sleep(500);
+  await byMouse(0.7, 10, 20, 100);
+  await sleep(500);
+  check('opened straight on a screen there is nothing to swipe to', await path(), '/people/5');
+
+  await evaluate(`${sel('rtl')}.click(); return true;`);
+  await open('/');
+  await sleep(300);
+  await evaluate(`${sel('rtl')}.click(); return true;`);
+  await tap('person-1', heading('Ada Lovelace'));
+  await idle();
+  {
+    const b = await box();
+    const y = b.y + b.h * 0.6;
+    await mouse('mousePressed', b.x + b.w - 6, y);
+    for (let i = 1; i <= 10; i++) { await mouse('mouseMoved', b.x + b.w - 6 - b.w * 0.07 * i, y); await sleep(20); }
+    await mouse('mouseReleased', b.x + b.w - 6 - b.w * 0.7, y);
+  }
+  await waitFor(page, `location.pathname === '/'`);
+  await idle();
+  check('right to left, the swipe starts at the right edge', await pages(), ['active:People']);
+
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await evaluate(`window.__moved = 0; const animate = Element.prototype.animate; Element.prototype.animate = function (k, o) { window.__moved = Math.max(window.__moved, o.duration); return animate.call(this, k, o); }; return true;`);
+  await tap('person-2', heading('Grace Hopper'));
+  await idle();
+  check('with reduced motion screens change at once', await evaluate(`return window.__moved;`), 0);
+  await page.send('Emulation.setEmulatedMedia', { features: [] });
+
+  for (let i = 0; i < 5; i++) {
+    await evaluate(`history.back(); return true;`);
+    await waitFor(page, `location.pathname === '/'`);
+    await idle();
+    await tap('person-1', heading('Ada Lovelace'));
+    await idle();
+  }
+  check('outlets that went away took their listeners with them', await evaluate(`const m = await import(new URL('_content/ModRouter/mod-router-transitions.js', document.baseURI).href); return m.attachedCount() <= 2;`), true);
+}
+
 async function mobileScreens(page, url, check) {
   const { evaluate, path, text, present, tap, ran, history, start } = phoneApp(page, url);
 
@@ -651,6 +816,7 @@ const samples = [
   { name: 'mobile', project: 'samples/Features/MobileTransitions', port: 5308, checks: mobile },
   { name: 'migration-before', project: 'samples/Features/Migration/Before', port: 5309, checks: migrationBefore },
   { name: 'migration-after', project: 'samples/Features/Migration/After', port: 5310, checks: migrationAfter },
+  { name: 'fluid', project: 'samples/Features/FluidTransitions', port: 5311, checks: fluid },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.

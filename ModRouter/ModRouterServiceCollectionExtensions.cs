@@ -47,6 +47,9 @@ public sealed class ModRouterOptions
     /// <summary>Animate the change between pages with the browser's View Transitions API. Off by default.</summary>
     public ViewTransitionOptions ViewTransitions { get; } = new();
 
+    /// <summary>Move the old and the new page together, interruptibly and with optional swipe-back. Off by default.</summary>
+    public NavigationTransitionOptions Transitions { get; } = new();
+
     /// <summary>The assemblies whose <c>@page</c> components are discovered at startup, after the fluent routes (see <c>RouteMap.AddPages</c>).</summary>
     public PageAssemblyCollection Pages { get; } = new();
 
@@ -99,6 +102,13 @@ public static class ModRouterServiceCollectionExtensions
             throw new ArgumentException("ModRouterOptions.ViewTransitions.Timeout must be positive.", nameof(configure));
         }
 
+        options.Transitions.Validate();
+
+        if (options.Transitions.Enabled && options.ViewTransitions.Enabled)
+        {
+            throw new ArgumentException("ModRouterOptions.Transitions and ModRouterOptions.ViewTransitions cannot both be enabled.", nameof(configure));
+        }
+
         if (options.Focus.Timeout < TimeSpan.Zero)
         {
             throw new ArgumentException("ModRouterOptions.Focus.Timeout cannot be negative.", nameof(configure));
@@ -146,6 +156,7 @@ public static class ModRouterServiceCollectionExtensions
         services.AddScoped<RouteStateStore>();
         services.AddScoped<RouteComponentRegistry>();
         services.AddScoped<LoaderCache>();
+        services.AddScoped<TransitionRuntime>();
         services.AddScoped<RouterDiagnostics>();
         services.AddScoped<NavigationCoordinator>();
         services.AddScoped<INavigationService, NavigationService>();

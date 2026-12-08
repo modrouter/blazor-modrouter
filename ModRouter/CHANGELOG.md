@@ -3,6 +3,19 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
+## Unreleased
+
+Live page transitions with swipe-back. No API breaks, and nothing changes for an app that does not turn them on.
+
+### Added
+
+- **[Live transitions](docs/transitions.md)** (`ModRouterOptions.Transitions`, off by default). The old and the new page are both
+  mounted and move together, a transition can be turned around while it runs, and the visitor can swipe back. Presets `ios`,
+  `slide`, `fade`, `slide-up` and `scale-fade`, your own through `registerTransition`, a curve or a spring, and reduced-motion
+  support. `ModNavigationOptions.Transition` and `TransitionDirection` choose for one navigation, and `ModRouterOutlet` takes
+  `Transition` and `EnableSwipeBack`. A new static asset, `mod-router-transitions.js`, and new `--mr-*` variables in
+  `mod-router.css`.
+
 ## 0.1.0-preview.9
 
 Per-route page transitions, and a fix so that view transitions show the old page on WebAssembly. No API breaks.

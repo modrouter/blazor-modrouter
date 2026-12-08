@@ -1,0 +1,26 @@
+@if (Person is { } person)
+{
+    <h1 data-testid="person-name">@person.Name</h1>
+    <nav class="tabs">
+        <RouteLink Route="about" Parameters="@(new { id = Id })" Match="RouteLinkMatch.Exact" data-testid="tab-about">About</RouteLink>
+        <RouteLink Route="activity" Parameters="@(new { id = Id })" data-testid="tab-activity">Activity</RouteLink>
+    </nav>
+    <div class="tab-body">
+        <ModRouterOutlet Transition="slide" />
+    </div>
+    <label class="note">Your note <input data-testid="note" @bind="_note" @bind:event="oninput" /></label>
+    <p>
+        <button type="button" data-testid="next" @onclick="Next">Next person</button>
+        <button type="button" data-testid="rapid" @onclick="RapidAsync">Three screens at once</button>
+    </p>
+    <div class="strip" data-mr-no-swipe>
+        @foreach (var other in Directory.All)
+        {
+            <span>@other.Name</span>
+        }
+    </div>
+}
+else
+{
+    <h1>No such person</h1>
+}

@@ -1,0 +1,10 @@
+<h1>New message</h1>
+<textarea data-testid="message" rows="5" @bind="_message" @bind:event="oninput"></textarea>
+@if (_asking)
+{
+    <div class="ask" role="alert" data-testid="ask">
+        <p>Discard the message?</p>
+        <button type="button" data-testid="discard" @onclick="() => Answer(true)">Discard</button>
+        <button type="button" data-testid="keep" @onclick="() => Answer(false)">Keep writing</button>
+    </div>
+}

@@ -14,6 +14,7 @@ const runs = [
   ['the pages and markup route sources', 'verify-modes.mjs', ['all']],
   ['the compatibility layer', 'verify-compat.mjs', []],
   ['per-route page transitions', 'verify-transitions.mjs', []],
+  ['the arithmetic of live transitions', 'test-transitions.mjs', []],
 ];
 
 const failed = [];

@@ -219,3 +219,59 @@ html[data-mod-transition="lift"][data-mod-direction="back"]::view-transition-new
 @keyframes mod-slide-out-right { to { opacity: 0; transform: translateX(24px); } }
 @keyframes mod-lift-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 @keyframes mod-lift-out { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+/* Live page transitions (ModRouterOptions.Transitions). Override the tokens on :root, or on one .mr-transition-host. */
+:root {
+    --mr-motion-instant: 100ms;
+    --mr-motion-fast: 180ms;
+    --mr-motion-normal: 280ms;
+    --mr-motion-slow: 400ms;
+    --mr-motion-navigation: 450ms;
+    --mr-ease-standard: cubic-bezier(.2, 0, 0, 1);
+    --mr-ease-enter: cubic-bezier(.16, 1, .3, 1);
+    --mr-ease-exit: cubic-bezier(.4, 0, 1, 1);
+    --mr-ease-swipe: cubic-bezier(.32, .72, 0, 1);
+    --mr-ease-spring: cubic-bezier(.22, 1, .36, 1);
+    --mr-ease-bounce: cubic-bezier(.34, 1.12, .64, 1);
+    /* Springs sampled into linear(): for --mr-ease-swipe, or ModRouterOptions.Transitions.Easing. */
+    --mr-ease-spring-smooth: var(--mr-ease-spring);
+    --mr-ease-spring-bouncy: var(--mr-ease-bounce);
+    --mr-navigation-parallax: 30%;
+    --mr-navigation-dimming: 0.15;
+    --mr-navigation-shadow: -8px 0 24px rgb(0 0 0 / 12%);
+    --mr-page-background: Canvas;
+}
+
+@supports (animation-timing-function: linear(0, 0.5, 1)) {
+    :root {
+        --mr-ease-spring-smooth: linear(0, 0.063 5%, 0.191 10%, 0.468 20%, 0.683 30%, 0.823 40%, 0.905 50%, 0.951 60%, 0.976 70%, 0.989 80%, 0.996 90%, 1);
+        --mr-ease-spring-bouncy: linear(0, 0.10 5%, 0.32 10%, 0.56 15%, 0.77 20%, 0.92 25%, 1.005 30%, 1.045 35%, 1.05 40%, 1.037 45%, 1.02 50%, 1.006 60%, 0.998 70%, 1);
+    }
+}
+
+.mr-dim { background: #000; }
+
+.mr-shadow { box-shadow: var(--mr-navigation-shadow); }
+
+[dir="rtl"] .mr-shadow { box-shadow: 8px 0 24px rgb(0 0 0 / 12%); }
+
+/* Only while they move: opaque, so the top page hides the one under it, and on their own layer. */
+.mr-moving {
+    background-color: var(--mr-page-background);
+    will-change: transform;
+}
+
+/* A host with a fixed height whose pages each scroll on their own, as screens of a phone app do. Each page keeps its
+   scroll position while it waits hidden. Put the class on the element around the outlet. */
+.mr-fill > .mr-transition-host {
+    height: 100%;
+    overflow: hidden;
+}
+
+.mr-fill > .mr-transition-host > .mr-page {
+    position: absolute !important;
+    inset: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    background-color: var(--mr-page-background);
+}
