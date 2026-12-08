@@ -2,7 +2,7 @@
 
 Guards, loaders, redirects and error states, route links, breadcrumbs, the document title, focus and scroll. Back to the [README](../README.md).
 
-**See it running:** deferred values and result streams in the [streaming sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/Streaming) ([all samples](samples.md)).
+**See it running:** deferred values and result streams in the [streaming sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/Streaming); view transitions in the [mobile transitions sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/MobileTransitions) ([all samples](samples.md)).
 
 ## Guards, loaders, redirects and error states
 

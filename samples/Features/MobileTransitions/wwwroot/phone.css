@@ -95,11 +95,28 @@ html[data-mod-transition="push"]::view-transition-new(screen) {
 html[data-mod-transition="push"]::view-transition-new(screen) { animation-name: push-in; }
 html[data-mod-transition="push"]::view-transition-old(screen) { animation-name: push-under; }
 
-/* Back: the screen on top is the one leaving. */
-html[data-mod-transition="push"][data-mod-direction="back"]::view-transition-old(screen) { animation-name: pop-out; z-index: 1; }
-html[data-mod-transition="push"][data-mod-direction="back"]::view-transition-new(screen) { animation-name: pop-reveal; }
+/* Back: the screen on top is the one leaving. data-up is the sample's own, for going up from a deep link (back.js). */
+html[data-mod-transition="push"]:is([data-mod-direction="back"], [data-up])::view-transition-old(screen) { animation-name: pop-out; z-index: 1; }
+html[data-mod-transition="push"]:is([data-mod-direction="back"], [data-up])::view-transition-new(screen) { animation-name: pop-reveal; }
 
 @keyframes push-in { from { transform: translateX(100%); } }
 @keyframes push-under { to { transform: translateX(-30%); filter: brightness(0.7); } }
 @keyframes pop-out { to { transform: translateX(100%); } }
 @keyframes pop-reveal { from { transform: translateX(-30%); filter: brightness(0.7); } }
+
+/* On a phone the app is the whole window, and the sample page around it is out of the way. */
+@media (max-width: 30rem) {
+    :root { --phone-radius: 0px; }
+
+    .sample { max-width: none; padding: 0; }
+    .sample-header, .sample-try, .sample-readout { display: none; }
+    .sample-main { min-height: 0; }
+
+    .phone {
+        height: 100dvh;
+        margin: 0;
+        border: 0;
+    }
+
+    .phone-bar { padding-top: env(safe-area-inset-top); }
+}

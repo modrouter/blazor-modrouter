@@ -444,9 +444,48 @@ async function mobileScreens(page, url, check) {
   await page.send('Emulation.setEmulatedMedia', { features: [] });
 }
 
+async function mobilePhone(page, url, check) {
+  const { evaluate, path, text, present, tap, ran, start } = phoneApp(page, url);
+
+  await start('/shelves/voyages/2/author');
+  const entries = await evaluate(`return window.history.length;`);
+  await tap('back');
+  check('opened deep, Back goes up and looks like going back', [await path(), await ran(), await evaluate(`return window.history.length;`)], ['/shelves/voyages/2', pop, entries]);
+  check('and the picture that leaves is the screen you were on', await evaluate(`return window.__runs.at(-1)?.old ?? null;`), 'Jules Verne');
+  await tap('back');
+  check('and up again, not back to where it was', await path(), '/shelves/voyages');
+  check('the mark for going up is gone', await evaluate(`return document.documentElement.hasAttribute('data-up');`), false);
+  await tap('back');
+  check('up to the shelves', [await path(), await present('back')], ['/', false]);
+  await tap('shelf-gothic');
+  check('a link after going up slides forward', await ran(), push);
+
+  await start('/shelves/nope');
+  check('an unknown shelf says so', await text('no-shelf'), 'No such shelf');
+  await start('/shelves/gothic/2');
+  check('a book from another shelf says so', await text('no-book'), 'No such book on this shelf');
+  await tap('back');
+  check('and Back still works there', await path(), '/shelves/gothic');
+
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 260, deviceScaleFactor: 1, mobile: true });
+  await start('/shelves/gothic/1');
+  check('on a phone the app is the whole window', await evaluate(`const phone = document.querySelector('.phone').getBoundingClientRect(); return [Math.round(phone.width), Math.round(phone.height), document.documentElement.scrollWidth, getComputedStyle(document.querySelector('.sample-header')).display];`), [375, 260, 375, 'none']);
+
+  const scrolled = () => evaluate(`return Math.round(document.querySelector('.phone-screen').scrollTop);`);
+  await evaluate(`document.querySelector('.phone-screen').scrollTop = 60; return true;`);
+  await sleep(300);
+  const at = await scrolled();
+  await tap('author-link');
+  check('a new screen starts at the top', [at > 0, await scrolled()], [true, 0]);
+  await tap('back');
+  check('and Back returns to the same place', await scrolled(), at);
+  await page.send('Emulation.clearDeviceMetricsOverride');
+}
+
 async function mobile(page, url, check) {
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: screenRecorder });
   await mobileScreens(page, url, check);
+  await mobilePhone(page, url, check);
 }
 
 const samples = [
