@@ -1,0 +1,24 @@
+<h1>Search every branch</h1>
+<form @onsubmit="Go" @onsubmit:preventDefault>
+    <input data-testid="search-text" aria-label="Title, author or branch" placeholder="Title, author or branch" @bind="_words" @bind:event="oninput" />
+    <button type="submit" data-testid="search-go">Search</button>
+    <label><input type="checkbox" data-testid="search-break" @bind="_breaks" /> Break part way</label>
+</form>
+
+@if (Request.Words is not null)
+{
+    <p><ResultCount Hits="Hits" /></p>
+    <ModStream T="Hit" Name="hits">
+        <Fallback><p class="sample-pending" data-testid="search-fallback"><small>Fallback:</small> searching the shelves…</p></Fallback>
+        <ItemTemplate Context="hit">
+            <p data-testid="hit"><RouteLink Route="book" Parameters="@(new { id = hit.BookId })">@hit.Title</RouteLink> · @hit.Branch</p>
+        </ItemTemplate>
+        <InProgress><p class="sample-pending" data-testid="search-more"><small>InProgress:</small> still searching…</p></InProgress>
+        <Empty><p data-testid="search-empty"><small>Empty:</small> no branch has that.</p></Empty>
+        <Error Context="error"><p role="alert" data-testid="search-error"><small>Error:</small> the search broke off. These are the books found before it did.</p></Error>
+    </ModStream>
+}
+else
+{
+    <p>Leave the box empty and press Search to see everything.</p>
+}

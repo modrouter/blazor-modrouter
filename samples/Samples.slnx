@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/Libraries/">
+    <Project Path="../ModRouter/ModRouter.csproj" />
+    <Project Path="../ModRouter.Server/ModRouter.Server.csproj" />
+    <Project Path="../ModRouter.DevTools/ModRouter.DevTools.csproj" />
+  </Folder>
+  <Project Path="Crm/ModRouter.Crm.csproj" />
+  <Project Path="Features/Migration/After/ModRouter.Samples.Migration.After.csproj" />
+  <Project Path="Features/Migration/Before/ModRouter.Samples.Migration.Before.csproj" />
+  <Project Path="Features/MobileTransitions/ModRouter.Samples.MobileTransitions.csproj" />
+  <Project Path="Features/Streaming/Api/ModRouter.Samples.Streaming.Api.csproj" />
+  <Project Path="Features/Streaming/Client/ModRouter.Samples.Streaming.csproj" />
+  <Project Path="Hosting/Auto/Client/ModRouter.Samples.Auto.Client.csproj" />
+  <Project Path="Hosting/Auto/Server/ModRouter.Samples.Auto.csproj" />
+  <Project Path="Hosting/Server/ModRouter.Samples.Server.csproj" />
+  <Project Path="Hosting/StaticSsr/ModRouter.Samples.StaticSsr.csproj" />
+  <Project Path="Hosting/WebAssembly/ModRouter.Samples.WebAssembly.csproj" />
+  <Project Path="Routes/Fluent/ModRouter.Samples.FluentRoutes.csproj" />
+  <Project Path="Routes/Markup/ModRouter.Samples.MarkupRoutes.csproj" />
+  <Project Path="Routes/Pages/ModRouter.Samples.PageRoutes.csproj" />
+  <Project Path="Shared/ModRouter.Samples.Shared.csproj" />
+</Solution>

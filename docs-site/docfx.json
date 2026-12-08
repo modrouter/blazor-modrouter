@@ -25,7 +25,8 @@
           "toc.yml",
           "api/index.md",
           "api/**.yml",
-          "ModRouter/toc.yml"
+          "ModRouter/toc.yml",
+          "ModRouter.Sample/README.md"
         ]
       },
       {
@@ -33,8 +34,7 @@
         "files": [
           "ModRouter/README.md",
           "ModRouter/CHANGELOG.md",
-          "ModRouter/docs/**.md",
-          "ModRouter.Sample/README.md"
+          "ModRouter/docs/**.md"
         ]
       }
     ],

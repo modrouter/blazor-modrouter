@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<!-- What the samples share: the look, the shell, the bookshop data and a fake sign-in. It declares no routes, guards or
+	     loaders: those are what a sample is there to show, so each sample owns them. -->
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\ModRouter\ModRouter.csproj" />
+		<ProjectReference Include="..\..\ModRouter.DevTools\ModRouter.DevTools.csproj" />
+	</ItemGroup>
+</Project>

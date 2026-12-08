@@ -1,0 +1,31 @@
+<div class="sample" data-interactive="@RendererInfo.IsInteractive">
+    @if (UsesModRouter)
+    {
+        <ModNavigationIndicator />
+    }
+    <header class="sample-header">
+        <strong class="sample-title">@Title</strong>
+        <nav class="sample-nav">@Nav</nav>
+        <a class="sample-source" href="@SourceUrl" target="_blank" rel="noopener">Source</a>
+    </header>
+    @if (TryThis is not null)
+    {
+        <aside class="sample-try">
+            <strong>What to try</strong>
+            @TryThis
+        </aside>
+    }
+    <main class="sample-main">@ChildContent</main>
+    @if (UsesModRouter)
+    {
+        <RouteReadout />
+    }
+    else
+    {
+        <p class="sample-readout">Router: <code data-testid="route-readout">the built-in Blazor Router</code></p>
+    }
+</div>
+@if (UsesModRouter)
+{
+    <ModRouteInspector />
+}

@@ -13,7 +13,7 @@ By the end you will have used a route table, parameters, nested routes, the quer
 ```bash
 git clone https://github.com/modrouter/blazor-modrouter.git
 cd blazor-modrouter
-dotnet run --project ModRouter.Crm --urls http://localhost:5401
+dotnet run --project samples/Crm --urls http://localhost:5401
 ```
 
 ## How each lesson works

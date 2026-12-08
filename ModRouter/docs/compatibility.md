@@ -2,6 +2,8 @@
 
 The drop-in layer over the built-in Router and the compatibility matrix. Back to the [README](../README.md).
 
+**See it running:** one app before and after the switch, in the [migration sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/Migration) ([all samples](samples.md)).
+
 ## Compatibility with the built-in Router
 
 `ModRouter.Compatibility` holds drop-in replacements for the built-in `Router`, `RouteView` and `AuthorizeRouteView`, with the built-in's parameter names. Migrating a site is a mechanical edit of `App.razor`: change the two opening and two closing tag names to their **fully qualified** form. Parameters, the `Found`/`NotAuthorized`/`NotFound` fragments, `context`, `routeData` and `App.razor.cs` stay as they are.

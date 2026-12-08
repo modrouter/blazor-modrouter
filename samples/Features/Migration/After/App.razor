@@ -1,0 +1,20 @@
+<CascadingAuthenticationState>
+    <ModRouter.Compatibility.Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(NotFoundPage)">
+        <Found Context="routeData">
+            <ModRouter.Compatibility.AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                <NotAuthorized>
+                    @if (context.User.Identity?.IsAuthenticated != true)
+                    {
+                        <RedirectToSignIn />
+                    }
+                    else
+                    {
+                        <h1>Librarians only</h1>
+                        <p data-testid="no-entry">Your account does not have that role.</p>
+                    }
+                </NotAuthorized>
+            </ModRouter.Compatibility.AuthorizeRouteView>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+    </ModRouter.Compatibility.Router>
+</CascadingAuthenticationState>

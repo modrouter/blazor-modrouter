@@ -18,7 +18,7 @@ Fetch a page's data before it shows, defer the slow part, and cache the answer. 
 A **loader** fetches the data a route needs before its page shows. The navigation waits for it, and the old page stays on screen meanwhile. Like a guard, it is a class created with the app's services:
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 public sealed class AccountLoader(Network network) : IRouteLoader
 var id = context.Parameters.Get<int>("id");
 await network.WaitAsync(context.CancellationToken);
@@ -29,7 +29,7 @@ Pass `context.CancellationToken` to everything you await. If the visitor clicks 
 ### Attaching a loader, and caching its answer
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 .Loader<AccountLoader>()
 .CacheFor(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)))
 ```
@@ -49,7 +49,7 @@ The router keeps one value per route level and its values, so account 1 and acco
 The page gets the data through the route's data, typed:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/AccountPage.razor.cs
+// samples/Crm/Crm/Pages/AccountPage.razor.cs
 AccountView View => Data.GetRequired<AccountView>();
 ```
 
@@ -60,12 +60,12 @@ The loader is on the account route, so the tabs below it read the same data. The
 A loader can return plain data and promise more. The activity feed is slow, and the tab should not wait for it, so the Activity tab has a loader of its own that defers it:
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 .Route("activity", typeof(AccountActivityTab), name: "account-activity", title: "Activity").Loader<ActivityLoader>()
 ```
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 return ValueTask.FromResult(RouteLoadResult.Create(id).Defer("activity", LoadActivityAsync(id, network, context.LifetimeToken)));
 ```
 
@@ -76,12 +76,12 @@ That is also why the feed has its own route and loader. A result that carries de
 The tab reads the deferred value from its own route's data, and a component shows a fallback until it arrives:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/AccountActivityTab.razor.cs
+// samples/Crm/Crm/Pages/AccountActivityTab.razor.cs
 DeferredValue<IReadOnlyList<Activity>> Feed => Data.Deferred<IReadOnlyList<Activity>>("activity");
 ```
 
 ```razor
-@* ModRouter.Crm/Crm/Pages/AccountActivityTab.razor *@
+@* samples/Crm/Crm/Pages/AccountActivityTab.razor *@
 <ModDeferred T="IReadOnlyList<Activity>" Value="Feed">
 ```
 
@@ -92,12 +92,12 @@ A loader can also `Stream` values that keep arriving, and a link can start a loa
 A loader that throws commits the navigation with an error at that level. The levels above stay on screen, and the failed level shows what the root declares:
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 var account = CrmData.Account(id) ?? throw new KeyNotFoundException($"There is no account {id}. The URL matched a route, but the loader found nothing.");
 ```
 
 ```razor
-@* ModRouter.Crm/App.razor *@
+@* samples/Crm/App.razor *@
 <Error Context="error">
 ```
 
@@ -106,7 +106,7 @@ var account = CrmData.Account(id) ?? throw new KeyNotFoundException($"There is n
 ### Refreshing
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/AccountPage.razor.cs
+// samples/Crm/Crm/Pages/AccountPage.razor.cs
 async Task Refresh() => await Navigation.RevalidateAsync();
 ```
 

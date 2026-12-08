@@ -1,0 +1,17 @@
+@inherits LayoutComponentBase
+
+<SampleShell Title="Bookshop · Server" Folder="samples/Hosting/Server">
+    <Nav>
+        <RouteLink Route="home">Home</RouteLink>
+        <RouteLink Route="books" data-testid="nav-books">Books</RouteLink>
+        <RouteLink Route="account">Account</RouteLink>
+    </Nav>
+    <TryThis>
+        <ul>
+            <li>Open a book and reload: the server renders it before the page becomes interactive.</li>
+            <li>The load number does not change when the page becomes interactive: the data came across.</li>
+            <li>Open an address that does not exist and look at the status: 404.</li>
+        </ul>
+    </TryThis>
+    <ChildContent>@Body</ChildContent>
+</SampleShell>

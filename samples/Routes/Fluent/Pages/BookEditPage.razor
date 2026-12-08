@@ -1,0 +1,14 @@
+@* Closing the tab or reloading never reaches the router: this turns on the browser's own prompt instead. *@
+<NavigationLock ConfirmExternalNavigation="@Draft.IsDirty" />
+
+<p><textarea @ref="_note" data-testid="note-input" aria-label="Your note" rows="4" value="@Draft.Text" @oninput="Type"></textarea></p>
+<p><button data-testid="save-note" @onclick="Save">Save</button></p>
+
+@if (Draft.Asking)
+{
+    <div class="sample-question" role="alertdialog" aria-label="Unsaved note" data-testid="discard-prompt">
+        <p>Your note is not saved.</p>
+        <button @ref="_keep" data-testid="keep-editing" @onclick="KeepEditing">Keep editing</button>
+        <button data-testid="discard" @onclick="() => Draft.Answer(true)">Discard</button>
+    </div>
+}

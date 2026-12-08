@@ -16,7 +16,7 @@ Turn part of an address into data, and see why `/accounts/abc` matches nothing. 
 A template can have a hole, written `{name}`. The router fills it from the address. A **rule** after a colon limits what the hole accepts, and converts the value:
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 .Route("{id:int}", typeof(ContactPage), p => int.TryParse($"{p["id"]}", out var id) && CrmData.Contact(id) is { } contact ? contact.Name : $"Contact {p["id"]}", name: "contact")
 .Transition("lift"))
 ```
@@ -28,7 +28,7 @@ A template can have a hole, written `{name}`. The router fills it from the addre
 The page asks for the value with `[Parameter]`. It arrives already converted:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/ContactPage.razor.cs
+// samples/Crm/Crm/Pages/ContactPage.razor.cs
 [Parameter]
 public int Id { get; set; }
 ```
@@ -40,7 +40,7 @@ A page that is not found is still a page: the route matched, so the router calle
 A link never needs the address typed by hand. It names the route and gives the values, and the router builds the address:
 
 ```razor
-@* ModRouter.Crm/Crm/Pages/ContactPage.razor *@
+@* samples/Crm/Crm/Pages/ContactPage.razor *@
 <RouteLink Route="account-overview" Parameters="@(new { id = Contact.AccountId })" Class="crm-link text-sm">@CrmData.Account(Contact.AccountId)?.Name</RouteLink>
 ```
 

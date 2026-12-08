@@ -1,0 +1,15 @@
+@if (Author is { } author)
+{
+    <h1 data-testid="author-name">@author.Name</h1>
+    <p>In the shop:</p>
+    <ul>
+        @foreach (var book in Catalog.Books.Where(book => book.AuthorId == author.Id))
+        {
+            <li>@book.Title (@book.Year)</li>
+        }
+    </ul>
+}
+else
+{
+    <h1 data-testid="no-book">No such book on this shelf</h1>
+}

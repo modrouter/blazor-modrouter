@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
+	<ItemGroup>
+		<!-- In your own app this is the ModRouter.Server package, which brings ModRouter with it. -->
+		<ProjectReference Include="..\..\..\ModRouter.Server\ModRouter.Server.csproj" />
+		<ProjectReference Include="..\..\Shared\ModRouter.Samples.Shared.csproj" />
+	</ItemGroup>
+</Project>

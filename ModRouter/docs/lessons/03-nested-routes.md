@@ -16,7 +16,7 @@ Put a page inside a page, and see which parts of the screen survive a click. Bac
 The tabs of an account are **child routes** of the account. Their templates are relative to the parent, so `contacts` under `accounts/{id}` means `/accounts/3/contacts`:
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 .Index(typeof(AccountOverview), name: "account-overview")
 .Route("contacts", typeof(AccountContactsTab), name: "account-contacts", title: "Contacts")
 .Route("activity", typeof(AccountActivityTab), name: "account-activity", title: "Activity").Loader<ActivityLoader>()
@@ -29,7 +29,7 @@ The tabs of an account are **child routes** of the account. Their templates are 
 The lists nest too. `accounts` is a route of its own, with the list as its index and each account as a child. It renders a component that does nothing except place an outlet:
 
 ```razor
-@* ModRouter.Crm/Crm/Pages/Section.razor *@
+@* samples/Crm/Crm/Pages/Section.razor *@
 <ModRouterOutlet />
 ```
 
@@ -49,7 +49,7 @@ The address `/accounts/3/contacts` matches four routes at once. That list is the
 Every level is a component. A parent decides where its child appears by placing an outlet. The account page places the tabs and then the outlet:
 
 ```razor
-@* ModRouter.Crm/Crm/Pages/AccountPage.razor *@
+@* samples/Crm/Crm/Pages/AccountPage.razor *@
 <RouteLink Route="account-overview" Parameters="@(new { id = View.Account.Id })" Match="RouteLinkMatch.Exact" Class="crm-tab">Overview</RouteLink>
 <ModRouterOutlet />
 ```
@@ -61,7 +61,7 @@ Every level is a component. A parent decides where its child appears by placing 
 When you click from Contacts to Activity, only the deepest level changes. ModRouter keeps the account page it already has and swaps the child. So a parent can hold state, such as a loaded account or a scroll position, without losing it. A child also receives what its parent shares. The account page cascades what its loader returned, and every tab reads it:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/AccountEdit.razor.cs
+// samples/Crm/Crm/Pages/AccountEdit.razor.cs
 [CascadingParameter]
 AccountView View { get; set; } = default!;
 ```

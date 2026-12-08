@@ -19,7 +19,7 @@ In the route log, a redirect shows as two navigations, and the refused page show
 A **guard** is a small class that runs before the page appears and answers one question: may this navigation go on? It is created with the app's services, so it takes what it needs in its constructor. This one lets any signed-in visitor through and sends everyone else to the sign-in page:
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 public sealed class SignedInGuard(Session session) : IRouteGuard
 if (session.Role != Role.SignedOut)
 return ValueTask.FromResult(RouteGuardResult.Allow());
@@ -39,7 +39,7 @@ A guard answers with one of four results:
 The billing guard uses the last one. A signed-in rep is not sent anywhere; they are told why:
 
 ```csharp
-// ModRouter.Crm/Crm/Routing/RoutingClasses.cs
+// samples/Crm/Crm/Routing/RoutingClasses.cs
 public sealed class AdminOnlyGuard(Session session) : IRouteGuard
 ? RouteGuardResult.Allow()
 : RouteGuardResult.NotAuthorized("Billing is only open to admins. Switch to the Admin role in the top bar to see it."));
@@ -50,7 +50,7 @@ public sealed class AdminOnlyGuard(Session session) : IRouteGuard
 A guard belongs to the route declared just before it. Guards run parent first, so a guard on a parent covers every child. Billing adds its own, stricter guard on top of Settings':
 
 ```csharp
-// ModRouter.Crm/Crm/CrmRoutes.cs
+// samples/Crm/Crm/CrmRoutes.cs
 .Route("billing", typeof(SettingsBilling), name: "settings-billing", title: "Billing").Guard<AdminOnlyGuard>())
 .Guard<SignedInGuard>()
 ```
@@ -60,7 +60,7 @@ A guard belongs to the route declared just before it. Guards run parent first, s
 The guard puts the address the visitor wanted in the query string of the sign-in page. The sign-in page reads it, and goes there after sign-in:
 
 ```csharp
-// ModRouter.Crm/Crm/Pages/SignInPage.razor.cs
+// samples/Crm/Crm/Pages/SignInPage.razor.cs
 [Parameter, SupplyParameterFromQuery(Name = "returnUrl")]
 public string? ReturnUrl { get; set; }
 ```
@@ -72,7 +72,7 @@ It only follows a path inside the app, so a crafted link cannot send a visitor t
 `NotAuthorized` does not stop the navigation. The address changes, the levels above the denied one stay on screen, and the denied level shows what you declared in the root component:
 
 ```razor
-@* ModRouter.Crm/App.razor *@
+@* samples/Crm/App.razor *@
 <NotAuthorized Context="error">
 ```
 

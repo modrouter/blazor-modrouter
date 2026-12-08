@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "ModRouter.Samples.Migration.Before": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" },
+      "applicationUrl": "http://localhost:5309"
+    }
+  }
+}

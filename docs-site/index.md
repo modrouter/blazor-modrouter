@@ -12,6 +12,7 @@ it without rewriting its `App.razor` or its `@page` components. Targets .NET 8, 
 
 - Install: `dotnet add package ModRouter --prerelease` ([ModRouter on NuGet](https://www.nuget.org/packages/ModRouter))
 - [Sample CRM](https://modrouter.github.io/blazor-modrouter/crm/): a guided tour of the router in a browser-style frame
+- [Samples](../ModRouter/docs/samples.md): apps to run and read
 - [Getting started](../ModRouter/docs/getting-started.md): put ModRouter in an app in ten minutes
 - [Guide](../ModRouter/README.md): installation, a quick start and the documentation index
 - [API reference](api/index.md): every public type and member

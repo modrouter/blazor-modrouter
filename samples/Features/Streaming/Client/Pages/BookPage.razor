@@ -1,0 +1,45 @@
+@if (View?.Book is { } book)
+{
+    <h1 data-testid="book-title">@book.Title</h1>
+    <p>@book.Year. @book.Summary</p>
+    <p><small>That much is the critical data. Everything below is deferred.</small></p>
+    <dl class="sample-slots">
+        <dt>Author <small>2 steps</small></dt>
+        <dd>
+            <ModDeferred T="Author" Name="author">
+                <Fallback><span class="sample-pending">Asking…</span></Fallback>
+                <ChildContent Context="author"><span data-testid="author">@author.Name</span></ChildContent>
+            </ModDeferred>
+        </dd>
+        <dt>Price <small>3 steps, fails</small></dt>
+        <dd>
+            <ModDeferred T="Price" Name="price">
+                <Fallback><span class="sample-pending">Asking…</span></Fallback>
+                <ChildContent Context="price"><span data-testid="price">£@price.Amount.ToString("0.00")</span></ChildContent>
+                <Error Context="error">
+                    <span role="alert" data-testid="price-error">The price service did not answer.</span>
+                    <button data-testid="price-retry" @onclick="Retry">Try again</button>
+                </Error>
+            </ModDeferred>
+        </dd>
+        <dt>In stock <small>5 steps</small></dt>
+        <dd>
+            <ModDeferred T="Stock" Name="stock">
+                <Fallback><span class="sample-pending">Counting…</span></Fallback>
+                <ChildContent Context="stock"><span data-testid="stock">@stock.Copies on the shelf</span></ChildContent>
+            </ModDeferred>
+        </dd>
+        <dt>Reviews <small>8 steps</small></dt>
+        <dd>
+            <ModDeferred T="Reviews" Name="reviews">
+                <Fallback><span class="sample-pending">Reading…</span></Fallback>
+                <ChildContent Context="reviews"><span data-testid="reviews">@reviews.Count reviews. "@reviews.Best"</span></ChildContent>
+            </ModDeferred>
+        </dd>
+    </dl>
+}
+else if (View is not null)
+{
+    <h1 data-testid="no-book">No such book</h1>
+    <p>There is no book number @Id.</p>
+}

@@ -3,7 +3,7 @@ using Bunit;
 using ModRouter.Core.Compilation;
 using ModRouter.Core.Definitions;
 using ModRouter.Navigation;
-using ModRouter.Sample.Extra;
+using ModRouter.BrowserTests.Extra;
 using ModRouter.Test.Fixtures;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;

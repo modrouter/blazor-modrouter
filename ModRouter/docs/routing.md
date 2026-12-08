@@ -2,6 +2,8 @@
 
 The routing core: templates, constraints, precedence, the compiled table and how the router renders it. Back to the [README](../README.md).
 
+**See it running:** nested routes, an alias, a group and a redirect rule in the [fluent routes sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Fluent) ([all samples](samples.md)).
+
 ## The routing core (`Core/`)
 
 | Area | Types |
@@ -198,6 +200,6 @@ which is resolved against the base and prepared before it commits like any other
   `Continue`), `RouteNavigationContext.From` is nullable (null before the first commit) and `RouteNavigationContext.Services` is
   required. The context is named `RouteNavigationContext` (it was `NavigationContext`, which is
   CS0104-ambiguous with `Microsoft.AspNetCore.Components.Routing.NavigationContext` in a file that imports both namespaces).
-- **Verification:** `ModRouter.Sample` plus `tools/verify.mjs` check all of this in a real browser;
+- **Verification:** `ModRouter.BrowserTests` plus `tools/verify.mjs` check all of this in a real browser;
   bUnit alone cannot reproduce Blazor's navigation hooks.
 

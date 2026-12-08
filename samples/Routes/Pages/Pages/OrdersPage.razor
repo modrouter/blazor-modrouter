@@ -1,0 +1,7 @@
+@page "/orders"
+@attribute [RouteName("orders")]
+@attribute [RouteTitle("Orders")]
+@attribute [RouteGuard<SignedInGuard>]
+
+<h1>Your orders</h1>
+<p>Nothing ordered yet, @Session.UserName.</p>

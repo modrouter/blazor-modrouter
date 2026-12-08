@@ -1,0 +1,19 @@
+@if (Book is { } book)
+{
+    <h1 data-testid="book-title">@book.Title</h1>
+    <p>@book.Year</p>
+    <p>@book.Summary</p>
+    <p>About this edition: set in a plain face on cream paper, sewn rather than glued, with the notes at the back where they
+        stay out of the way of the story until you want them.</p>
+    <ul class="phone-rows">
+        <li>
+            <RouteLink Route="author" Parameters="@(new { shelf = Shelf, id = Id })" data-testid="author-link">
+                <span>@Catalog.FindAuthor(book.AuthorId)!.Name</span>
+            </RouteLink>
+        </li>
+    </ul>
+}
+else
+{
+    <h1 data-testid="no-book">No such book on this shelf</h1>
+}

@@ -1,0 +1,6 @@
+@page "/staff"
+@attribute [Authorize(Roles = "librarian")]
+
+<PageTitle>Staff</PageTitle>
+<h1>The stock room</h1>
+<p data-testid="staff">Only a librarian gets here.</p>

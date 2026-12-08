@@ -1,0 +1,15 @@
+@page "/books/{Id:int}"
+
+@if (Book is { } book)
+{
+    <PageTitle>@book.Title</PageTitle>
+    <h1 data-testid="book-title">@book.Title</h1>
+    <p>@Catalog.FindAuthor(book.AuthorId)?.Name, @book.Year</p>
+    <p>@book.Summary</p>
+}
+else
+{
+    <PageTitle>No such book</PageTitle>
+    <h1 data-testid="no-book">No such book</h1>
+    <p>There is no book number @Id.</p>
+}

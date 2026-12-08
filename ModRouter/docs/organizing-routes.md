@@ -89,7 +89,7 @@ When an assertion fails, `table.Explain("/customers/new")` says which routes wer
 
 ## When to choose differently
 
-- **A small application, or a team that wants every URL in one file:** a fully fluent map is easier to review. The sample CRM does this in `ModRouter.Crm/Crm/CrmRoutes.cs`. Keep the route names in a hand-written constants class, since the fluent map gets no typed helpers.
+- **A small application, or a team that wants every URL in one file:** a fully fluent map is easier to review. The sample CRM does this in `samples/Crm/Crm/CrmRoutes.cs`. Keep the route names in a hand-written constants class, since the fluent map gets no typed helpers.
 - **Moving from the built-in router:** start with `AddPages` and the `@page` directives you already have (or the [compatibility layer](compatibility.md)), then add `[RouteName]` and `[RouteParent]` page by page.
 
 The source generator stays attribute-only on purpose: a fluent map is code that runs at startup, and reading it at compile time would cover only the routes written with literal values, leaving the rest without helpers for reasons a developer cannot see.

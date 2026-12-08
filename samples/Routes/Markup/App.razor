@@ -1,0 +1,31 @@
+<ModRouter DefaultLayout="typeof(MainLayout)">
+    @* The whole route table. Entries render nothing, and must be the same from the first render on. *@
+    <Routes>
+        <ModRouteEntry Path="/" Component="typeof(HomePage)" Name="home" Title="Home" />
+
+        @* Nested entries are child routes. They render in their parent's <ModRouterOutlet />. *@
+        <ModRouteEntry Path="/books" Component="typeof(BooksSection)" Title="Books" Aliases='new[] { "/library" }'>
+            <ModRouteEntry Index Component="typeof(BooksPage)" Name="books" />
+            <ModRouteEntry Path="{id:int}" Component="typeof(BookPage)" Name="book" TitleFunc="BookTitle" Loader="typeof(BookLoader)">
+                <ModRouteEntry Index Component="typeof(BookOverviewPage)" />
+                <ModRouteEntry Path="author" Component="typeof(BookAuthorPage)" Name="book-author" Title="Author" />
+                <ModRouteEntry Path="edit" Component="typeof(BookEditPage)" Name="book-edit" Title="Edit note" LeaveGuard="typeof(UnsavedChangesGuard)" />
+            </ModRouteEntry>
+        </ModRouteEntry>
+
+        @* A group has no address of its own: it shares one guard between routes with no common path. *@
+        <ModRouteEntry Group Component="typeof(MembersSection)" Guard="typeof(SignedInGuard)">
+            <ModRouteEntry Path="account" Component="typeof(AccountPage)" Name="account" Title="Account" />
+            <ModRouteEntry Path="orders" Component="typeof(OrdersPage)" Name="orders" Title="Orders" />
+        </ModRouteEntry>
+
+        <ModRouteEntry Path="/sign-in" Component="typeof(SignInPage)" Name="sign-in" Title="Sign in" />
+    </Routes>
+    @* Shown, without the layout, until the table is compiled and the first page is ready. *@
+    <Loading>
+        <p>Loading...</p>
+    </Loading>
+    <NotFound>
+        <NotFoundPage />
+    </NotFound>
+</ModRouter>

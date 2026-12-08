@@ -1,0 +1,21 @@
+@inherits LayoutComponentBase
+
+<SampleShell Title="Bookshop · Markup routes" Folder="samples/Routes/Markup">
+    <Nav>
+        <RouteLink Route="home">Home</RouteLink>
+        <RouteLink Route="books" data-testid="nav-books">Books</RouteLink>
+        <RouteLink Route="account" data-testid="nav-account">Account</RouteLink>
+        <RouteLink Route="orders" data-testid="nav-orders">Orders</RouteLink>
+    </Nav>
+    <TryThis>
+        <ul>
+            <li>Open a book and switch tabs: the book stays, only its outlet changes.</li>
+            <li>Type a note, then leave without saving: the route's leave guard asks.</li>
+            <li>Reload on a book: the whole table is compiled before the first page shows.</li>
+        </ul>
+    </TryThis>
+    <ChildContent>
+        <RouteBreadcrumb Home="Home" />
+        @Body
+    </ChildContent>
+</SampleShell>

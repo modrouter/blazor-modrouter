@@ -27,7 +27,7 @@
 		<!-- The compatibility Router tests: the pages it routes (an assembly whose every page is valid) and the "lazy"
 		     assembly their OnNavigateAsync adds. -->
 		<ProjectReference Include="..\ModRouter.Test.Fixtures\ModRouter.Test.Fixtures.csproj" />
-		<ProjectReference Include="..\ModRouter.Sample.Extra\ModRouter.Sample.Extra.csproj" />
+		<ProjectReference Include="..\ModRouter.BrowserTests.Extra\ModRouter.BrowserTests.Extra.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<Using Include="NUnit.Framework" />

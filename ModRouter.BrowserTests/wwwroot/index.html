@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ModRouter sample</title>
+    <base href="/" />
+    <!-- The CSS-isolation bundle: it carries the scoped styles of referenced component libraries (the ModRouter.DevTools inspector). -->
+    <link href="ModRouter.BrowserTests.styles.css" rel="stylesheet" />
+    <style>
+        #scroller { height: 420px; overflow: auto; border: 1px solid #888; }
+    </style>
+</head>
+<body>
+    <div id="app">Loading...</div>
+    <script>
+        // The sample runs once with the page scrolling and once (?scroller=1) with the content in a scrolling container.
+        window.sampleUsesScroller = () => new URLSearchParams(location.search).has('scroller');
+        // ?mode=pages | markup | markup-dup | compat picks the route source (see Program.cs); the default is the fluent map.
+        window.sampleMode = () => new URLSearchParams(location.search).get('mode') ?? '';
+        // ?transitions=1 turns on page transitions and the preset stylesheet; remembered for the tab, so a reload keeps them.
+        if (new URLSearchParams(location.search).has('transitions')) sessionStorage.setItem('sampleTransitions', '1');
+        window.sampleUsesTransitions = () => sessionStorage.getItem('sampleTransitions') === '1';
+        if (window.sampleUsesTransitions()) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="_content/ModRouter/mod-router.css" />');
+        // ?slownav=1 (compat mode, read by AppCompat) makes OnNavigateAsync take 1.5 s.
+        // What the user sees, in order, from the moment Blazor boots: every change of these milestones. The mode checks
+        // read it to prove that a deep link never shows not-found, and that only a slow first navigation shows Loading.
+        window.__domLog = [];
+        (() => {
+            let last = '';
+            const snapshot = () => JSON.stringify({
+                loading: !!document.getElementById('loading'),
+                navigating: !!document.getElementById('navigating'),
+                layout: !!document.querySelector('#app header'),
+                page: !!document.querySelector('#body > *'),
+                notFound: !!document.getElementById('not-found'),
+                error: !!document.getElementById('route-error'),
+            });
+            new MutationObserver(() => {
+                const now = snapshot();
+                if (now !== last) { last = now; window.__domLog.push({ t: Math.round(performance.now()), ...JSON.parse(now) }); }
+            }).observe(document.getElementById('app'), { childList: true, subtree: true, characterData: true });
+        })();
+    </script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>

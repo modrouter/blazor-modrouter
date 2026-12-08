@@ -2,6 +2,8 @@
 
 How routes get into the table: page discovery, the Route attributes and the markup facade. Back to the [README](../README.md).
 
+**See it running:** the same small app with its routes in [the fluent map](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Fluent), on [its pages](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Pages) or in [markup](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Routes/Markup) ([all samples](samples.md)).
+
 ## Route sources
 
 Routes come from three sources, and every source produces the same `RouteDefinition`s through the same compiler, so
@@ -197,7 +199,7 @@ An assembly that opts into trimming (`<IsTrimmable>true</IsTrimmable>`, or a NuG
 </ItemGroup>
 ```
 
-After adding a root, delete the app's `obj/` before publishing. ILLink is incremental and the root item is not one of its inputs, so a root added after a previous publish is silently ignored until then. The sample's trimming check reproduces this.
+After adding a root, delete the app's `obj/` before publishing. ILLink is incremental and the root item is not one of its inputs, so a root added after a previous publish is silently ignored until then. The browser-test app's trimming check reproduces this.
 
 Warnings:
 

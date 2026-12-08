@@ -1,0 +1,18 @@
+@page "/books/{Id:int}"
+@attribute [RouteName("book")]
+@attribute [RouteTitle("Book")]
+@attribute [RouteLoader<BookLoader>]
+@attribute [RoutePersistLoaderData<BookDetails>]
+
+@if (Details.Book is { } book)
+{
+    <h1 data-testid="book-title">@book.Title</h1>
+    <p>@Details.Author?.Name, @book.Year</p>
+    <p>@book.Summary</p>
+}
+else
+{
+    <h1 data-testid="no-book">No such book</h1>
+    <p>There is no book number @Id.</p>
+}
+<p><small>Loaded in the <span data-testid="loaded-in">@Details.LoadedIn</span>, load <span data-testid="load-id">@Details.LoadId</span>.</small></p>

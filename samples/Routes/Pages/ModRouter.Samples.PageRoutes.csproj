@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
+	</ItemGroup>
+	<ItemGroup>
+		<!-- In your own app this is a package: dotnet add package ModRouter (with its prerelease switch) -->
+		<ProjectReference Include="..\..\..\ModRouter\ModRouter.csproj" />
+		<ProjectReference Include="..\..\Shared\ModRouter.Samples.Shared.csproj" />
+		<!-- The typed route helpers. The ModRouter package carries this generator, so your own app needs no second reference. -->
+		<ProjectReference Include="..\..\..\ModRouter.Generators\ModRouter.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+</Project>
