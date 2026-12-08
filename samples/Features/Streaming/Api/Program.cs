@@ -32,6 +32,10 @@ app.MapGet("/api/books/{id:int}/stock", (int id, QueryLog log, CancellationToken
 app.MapGet("/api/books/{id:int}/reviews", (int id, QueryLog log, CancellationToken aborted, int step = 500)
     => About(id, 8, step, log, book => new Reviews(book.Id * 11, "Could not put it down."), aborted));
 
+// An IAsyncEnumerable is written to the response as it yields: a JSON array that arrives a piece at a time.
+app.MapGet("/api/search", (QueryLog log, CancellationToken aborted, string q = "", int step = 500, bool breaks = false)
+    => log.CountAsync(Search.RunAsync(q, step, breaks), aborted));
+
 app.MapGet("/api/queries/running", (QueryLog log) => log.Running);
 
 // A wrong API address is a 404, not the app's page.

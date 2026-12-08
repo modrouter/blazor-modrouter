@@ -2,6 +2,8 @@
 
 Guards, loaders, redirects and error states, route links, breadcrumbs, the document title, focus and scroll. Back to the [README](../README.md).
 
+**See it running:** deferred values and result streams in the [streaming sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/Streaming) ([all samples](samples.md)).
+
 ## Guards, loaders, redirects and error states
 
 The old page and URL stay until every guard allows the navigation and every loader's critical data has arrived. Only then does the new page commit. The page feels fast because slow data streams in afterwards.

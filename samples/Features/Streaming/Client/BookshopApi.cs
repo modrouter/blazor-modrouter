@@ -35,6 +35,10 @@ public sealed class BookshopApi(HttpClient http, QuerySpeed speed)
     /// <summary>What readers said.</summary>
     public Task<Reviews> ReviewsAsync(int id, CancellationToken cancellationToken) => SlowAsync<Reviews>($"api/books/{id}/reviews", "", cancellationToken);
 
+    /// <summary>The search results, one at a time as the server finds them.</summary>
+    public IAsyncEnumerable<Hit> SearchAsync(string words, bool breaks, CancellationToken cancellationToken = default)
+        => http.GetFromJsonAsAsyncEnumerable<Hit>($"api/search?q={Uri.EscapeDataString(words)}&step={speed.StepMs}{(breaks ? "&breaks=true" : "")}", cancellationToken)!;
+
     /// <summary>How many slow queries the server is running.</summary>
     public Task<int> RunningAsync(CancellationToken cancellationToken) => http.GetFromJsonAsync<int>("api/queries/running", cancellationToken);
 

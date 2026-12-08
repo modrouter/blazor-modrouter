@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace ModRouter.Samples.Streaming.Api;
 
 /// <summary>Runs the pretend queries and counts the ones still running, so the app can show that leaving a page stops them.</summary>
@@ -18,6 +20,24 @@ public sealed class QueryLog
             await Task.Delay(steps * Math.Clamp(stepMs, 0, 5000), aborted);
 
             return answer;
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _running);
+        }
+    }
+
+    /// <summary>Counts a query that answers a piece at a time, for as long as it is being read.</summary>
+    public async IAsyncEnumerable<T> CountAsync<T>(IAsyncEnumerable<T> query, [EnumeratorCancellation] CancellationToken aborted = default)
+    {
+        Interlocked.Increment(ref _running);
+
+        try
+        {
+            await foreach (var item in query.WithCancellation(aborted))
+            {
+                yield return item;
+            }
         }
         finally
         {

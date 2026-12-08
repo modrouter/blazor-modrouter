@@ -310,8 +310,65 @@ async function streamingBook(page, url, check) {
   check('an unknown API address is not the app', (await fetch(url + '/api/nope')).status, 404);
 }
 
+async function streamingSearch(page, url, check) {
+  const { evaluate, text, open, click, shows, settles, running, speed } = slowQueries(page, url);
+  const hits = () => evaluate(`return document.querySelectorAll('[data-testid="hit"]').length;`);
+  const done = () => waitFor(page, `${sel('found-count')} !== null && ${sel('search-more')} === null && ${sel('search-fallback')} === null`, 30000);
+  const search = (words, breaks = false) => evaluate(`
+    const field = ${sel('search-text')}; field.value = ${JSON.stringify(words)}; field.dispatchEvent(new Event('input', { bubbles: true }));
+    const box = ${sel('search-break')}; if (box.checked !== ${breaks}) box.click();
+    ${sel('search-go')}.click(); return true;`);
+
+  await open('/');
+  await speed(500);
+  await click('nav-search', `${sel('search-text')} !== null`);
+  await sleep(1000);
+  check('no words, no query', await running(), 0);
+
+  await search('');
+  await shows('search-more');
+  const partial = await evaluate(`return [document.querySelectorAll('[data-testid="hit"]').length, Number(${sel('found-count')}.textContent.match(/\\d+/)[0])];`);
+  check('results show while the query still runs, with their count', [partial[0] < 20, partial[0] === partial[1]], [true, true]);
+  await settles(1);
+
+  await search('persuasion');
+  await shows('search-fallback');
+  await sleep(1500);
+  check('a new search stops the old query', await running(), 1);
+  await click('nav-home', `location.pathname === '/'`);
+  await settles(0);
+  check('leaving the search stops its query', await running(), 0);
+
+  await speed(100);
+  await click('nav-search', `${sel('search-text')} !== null`);
+  await search('persuasion');
+  await done();
+  check('the finished search', await hits(), 4);
+  await search('persuasion');
+  await shows('search-more');
+  await done();
+  check('the same words search again', await hits(), 4);
+
+  await search('zzz');
+  await shows('search-empty');
+  check('nothing found says so', await hits(), 0);
+
+  await search('', true);
+  await shows('search-error');
+  check('a broken stream keeps what it had', await hits(), 3);
+
+  await search('s & #t', false);
+  await shows('search-empty');
+  check('the words survive the address', await evaluate(`return [new URLSearchParams(location.search).get('q'), ${sel('search-text')}.value];`), ['s & #t', 's & #t']);
+
+  await open('/search?q=harbour');
+  await done();
+  check('a deep link runs the search', [await hits(), await text('found-count')], [5, '5 found']);
+}
+
 async function streaming(page, url, check) {
   await streamingBook(page, url, check);
+  await streamingSearch(page, url, check);
 }
 
 const samples = [
