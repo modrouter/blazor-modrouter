@@ -1,0 +1,22 @@
+<ModDeferred T="IReadOnlyList<Activity>" Value="Feed">
+    <Fallback>
+        <ul class="list" aria-busy="true" aria-label="Loading activity">
+            @for (var i = 0; i < 3; i++)
+            {
+                <li class="row"><span class="skeleton line"></span></li>
+            }
+        </ul>
+    </Fallback>
+    <ChildContent Context="items">
+        <ul class="list" data-testid="activity">
+            @foreach (var item in items)
+            {
+                <li class="row stacked">
+                    <span class="row-caption"><b>@item.Kind</b><span>@item.When</span></span>
+                    <span class="row-wrap">@item.Text</span>
+                </li>
+            }
+        </ul>
+    </ChildContent>
+    <Error Context="error"><Empty Title="No Activity" Message="@error.Message" /></Error>
+</ModDeferred>

@@ -12,6 +12,7 @@ Each command below runs from the repository root and needs the .NET 11 SDK.
 | I want to see | Sample | Run it |
 |---|---|---|
 | The router's features one at a time, with a guide | [Sample CRM](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Crm) ([live](https://modrouter.github.io/blazor-modrouter/crm/)) | `dotnet run --project samples/Crm` |
+| The same CRM as a native-feeling iPhone app | [CRM for iPhone](https://github.com/modrouter/blazor-modrouter/tree/main/samples/CrmMobile) ([live](https://modrouter.github.io/blazor-modrouter/crm-mobile/)) | `dotnet run --project samples/CrmMobile` |
 | The least it takes in a standalone WebAssembly app | [Bookshop on WebAssembly](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/WebAssembly) | `dotnet run --project samples/Hosting/WebAssembly` |
 | Blazor Server with prerendering: status codes, loader data carried across | [Bookshop on Server](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/Server) | `dotnet run --project samples/Hosting/Server` |
 | Interactive Auto: one app, first over a circuit, then in WebAssembly | [Bookshop on Auto](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Hosting/Auto) | `dotnet run --project samples/Hosting/Auto/Server` |

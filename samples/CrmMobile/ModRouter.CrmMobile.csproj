@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+	<!--
+	  The sample CRM as an iPhone app. The data, guards and loaders are the ones in samples/Crm, compiled into this app;
+	  only the screens, the styling and the route table are its own.
+	-->
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<RootNamespace>ModRouter.CrmMobile</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\ModRouter\ModRouter.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<Compile Include="..\Crm\Data\CrmData.cs" Link="Crm\CrmData.cs" />
+		<Compile Include="..\Crm\Data\Services.cs" Link="Crm\Services.cs" />
+		<Compile Include="..\Crm\Crm\Routing\RoutingClasses.cs" Link="Crm\RoutingClasses.cs" />
+		<Compile Include="..\Crm\Ui\DialogService.cs" Link="Crm\DialogService.cs" />
+	</ItemGroup>
+</Project>

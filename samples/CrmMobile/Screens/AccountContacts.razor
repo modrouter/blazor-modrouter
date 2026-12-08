@@ -1,0 +1,19 @@
+@if (View.Contacts.Count == 0)
+{
+    <Empty Title="No Contacts" Message="Nobody at this account yet." />
+}
+else
+{
+    <ul class="list with-avatars">
+        @foreach (var contact in View.Contacts)
+        {
+            <li>
+                <RouteLink Route="contact" Parameters="@(new { id = contact.Id })" Class="row" data-testid="@($"person-{contact.Id}")">
+                    <Avatar Name="@contact.Name" />
+                    <span class="row-text"><span class="row-title">@contact.Name</span><span class="row-detail">@contact.Title</span></span>
+                    <Icon Name="chevron-right" />
+                </RouteLink>
+            </li>
+        }
+    </ul>
+}

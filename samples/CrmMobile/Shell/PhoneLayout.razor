@@ -1,0 +1,31 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+
+<div class="device @(Stack.IsSheet ? "has-sheet" : null)">
+    <div class="status-bar" aria-hidden="true">
+        <span class="status-time">9:41</span>
+        <span class="island"></span>
+        <span class="status-icons"><Icon Name="status" /></span>
+    </div>
+
+    <main class="stage mr-fill" inert="@_asking">@Body</main>
+
+    <nav class="tab-bar" aria-label="Tabs" inert="@(Stack.IsSheet || _asking)">
+        @foreach (var tab in Tabs)
+        {
+            <button type="button" class="tab" data-testid="@($"tab-{tab.ToString().ToLowerInvariant()}")"
+                    aria-current="@(Stack.Tab == tab ? "page" : null)" @onclick="() => Stack.SelectTab(tab)">
+                <Icon Name="@tab.ToString().ToLowerInvariant()" />
+                <span>@tab</span>
+            </button>
+        }
+    </nav>
+
+    <ModNavigationIndicator Delay="TimeSpan.FromMilliseconds(400)">
+        <div class="hud"><span class="spinner"></span></div>
+    </ModNavigationIndicator>
+
+    <ActionSheetHost OpenChanged="open => _asking = open" />
+
+    <div class="home-indicator" aria-hidden="true"></div>
+</div>

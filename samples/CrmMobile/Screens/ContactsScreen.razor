@@ -1,0 +1,29 @@
+<Screen Title="Contacts">
+    <ChildContent>
+        <label class="search">
+            <Icon Name="search" />
+            <input type="search" placeholder="Search" aria-label="Search contacts" @bind="_text" @bind:event="oninput" />
+        </label>
+
+        @if (!Groups.Any())
+        {
+            <Empty Title="No Results" Message="Nobody by that name." />
+        }
+
+        @foreach (var group in Groups)
+        {
+            <h2 class="letter" @key="@($"letter-{group.Key}")">@group.Key</h2>
+            <ul class="list plain" @key="@($"group-{group.Key}")">
+                @foreach (var contact in group)
+                {
+                    <li @key="contact.Id">
+                        <RouteLink Route="contact" Parameters="@(new { id = contact.Id })" Class="row" data-testid="@($"contact-{contact.Id}")">
+                            <span class="row-text"><span class="row-title">@First(contact.Name) <b>@Last(contact.Name)</b></span><span class="row-detail">@CrmData.Account(contact.AccountId)?.Name</span></span>
+                            <Icon Name="chevron-right" />
+                        </RouteLink>
+                    </li>
+                }
+            </ul>
+        }
+    </ChildContent>
+</Screen>

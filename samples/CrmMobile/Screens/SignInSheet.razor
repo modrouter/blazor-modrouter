@@ -1,0 +1,11 @@
+<Screen Title="Sign In" Sheet="true" Large="false">
+    <Leading><button type="button" class="nav-button" data-testid="sign-in-cancel" @onclick="Stack.CancelSignIn">Cancel</button></Leading>
+    <ChildContent>
+        <div class="empty">
+            <h2>Northwind CRM</h2>
+            <p>Sign in to open Settings.</p>
+            <button type="button" class="button filled" data-testid="sign-in-rep" @onclick="() => SignIn(Role.Rep)">Continue as Sales Rep</button>
+            <button type="button" class="button tinted" data-testid="sign-in-admin" @onclick="() => SignIn(Role.Admin)">Continue as Admin</button>
+        </div>
+    </ChildContent>
+</Screen>

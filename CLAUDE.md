@@ -13,6 +13,7 @@ dotnet test ModRouter.Test -f net10.0 --filter "Name~A_throwing_subscriber"     
 MODROUTER_TEST_TELEMETRY=listener dotnet test ModRouter.Test   # also run in `history` mode; both must pass like the plain run
 dotnet run --project ModRouter.BrowserTests --urls http://localhost:5199
 dotnet run --project samples/Crm --urls http://localhost:5401   # the guided CRM demo, published to GitHub Pages under /crm/: its own Tailwind components (Ui/), checked-in output.css; `npm run css` in samples/Crm rebuilds the stylesheet
+dotnet run --project samples/CrmMobile                        # the CRM as an iPhone app (port 5402), published under /crm-mobile/; compiles samples/Crm's data and routing classes
 node samples/tools/smoke.mjs [name ...]                       # starts each sample and checks it in headless Chrome
 node ModRouter.BrowserTests/tools/verify-all.mjs http://localhost:5199/  # all browser checks; need Node 22+, Chrome and the running browser-test app
 dotnet run -c Release --project ModRouter.Benchmarks -- --filter "*MatchBenchmarks*" --job short

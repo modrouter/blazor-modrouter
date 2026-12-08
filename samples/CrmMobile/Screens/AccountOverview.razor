@@ -1,0 +1,10 @@
+<ul class="list">
+    <li class="row"><span class="row-title">Owner</span><span class="row-value">@View.Account.Owner</span></li>
+    <li class="row"><span class="row-title">Annual Revenue</span><span class="row-value">@View.Account.Revenue.ToString("C0")</span></li>
+    <li class="row"><span class="row-title">City</span><span class="row-value">@View.Account.City</span></li>
+    <li class="row">
+        <span class="row-title">Health</span>
+        <span class="meter @(View.Account.Health >= 70 ? "good" : View.Account.Health >= 55 ? "fair" : "poor")" aria-hidden="true"><span style="width:@(View.Account.Health)%"></span></span>
+        <span class="row-value">@View.Account.Health</span>
+    </li>
+</ul>

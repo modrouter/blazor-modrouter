@@ -1,0 +1,34 @@
+<CascadingValue Value="View">
+    <Screen Title="@View.Account.Name">
+        <Trailing>
+            <RouteLink Route="account-edit" Parameters="@(new { id = View.Account.Id })" Class="nav-button" data-testid="edit">Edit</RouteLink>
+        </Trailing>
+        <ChildContent>
+            <div class="summary">
+                <Avatar Name="@View.Account.Name" Square="true" Size="large" />
+                <div>
+                    <p>@View.Account.Industry · @View.Account.City</p>
+                    <span class="tag @View.Account.Stage.ToString().ToLowerInvariant()">@View.Account.Stage</span>
+                </div>
+            </div>
+
+            @if (View.Contacts.Count > 0)
+            {
+                var main = View.Contacts[0];
+                <div class="actions">
+                    <a class="action-tile" href="@($"tel:{main.Phone.Replace(" ", string.Empty)}")"><Icon Name="phone" /><span>call</span></a>
+                    <a class="action-tile" href="@($"mailto:{main.Email}")"><Icon Name="mail" /><span>mail</span></a>
+                </div>
+            }
+
+            <div class="segmented" role="group" aria-label="Account sections">
+                @foreach (var (route, label) in Segments)
+                {
+                    <button type="button" aria-pressed="@(_segment == route ? "true" : "false")" data-testid="@route" @onclick="() => Show(route)">@label</button>
+                }
+            </div>
+
+            <ModRouterOutlet Transition="none" />
+        </ChildContent>
+    </Screen>
+</CascadingValue>

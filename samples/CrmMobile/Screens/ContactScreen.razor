@@ -1,0 +1,35 @@
+<Screen Title="@(Contact?.Name ?? "No Such Contact")" Large="false">
+    <ChildContent>
+        @if (Contact is null)
+        {
+            <Empty Title="No Such Contact" Message="@($"There is no contact {Id}.")" />
+        }
+        else
+        {
+            <div class="profile">
+                <Avatar Name="@Contact.Name" Size="large" />
+                <p class="profile-name" data-testid="contact-name">@Contact.Name</p>
+                <p class="profile-detail">@Contact.Title</p>
+            </div>
+
+            <div class="actions">
+                <a class="action-tile" href="@($"tel:{Contact.Phone.Replace(" ", string.Empty)}")"><Icon Name="phone" /><span>call</span></a>
+                <a class="action-tile" href="@($"mailto:{Contact.Email}")"><Icon Name="mail" /><span>mail</span></a>
+            </div>
+
+            <ul class="list">
+                <li class="row stacked"><span class="row-caption">mobile</span><a class="link" href="@($"tel:{Contact.Phone.Replace(" ", string.Empty)}")">@Contact.Phone</a></li>
+                <li class="row stacked"><span class="row-caption">work</span><a class="link" href="@($"mailto:{Contact.Email}")">@Contact.Email</a></li>
+            </ul>
+            <ul class="list">
+                <li>
+                    <RouteLink Route="account" Parameters="@(new { id = Contact.AccountId })" Class="row" data-testid="company">
+                        <span class="row-title">Company</span>
+                        <span class="row-value">@CrmData.Account(Contact.AccountId)?.Name</span>
+                        <Icon Name="chevron-right" />
+                    </RouteLink>
+                </li>
+            </ul>
+        }
+    </ChildContent>
+</Screen>
