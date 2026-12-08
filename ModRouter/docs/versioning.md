@@ -21,7 +21,10 @@ The version follows [Semantic Versioning 2.0.0](https://semver.org).
 - **Diagnostics.** The `RT####` and `MRG###` codes are stable and never reused for another problem; their message text is not API. Log event ids and the
   `ActivitySource` name in [Observability](observability.md) are stable; adding an event is not breaking.
 - **Browser contract.** The asset path `_content/ModRouter/mod-router.js`, the `data-mod-*` attributes the router renders (`data-mod-router-announcer`,
-  `data-mod-route-error-host`, `data-mod-keep-alive`) and the CSS class `mod-route-link-active` are stable. The module's exported functions are not API.
+  `data-mod-route-error-host`, `data-mod-keep-alive`) and the CSS class `mod-route-link-active` are stable. The exported functions of `mod-router.js` are not API.
+  - For [live transitions](transitions.md), these are stable too: the asset path `_content/ModRouter/mod-router-transitions.js`
+    and its `registerTransition` function, the `data-mr-no-swipe` attribute, the `mr:transition` event, and the classes
+    `mr-fill`, `mr-transition-host` and `mr-page`. The module's other exports are not API.
 - **Behavior defaults.** Changing a default option value (focus, scroll, announcements, cache sizes) is a breaking change after 1.0.
 
 ## Deprecation
@@ -37,7 +40,8 @@ The changelog lists it under "Deprecated".
 - The packages target every .NET release that is in Microsoft's support window when the version ships: now `net8.0`, `net9.0`, `net10.0` and `net11.0`.
 - Each is built against the first release of its own ASP.NET Core major, so a consumer is asked for no more than its major needs.
 - The suite runs on all four.
-- .NET 8 reaches end of support in November 2026. A TFM is dropped in a minor version of the preview line (a major after 1.0), announced in the changelog one release earlier.
+- .NET 8 and .NET 9 reached end of support in November 2026. They are still targeted until they are dropped.
+- A TFM is dropped in a minor version of the preview line (a major after 1.0), announced in the changelog one release earlier.
 - Behavior that differs by framework is listed in the README's requirements.
 
 ## Cutting a release
@@ -45,7 +49,8 @@ The changelog lists it under "Deprecated".
 1. Update `CHANGELOG.md`: move "Unreleased" under the new version with its date.
 2. Set `Version` in `ModRouter.Package.props`.
 3. Build and test on all four frameworks (`.github/workflows/ci.yml` runs exactly this) and pack both packages in Release.
-4. Check the packed `ModRouter` package: `lib/` for the four frameworks, `analyzers/dotnet/cs/ModRouter.Generators.dll`, `staticwebassets/mod-router.js`,
+4. Check the packed `ModRouter` package: `lib/` for the four frameworks, `analyzers/dotnet/cs/ModRouter.Generators.dll`, `staticwebassets/mod-router.js` and
+   `staticwebassets/mod-router-transitions.js`,
    `README.md`, `icon.png`, and no dependency on anything but the ASP.NET Core Components packages.
 5. Tag the commit `modrouter-v{version}` and push the tag. `.github/workflows/release.yml` then:
    - builds, tests, packs and checks the packages again;

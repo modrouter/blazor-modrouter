@@ -3,7 +3,7 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
-## Unreleased
+## 0.1.0-preview.10
 
 Live page transitions with swipe-back. No API breaks, and nothing changes for an app that does not turn them on.
 
@@ -15,6 +15,11 @@ Live page transitions with swipe-back. No API breaks, and nothing changes for an
   support. `ModNavigationOptions.Transition` and `TransitionDirection` choose for one navigation, and `ModRouterOutlet` takes
   `Transition` and `EnableSwipeBack`. A new static asset, `mod-router-transitions.js`, and new `--mr-*` variables in
   `mod-router.css`.
+
+### Deprecated
+
+- **.NET 8 and .NET 9** reached end of support in November 2026. This release still targets and tests `net8.0` and `net9.0`; they
+  will be dropped in a later minor version.
 
 ## 0.1.0-preview.9
 

@@ -44,7 +44,7 @@ pre-release:
 | Blazor WebAssembly app, or the `.Client` project of a Blazor Web App | [`ModRouter`](https://www.nuget.org/packages/ModRouter): `dotnet add package ModRouter --prerelease` |
 | The server project of a Blazor Web App (Server, WebAssembly or Auto rendering, with or without prerendering) | [`ModRouter.Server`](https://www.nuget.org/packages/ModRouter.Server): `dotnet add package ModRouter.Server --prerelease` (includes `ModRouter`) |
 
-Or pin the version in the project file: `<PackageReference Include="ModRouter" Version="0.1.0-preview.9" />`. See [Hosting](docs/hosting.md#which-package) for why the
+Or pin the version in the project file: `<PackageReference Include="ModRouter" Version="0.1.0-preview.10" />`. See [Hosting](docs/hosting.md#which-package) for why the
 server project has its own package. To build from source instead, clone the repository and reference `ModRouter/ModRouter.csproj`.
 
 ```csharp
@@ -120,7 +120,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 
 ## Status
 
-Preview (`0.1.0-preview.9`). The core engine, the navigation pipeline and root components, guards, loaders and redirects, links,
+Preview (`0.1.0-preview.10`). The core engine, the navigation pipeline and root components, guards, loaders and redirects, links,
 breadcrumbs, title, focus and scroll, route sources, authorization, the compatibility layer and observability are built. What is still
 open, and what was decided not to change, is on the [known limitations](docs/known-limitations.md) page.
 

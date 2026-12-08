@@ -49,7 +49,6 @@ Each row has one status:
 | Limitation | Status | Note |
 |---|---|---|
 | Firefox, Safari and a real iPhone are not tested, and no performance profiling was done | **open** | The browser checks run in Chrome only. Reopen with the manual check on [Live transitions](transitions.md#checking-on-an-iphone). |
-| The browser checks of live transitions are in `samples/tools/smoke.mjs`, which CI does not run | **open** | CI runs the unit and component tests and the arithmetic of the script. Reopen when the browser-test app gets a live-transition mode. |
 | A swipe shows the previous page before any guard has run | **accept** | The page is the one the visitor saw before. It is dropped when authentication changes, but a custom guard that has since turned against it cannot stop it being seen for the length of the drag. |
 | A retained page shows the data it had until the navigation commits | **accept** | Loaders run when the router navigates back, not while a finger drags. |
 | A curve turned around part way keeps its position, not its speed | **accept** | Use `NavigationAnimationEngine.Spring` where the speed should carry on. |
