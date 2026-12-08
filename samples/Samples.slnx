@@ -5,6 +5,7 @@
     <Project Path="../ModRouter.DevTools/ModRouter.DevTools.csproj" />
   </Folder>
   <Project Path="Crm/ModRouter.Crm.csproj" />
+  <Project Path="Features/Migration/After/ModRouter.Samples.Migration.After.csproj" />
   <Project Path="Features/Migration/Before/ModRouter.Samples.Migration.Before.csproj" />
   <Project Path="Features/MobileTransitions/ModRouter.Samples.MobileTransitions.csproj" />
   <Project Path="Features/Streaming/Api/ModRouter.Samples.Streaming.Api.csproj" />

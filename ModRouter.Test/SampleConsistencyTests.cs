@@ -184,6 +184,79 @@ public sealed partial class SampleConsistencyTests
         }
     }
 
+    // One side of the migration sample by relative path, with its own name taken out. The ports are the only other
+    // difference in launchSettings.json, which is left out.
+    static SortedDictionary<string, string> Migration(string side)
+    {
+        var root = Path.Combine(SamplesRoot, "Features", "Migration", side);
+
+        Assert.That(Directory.Exists(root), Is.True, $"samples/Features/Migration/{side} is missing");
+
+        var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var file in SourceFiles(root, "*").Where(f => Path.GetFileName(f) != "launchSettings.json"))
+        {
+            var name = Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/');
+
+            files.Add(Neutral(name), Neutral(File.ReadAllText(file).ReplaceLineEndings("\n")));
+        }
+
+        return files;
+
+        static string Neutral(string text) => Regex.Replace(text, @"ModRouter\.Samples\.Migration\.(Before|After)", "ModRouter.Samples.Migration.X");
+    }
+
+    // "-line" for what only the first has and "+line" for what only the second has, ignoring indentation and blank lines.
+    static IEnumerable<string> Changes(string before, string after)
+    {
+        static List<string> Lines(string text) => text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+
+        static IEnumerable<string> Only(List<string> lines, List<string> other, char sign)
+        {
+            var rest = other.ToList();
+
+            return lines.Where(line => !rest.Remove(line)).Select(line => sign + line).ToList();
+        }
+
+        return Only(Lines(before), Lines(after), '-').Concat(Only(Lines(after), Lines(before), '+'));
+    }
+
+    [Test]
+    public void The_migration_apps_differ_only_in_the_files_that_switch_router()
+    {
+        var before = Migration("Before");
+        var after = Migration("After");
+
+        Assert.That(after.Keys, Is.EqualTo(before.Keys));
+        Assert.That(before.Keys.Where(f => before[f] != after[f]),
+            Is.EqualTo(new[] { "App.razor", "ModRouter.Samples.Migration.X.csproj", "Program.cs", "wwwroot/index.html" }));
+    }
+
+    [Test]
+    public void The_migration_readme_lists_every_changed_line()
+    {
+        var before = Migration("Before");
+        var after = Migration("After");
+        var listed = new List<string>();
+        var inDiff = false;
+
+        foreach (var line in File.ReadAllLines(Path.Combine(SamplesRoot, "Features", "Migration", "README.md")))
+        {
+            if (line.StartsWith("```", StringComparison.Ordinal))
+            {
+                inDiff = line == "```diff";
+            }
+            else if (inDiff && line is ['+' or '-', ..] && line[1..].Trim().Length > 0)
+            {
+                listed.Add(line[0] + line[1..].Trim());
+            }
+        }
+
+        var changed = before.Keys.SelectMany(f => Changes(before[f], after[f]));
+
+        Assert.That(listed.Order(StringComparer.Ordinal), Is.EqualTo(changed.Order(StringComparer.Ordinal)));
+    }
+
     [Test]
     public void Hosting_samples_share_their_pages_and_routing()
     {

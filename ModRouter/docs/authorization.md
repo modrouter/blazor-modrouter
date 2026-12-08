@@ -2,6 +2,8 @@
 
 Authorization as a route guard. Back to the [README](../README.md).
 
+**See it running:** `[Authorize]` pages enforced by the router's guard in the [migration sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/Migration) ([all samples](samples.md)).
+
 ## Authorization
 
 Authorization is a route guard, so every route source gets the same enforcement and the same error state:

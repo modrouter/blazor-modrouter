@@ -538,6 +538,13 @@ async function migrationBefore(page, url, check) {
   check('it runs on the built-in Router', await text('route-readout'), 'the built-in Blazor Router');
 }
 
+async function migrationAfter(page, url, check) {
+  await migrated(page, url, check);
+  const { text, open } = drive(page, url);
+  await open('/books/1');
+  check('it runs on ModRouter', (await text('route-readout')).includes('/books/{'), true);
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -568,6 +575,7 @@ const samples = [
   { name: 'streaming', project: 'samples/Features/Streaming/Api', port: 5307, checks: streaming },
   { name: 'mobile', project: 'samples/Features/MobileTransitions', port: 5308, checks: mobile },
   { name: 'migration-before', project: 'samples/Features/Migration/Before', port: 5309, checks: migrationBefore },
+  { name: 'migration-after', project: 'samples/Features/Migration/After', port: 5310, checks: migrationAfter },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.

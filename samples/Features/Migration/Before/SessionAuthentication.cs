@@ -10,13 +10,15 @@ public sealed class SessionAuthentication(SampleSession session) : Authenticatio
     string[] _roles = [];
 
     /// <inheritdoc />
-    public override Task<AuthenticationState> GetAuthenticationStateAsync()
+    public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(Current());
+
+    AuthenticationState Current()
     {
         var identity = session.UserName is { } name
             ? new ClaimsIdentity([new Claim(ClaimTypes.Name, name), .. _roles.Select(role => new Claim(ClaimTypes.Role, role))], "sample")
             : new ClaimsIdentity();
 
-        return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+        return new AuthenticationState(new ClaimsPrincipal(identity));
     }
 
     /// <summary>Signs in under this name with these roles, without asking for a password.</summary>
@@ -24,7 +26,7 @@ public sealed class SessionAuthentication(SampleSession session) : Authenticatio
     {
         _roles = roles;
         session.SignIn(name);
-        NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+        NotifyAuthenticationStateChanged(Task.FromResult(Current()));
     }
 
     /// <summary>Signs out.</summary>
@@ -32,6 +34,6 @@ public sealed class SessionAuthentication(SampleSession session) : Authenticatio
     {
         _roles = [];
         session.SignOut();
-        NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+        NotifyAuthenticationStateChanged(Task.FromResult(Current()));
     }
 }
