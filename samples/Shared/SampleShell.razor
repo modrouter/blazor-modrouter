@@ -1,5 +1,8 @@
 <div class="sample" data-interactive="@RendererInfo.IsInteractive">
-    <ModNavigationIndicator />
+    @if (UsesModRouter)
+    {
+        <ModNavigationIndicator />
+    }
     <header class="sample-header">
         <strong class="sample-title">@Title</strong>
         <nav class="sample-nav">@Nav</nav>
@@ -13,6 +16,16 @@
         </aside>
     }
     <main class="sample-main">@ChildContent</main>
-    <RouteReadout />
+    @if (UsesModRouter)
+    {
+        <RouteReadout />
+    }
+    else
+    {
+        <p class="sample-readout">Router: <code data-testid="route-readout">the built-in Blazor Router</code></p>
+    }
 </div>
-<ModRouteInspector />
+@if (UsesModRouter)
+{
+    <ModRouteInspector />
+}

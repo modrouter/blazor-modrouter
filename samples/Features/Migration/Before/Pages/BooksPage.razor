@@ -1,0 +1,10 @@
+@page "/books"
+
+<PageTitle>Books</PageTitle>
+<h1>Books</h1>
+<ul>
+    @foreach (var book in Catalog.Books)
+    {
+        <li><a href="@($"books/{book.Id}")" data-testid="@($"book-link-{book.Id}")">@book.Title</a></li>
+    }
+</ul>

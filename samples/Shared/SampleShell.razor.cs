@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using ModRouter.Navigation;
 
 namespace ModRouter.Samples.Shared;
 
@@ -24,6 +25,12 @@ public partial class SampleShell
     /// <summary>The page.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    [Inject]
+    IServiceProvider Services { get; set; } = default!;
+
+    // The migration sample's starting app runs on the built-in Router, with none of ModRouter's services.
+    bool UsesModRouter => Services.GetService(typeof(INavigationService)) is not null;
 
     string SourceUrl => $"https://github.com/modrouter/blazor-modrouter/tree/main/{Folder}";
 }

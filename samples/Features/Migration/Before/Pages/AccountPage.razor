@@ -1,0 +1,7 @@
+@page "/account"
+@attribute [Authorize]
+
+<PageTitle>Account</PageTitle>
+<h1>Your account</h1>
+<p>Signed in as <strong data-testid="account-user">@Session.UserName</strong>. Only a signed-in visitor gets here.</p>
+<button data-testid="sign-out" @onclick="Authentication.SignOut">Sign out</button>

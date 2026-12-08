@@ -1,0 +1,19 @@
+@inherits LayoutComponentBase
+
+<SampleShell Title="Bookshop · Migration" Folder="samples/Features/Migration">
+    <Nav>
+        <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
+        <NavLink href="books" data-testid="nav-books">Books</NavLink>
+        <NavLink href="account" data-testid="nav-account">Account</NavLink>
+        <NavLink href="staff" data-testid="nav-staff">Staff</NavLink>
+    </Nav>
+    <TryThis>
+        <ul>
+            <li>Open Account while signed out: you are sent to sign in, then back.</li>
+            <li>Sign in as Ada, then open Staff: it is for librarians.</li>
+            <li>On the home page, follow the link that leads nowhere.</li>
+            <li>Run the other app, before or after the switch, and do the same.</li>
+        </ul>
+    </TryThis>
+    <ChildContent>@Body</ChildContent>
+</SampleShell>

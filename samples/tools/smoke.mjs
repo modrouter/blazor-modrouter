@@ -489,6 +489,55 @@ async function mobile(page, url, check) {
   await mobilePhone(page, url, check);
 }
 
+// One app before and after the switch of router, so one set of checks.
+async function migrated(page, url, check) {
+  const { evaluate, path, text, open, click } = drive(page, url);
+  const title = () => evaluate(`return document.title;`);
+  const headed = heading => `document.querySelector('.sample-main h1')?.textContent.trim() === '${heading}'`;
+  const press = id => evaluate(`${sel(id)}.click(); return true;`);
+  const voyage = 'Twenty Thousand Leagues Under the Seas';
+
+  await open('/books/1');
+  check('a deep link renders the book and its title', [await text('book-title'), await title()], ['Frankenstein', 'Frankenstein']);
+  await click('nav-books', `${sel('book-link-2')} !== null`);
+  await click('book-link-2', headed(voyage));
+  await sleep(500);
+  check('a link changes the page, the title and the focus', [await path(), await title(), await evaluate(`return document.activeElement.tagName;`)], ['/books/2', voyage, 'H1']);
+  await open('/books/999');
+  check('an unknown book says so', await text('no-book'), 'No such book');
+
+  await open('/');
+  await press('broken-link');
+  await sleep(2000); // the built-in router loads the whole page again for this one
+  await waitFor(page, headed('Nothing here'), 60000);
+  check('a link to nowhere shows the not-found page', [await path(), await title()], ['/nowhere', 'Not found']);
+
+  await open('/books');
+  await press('nav-account');
+  await waitFor(page, `location.pathname === '/sign-in' && ${sel('sign-in')} !== null`);
+  await evaluate(`history.back(); return true;`);
+  await sleep(800);
+  check('a signed-out click is redirected, and Back returns to where it was', await path(), '/books');
+
+  await signsIn(page, url, check);
+  await click('nav-staff', `${sel('no-entry')} !== null`);
+  check('a reader without the role is told so', await path(), '/staff');
+  await click('nav-account', `${sel('sign-out')} !== null`);
+  await click('sign-out', `location.pathname === '/sign-in'`);
+  check('signing out on a protected page leaves it', await evaluate(`return new URLSearchParams(location.search).get('returnUrl');`), '/account');
+  await click('sign-in-librarian', `${sel('account-user')} !== null`);
+  await click('nav-staff', `${sel('staff')} !== null`);
+  check('the librarian gets the staff page', await path(), '/staff');
+  await staysInApp(page, url, check);
+}
+
+async function migrationBefore(page, url, check) {
+  await migrated(page, url, check);
+  const { text, open } = drive(page, url);
+  await open('/books/1');
+  check('it runs on the built-in Router', await text('route-readout'), 'the built-in Blazor Router');
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -518,6 +567,7 @@ const samples = [
   { name: 'markup', project: 'samples/Routes/Markup', port: 5306, checks: markupRoutes },
   { name: 'streaming', project: 'samples/Features/Streaming/Api', port: 5307, checks: streaming },
   { name: 'mobile', project: 'samples/Features/MobileTransitions', port: 5308, checks: mobile },
+  { name: 'migration-before', project: 'samples/Features/Migration/Before', port: 5309, checks: migrationBefore },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.
