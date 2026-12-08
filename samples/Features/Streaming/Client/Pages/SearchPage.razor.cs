@@ -19,9 +19,6 @@ public partial class SearchPage
     [Inject]
     INavigationService Navigation { get; set; } = default!;
 
-    [Inject]
-    NavigationManager Address { get; set; } = default!;
-
     // Get, not GetRequired: while the visitor leaves, this page can be handed the next page's data for a moment.
     SearchRequest Request => Data.Get<SearchRequest>() ?? new(null, false);
 
@@ -49,7 +46,8 @@ public partial class SearchPage
         }
         else
         {
-            Address.NavigateTo($"search?q={Uri.EscapeDataString(_words)}{(_breaks ? "&breaks=true" : "")}");
+            // The router escapes each value, keeps an empty one and leaves a null one out.
+            Navigation.NavigateToRoute("search", query: new { q = _words, breaks = _breaks ? "true" : null });
         }
     }
 }

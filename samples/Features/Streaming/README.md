@@ -40,5 +40,5 @@ published app: outside Development `dotnet run` serves no scripts or styles.
 
 ## Docs
 
-[Loaders](../../../ModRouter/docs/navigation.md#loaders),
+[Loaders](../../../ModRouter/docs/navigation.md#loaders), [Hosting](../../../ModRouter/docs/hosting.md),
 [Lesson 9: Deferred values and streams](../../../ModRouter/docs/lessons/09-deferred-and-streams.md).
