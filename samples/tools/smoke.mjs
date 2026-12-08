@@ -262,6 +262,58 @@ async function markupRoutes(page, url, check) {
   await routeSources(page, url, check, { bookTitle: 'Frankenstein' });
 }
 
+// A page over a slow API, with the count of queries the server says it is running.
+function slowQueries(page, url) {
+  const app = drive(page, url);
+  const running = () => app.evaluate(`return Number(${sel('running')}.textContent.trim());`);
+  return {
+    ...app,
+    running,
+    present: id => app.evaluate(`return ${sel(id)} !== null;`),
+    shows: id => waitFor(page, `${sel(id)} !== null`, 30000),
+    // The count is polled, so give it time to change; the check after it says what it became.
+    settles: n => waitFor(page, `${sel('running')}?.textContent.trim() === '${n}'`, 8000).catch(() => {}),
+    speed: ms => app.evaluate(`const s = ${sel('speed')}; s.value = '${ms}'; s.dispatchEvent(new Event('change', { bubbles: true })); return true;`),
+  };
+}
+
+async function streamingBook(page, url, check) {
+  const { evaluate, text, open, click, present, shows, settles, running, speed } = slowQueries(page, url);
+  const home = () => click('nav-home', `location.pathname === '/'`);
+  const book = () => click('nav-book', `${sel('book-title')} !== null`);
+
+  await open('/');
+  await speed(2000);
+  await book();
+  check('the page shows before anything slow', [await text('book-title'), await present('author'), await present('price'), await present('stock'), await present('reviews')], ['Frankenstein', false, false, false, false]);
+  await settles(4);
+  check('four slow queries are running', await running(), 4);
+  await home();
+  await settles(0);
+  check('leaving the page stops them on the server', await running(), 0);
+
+  await speed(500);
+  await book();
+  await shows('author');
+  check('the deferred values arrive one by one', await present('reviews'), false);
+  await shows('reviews');
+  await shows('price-error');
+  check('one failure leaves the others', [await present('author'), await present('stock'), await present('price')], [true, true, false]);
+
+  await click('price-retry', `${sel('price')} !== null`);
+  check('retry brings the price', await present('price-error'), false);
+
+  await open('/books/999');
+  await sleep(1500);
+  const asked = await evaluate(`return performance.getEntriesByType('resource').filter(e => e.name.includes('/api/books/999/')).length;`);
+  check('an unknown book starts no slow query', [await text('no-book'), asked], ['No such book', 0]);
+  check('an unknown API address is not the app', (await fetch(url + '/api/nope')).status, 404);
+}
+
+async function streaming(page, url, check) {
+  await streamingBook(page, url, check);
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -289,6 +341,7 @@ const samples = [
   { name: 'fluent', project: 'samples/Routes/Fluent', port: 5304, checks: fluentRoutes },
   { name: 'pages', project: 'samples/Routes/Pages', port: 5305, checks: pageRoutes },
   { name: 'markup', project: 'samples/Routes/Markup', port: 5306, checks: markupRoutes },
+  { name: 'streaming', project: 'samples/Features/Streaming/Api', port: 5307, checks: streaming },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.

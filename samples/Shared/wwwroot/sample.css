@@ -103,3 +103,26 @@ input, textarea {
 }
 
 textarea { width: 100%; box-sizing: border-box; }
+
+select {
+    font: inherit;
+    padding: 0.2rem 0.4rem;
+    border: 1px solid var(--sample-line);
+    border-radius: 6px;
+    background: var(--sample-panel);
+    color: inherit;
+}
+
+.sample-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-top: 0.75rem;
+    font-size: 0.9rem;
+}
+
+.sample-slots dt { color: var(--sample-muted); font-size: 0.85rem; }
+.sample-slots dd { margin: 0 0 0.75rem; }
+
+.sample-pending { color: var(--sample-muted); }

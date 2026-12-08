@@ -1,0 +1,28 @@
+@inherits LayoutComponentBase
+
+<SampleShell Title="Bookshop · Streaming" Folder="samples/Features/Streaming">
+    <Nav>
+        <RouteLink Route="home" data-testid="nav-home">Home</RouteLink>
+        <RouteLink Route="book" Parameters="@(new { id = 1 })" data-testid="nav-book">A book</RouteLink>
+    </Nav>
+    <TryThis>
+        <ul>
+            <li>Open a book: it shows at once, and the slow answers fill in one by one.</li>
+            <li>The price fails. The rest of the page is fine; press "Try again".</li>
+            <li>Set the speed to Slow, open a book and go Home: the server stops working on it.</li>
+        </ul>
+    </TryThis>
+    <ChildContent>
+        <div class="sample-toolbar">
+            <label>Server speed
+                <select data-testid="speed" @bind="Speed.StepMs">
+                    <option value="100">Fast</option>
+                    <option value="500">Normal</option>
+                    <option value="2000">Slow</option>
+                </select>
+            </label>
+            <RunningQueries />
+        </div>
+        @Body
+    </ChildContent>
+</SampleShell>
