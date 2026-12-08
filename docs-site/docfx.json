@@ -25,7 +25,8 @@
           "toc.yml",
           "api/index.md",
           "api/**.yml",
-          "ModRouter/toc.yml"
+          "ModRouter/toc.yml",
+          "ModRouter.Sample/README.md"
         ]
       },
       {

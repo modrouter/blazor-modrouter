@@ -123,7 +123,41 @@ public sealed partial class DocumentationLinkTests
 
     [TestCaseSource(nameof(Files))]
     public void No_page_names_a_folder_that_moved(string file)
-        => Assert.That(RouterDocs.Read(file), Does.Not.Match(@"ModRouter\.Sample(?!s)|ModRouter\.Crm/|--project ModRouter\.Crm"));
+        => Assert.That(RouterDocs.Read(file), Does.Not.Match(MovedFolders));
+
+    // The pages people read in the repository itself, beside the router's own documentation.
+    static IEnumerable<string> RepositoryPages()
+    {
+        var root = Path.GetFullPath(Path.Combine(RouterDocs.Root, ".."));
+        var samples = Directory.GetFiles(Path.Combine(root, "samples"), "README.md", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(root, f).Replace(Path.DirectorySeparatorChar, '/'))
+            .Where(f => !f.Split('/').Any(part => part is "bin" or "obj" or "node_modules"))
+            .Order(StringComparer.Ordinal);
+
+        return new[] { "README.md", "CLAUDE.md", "PRODUCT.md", "ModRouter.BrowserTests/README.md", "docs-site/index.md" }.Concat(samples);
+    }
+
+    [TestCaseSource(nameof(RepositoryPages))]
+    public void A_page_outside_the_docs_names_only_what_is_there(string file)
+    {
+        var path = Path.Combine(RouterDocs.Root, "..", file);
+        var text = File.ReadAllText(path);
+
+        // The docs site's own pages link to what DocFX makes of a file, so only their repository links can be checked.
+        var relative = Links(text).Where(l => !file.StartsWith("docs-site/", StringComparison.Ordinal) && !l.Contains(':') && !l.StartsWith('#'))
+            .Where(l => !File.Exists(Beside(l)) && !Directory.Exists(Beside(l)));
+        var repository = Links(text).Select(l => RepositoryLinkPattern().Match(l))
+            .Where(m => m.Success && !File.Exists(Path.Combine(RouterDocs.Root, "..", m.Groups["path"].Value)) && !Directory.Exists(Path.Combine(RouterDocs.Root, "..", m.Groups["path"].Value)))
+            .Select(m => m.Value);
+
+        Assert.That(relative.Concat(repository), Is.Empty);
+        Assert.That(text, Does.Not.Match(MovedFolders));
+        Assert.That(text, Does.Not.Match(@"(?i)\bslice \d"));
+
+        string Beside(string link) => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, link.Split('#')[0]));
+    }
+
+    const string MovedFolders = @"ModRouter\.Sample(?!s)|ModRouter\.Crm/|--project ModRouter\.Crm";
 
     // Links outside fenced code blocks: a link in an example is not a link.
     static IEnumerable<string> Links(string text)

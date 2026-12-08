@@ -16,7 +16,7 @@ public sealed partial class SampleConsistencyTests
     // Every file below the samples that somebody wrote: no build output and no npm packages.
     static IEnumerable<string> SourceFiles(string folder, string pattern)
     {
-        foreach (var file in Directory.GetFiles(folder, pattern).Order(StringComparer.Ordinal))
+        foreach (var file in Directory.GetFiles(folder, pattern).Where(f => !f.EndsWith(".user", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             yield return file;
         }
@@ -151,6 +151,35 @@ public sealed partial class SampleConsistencyTests
         Assert.That(checkedSamples, Is.Not.Zero);
     }
 
+    // The comparison below ignores route lines, so the two samples that declare routes elsewhere must have none.
+    [Test]
+    public void Only_the_page_attribute_sample_puts_routes_on_its_screens()
+    {
+        var stray = new[] { "Fluent", "Markup" }
+            .SelectMany(name => SharedApp(Path.Combine(SamplesRoot, "Routes", name)).Select(f => (File: $"{name}/{f.Key}", Text: f.Value)))
+            .Where(f => f.File.EndsWith(".razor", StringComparison.Ordinal))
+            .Where(f => f.Text.Split('\n').Any(l => l.StartsWith("@page ", StringComparison.Ordinal) || l.StartsWith("@attribute [Route", StringComparison.Ordinal)))
+            .Select(f => f.File);
+
+        Assert.That(stray, Is.Empty);
+    }
+
+    // Samples get copied into apps that go to production.
+    [Test]
+    public void A_server_rendered_sample_has_the_production_middleware()
+    {
+        var programs = SourceFiles(SamplesRoot, "Program.cs").Where(f => File.ReadAllText(f).Contains("MapRazorComponents", StringComparison.Ordinal)).ToList();
+
+        Assert.That(programs, Is.Not.Empty);
+
+        foreach (var program in programs)
+        {
+            var text = File.ReadAllText(program).ReplaceLineEndings("\n");
+
+            Assert.That(text, Does.Match(@"if \(!app\.Environment\.IsDevelopment\(\)\)\n\{[^}]*UseExceptionHandler[^}]*UseHsts"), Path.GetRelativePath(RepositoryRoot, program));
+        }
+    }
+
     [Test]
     public void Route_samples_share_their_screens_and_routing()
     {
@@ -206,19 +235,46 @@ public sealed partial class SampleConsistencyTests
         static string Neutral(string text) => Regex.Replace(text, @"ModRouter\.Samples\.Migration\.(Before|After)", "ModRouter.Samples.Migration.X");
     }
 
-    // "-line" for what only the first has and "+line" for what only the second has, ignoring indentation and blank lines.
-    static IEnumerable<string> Changes(string before, string after)
+    // A diff in the usual sense, blank lines aside: "-line" is gone from where it was and "+line" is new where it is, so a
+    // moved or re-indented line shows up as both.
+    static List<string> Changes(string before, string after)
     {
-        static List<string> Lines(string text) => text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+        static string[] Lines(string text) => text.Split('\n').Where(l => l.Trim().Length > 0).ToArray();
 
-        static IEnumerable<string> Only(List<string> lines, List<string> other, char sign)
+        var a = Lines(before);
+        var b = Lines(after);
+
+        // common[i, j] is how many lines a[i..] and b[j..] keep in the same order.
+        var common = new int[a.Length + 1, b.Length + 1];
+
+        for (var i = a.Length - 1; i >= 0; i--)
         {
-            var rest = other.ToList();
-
-            return lines.Where(line => !rest.Remove(line)).Select(line => sign + line).ToList();
+            for (var j = b.Length - 1; j >= 0; j--)
+            {
+                common[i, j] = a[i] == b[j] ? common[i + 1, j + 1] + 1 : Math.Max(common[i + 1, j], common[i, j + 1]);
+            }
         }
 
-        return Only(Lines(before), Lines(after), '-').Concat(Only(Lines(after), Lines(before), '+'));
+        var changes = new List<string>();
+
+        for (int i = 0, j = 0; i < a.Length || j < b.Length;)
+        {
+            if (i < a.Length && j < b.Length && a[i] == b[j])
+            {
+                i++;
+                j++;
+            }
+            else if (j == b.Length || (i < a.Length && common[i + 1, j] >= common[i, j + 1]))
+            {
+                changes.Add("-" + a[i++]);
+            }
+            else
+            {
+                changes.Add("+" + b[j++]);
+            }
+        }
+
+        return changes;
     }
 
     [Test]
@@ -248,7 +304,7 @@ public sealed partial class SampleConsistencyTests
             }
             else if (inDiff && line is ['+' or '-', ..] && line[1..].Trim().Length > 0)
             {
-                listed.Add(line[0] + line[1..].Trim());
+                listed.Add(line.TrimEnd());
             }
         }
 

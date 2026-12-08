@@ -5,9 +5,9 @@ sample to learn from; for those see the [samples](../samples/README.md). The rou
 [router README](../ModRouter/README.md), and how these checks fit the development workflow is in
 [Development](../ModRouter/docs/development.md).
 `ModRouter.BrowserTests.Extra` is a small class library beside it whose two pages are referenced by nothing
-and found by reflection alone (see "Modes" and "Trimming check").
+and found by reflection alone (see "Route sources" and "Trimming check").
 
-## What it shows
+## What is in the app
 
 - Root `ModRouter` with a default layout and `NotFound` content (inside the layout).
 - Nested routes with an index route: `/` Home, `/customers` (list), `/customers/{id:int}` (details),
@@ -20,7 +20,8 @@ and found by reflection alone (see "Modes" and "Trimming check").
 - A state panel with the committed `RouteState` (path, query, trigger, failure, leaf, title, error, failed level, how
   many redirects led here).
 
-Slice 3a (the buttons under the second nav row of the layout switch the fake session between signed out, user and admin):
+Guards, loaders and redirects (the buttons under the second nav row of the layout switch the fake session between signed
+out, user and admin):
 
 - **Guard redirect:** `/account` is guarded by `SignedInGuard`; signed out, it redirects to `/login?returnUrl=...`, and
   signing in continues to the original page. Back from the login page returns to where the user came from.
@@ -36,7 +37,8 @@ Slice 3a (the buttons under the second nav row of the layout switch the fake ses
 - **Redirect loop and canceled guard:** `/loop-a` and `/loop-b` redirect to each other (a router-level error);
   `/blocked` always cancels, so the page and URL stay.
 
-Slice 3b (the third nav row of the layout uses `RouteLink`; the breadcrumb and a search box sit below it):
+What happens around a navigation (the third nav row of the layout uses `RouteLink`; the breadcrumb and a search box sit
+below it):
 
 - **Title and announcement:** every navigation sets `document.title` through `"{0} - Router sample"` (the state panel shows
   it) and a hidden live region announces it; back/forward set the title only.
@@ -52,18 +54,18 @@ Slice 3b (the third nav row of the layout uses `RouteLink`; the breadcrumb and a
   exact `Href` link that is not current on a child page; the breadcrumb `Home › Customers › Customer 42` has real anchors and
   no link on the last crumb (vendors show `.Breadcrumb(...)` labels).
 
-## Modes (slice 4a)
+## Route sources
 
 The route source is chosen by the page URL before the host is built (`?mode=...`, read like `?scroller=1` through a tiny
 function in `index.html`); everything else (layout, links, state panel) is the same in every mode:
 
 | URL | Routes come from |
 |---|---|
-| `/` (default) | the fluent map in `Program.cs`, as in the earlier slices |
+| `/` (default) | the fluent map in `Program.cs` |
 | `/?mode=pages` | `@page` and the `Route*` attributes on every page of the app (`[RouteName]`, `[RouteTitle]`, `[RouteParent]` + `[RouteIndex]` for the customers, vendors, account and flaky trees, `[RouteBreadcrumb]`, `[RouteCanonicalAlias]` with a second `@page "/suppliers"`, `@attribute [RouteGuard<SignedInGuard>]` and `[RouteGuard(typeof(AdminOnlyGuard))]`, `[RouteLoader<SlowCustomerLoader>]` and `[RouteLoader(typeof(FlakyLoader))]`), discovered with `routes.AddPages(typeof(Program).Assembly).AddPages(typeof(ExtraMarker).Assembly)`; only the redirect rule and the three guard routes that reuse the home component stay fluent. `/extra` and `/extra/{Id:int}` come from the Extra library, `/trim-probe` is an app page nothing references. |
-| `/?mode=markup` | `AppMarkup.razor`: the customers tree (with `TitleFunc`), long, late, anchors, no-heading and about are `<ModRouteEntry>`s inside `<ModRouter><Routes>`; home, vendors, query and the slice 3a routes stay in `Program.cs`. Two buttons break the static-content rule on purpose: one renders a new entry after the freeze (an unhandled render exception in the console, the app goes on), one changes a registered entry's `Path` (ignored). The redirect rule is left out: its target is a markup route, which the startup compile cannot see. |
+| `/?mode=markup` | `AppMarkup.razor`: the customers tree (with `TitleFunc`), long, late, anchors, no-heading and about are `<ModRouteEntry>`s inside `<ModRouter><Routes>`; home, vendors, query and the guard and loader routes stay in `Program.cs`. Two buttons break the static-content rule on purpose: one renders a new entry after the freeze (an unhandled render exception in the console, the app goes on), one changes a registered entry's `Path` (ignored). The redirect rule is left out: its target is a markup route, which the startup compile cannot see. |
 | `/?mode=markup-dup` | the same markup with the about entry named `home`, a duplicate of the startup route: the router renders the compile error (RT0010) through its `Error` fragment as `ConfigurationFailed`, bare, instead of an endless Loading. |
-| `/?mode=compat` | `AppCompat.razor` (slice 4b): the `App.razor` of a typical site over the compatibility layer, with the fully-qualified tags `<ModRouter.Compatibility.Router>` and `<...AuthorizeRouteView>`, `CascadingAuthenticationState`, a `NotAuthorized` fragment that renders `RedirectToLogin` for an anonymous user, `NotFound` in its own `LayoutView`, and an `OnNavigate` that adds the Extra assembly (the "lazy" assembly of the sites). The pages are discovered by the Router itself; only the three guard routes that reuse the home component stay fluent (no redirect rule: its target would be a discovered page, RT0017). `Pages/Compat` shows the pattern: `_Imports.razor` stamps `[Authorize]` on every page there, `/reports` adds `[Authorize(Roles = "admin")]`, `/profile` has only the folder's attribute, `/notice` opts out with `[AllowAnonymous]`. The fake session doubles as the `AuthenticationStateProvider` (`SampleAuthenticationStateProvider`, registered with `AddAuthorizationCore` in every mode), so the session buttons sign in and out for the router's guard and its re-check too. `?slownav=1` makes `OnNavigateAsync` take 1.5 s. |
+| `/?mode=compat` | `AppCompat.razor`: the `App.razor` of a typical site over the compatibility layer, with the fully-qualified tags `<ModRouter.Compatibility.Router>` and `<...AuthorizeRouteView>`, `CascadingAuthenticationState`, a `NotAuthorized` fragment that renders `RedirectToLogin` for an anonymous user, `NotFound` in its own `LayoutView`, and an `OnNavigate` that adds the Extra assembly (the "lazy" assembly of the sites). The pages are discovered by the Router itself; only the three guard routes that reuse the home component stay fluent (no redirect rule: its target would be a discovered page, RT0017). `Pages/Compat` shows the pattern: `_Imports.razor` stamps `[Authorize]` on every page there, `/reports` adds `[Authorize(Roles = "admin")]`, `/profile` has only the folder's attribute, `/notice` opts out with `[AllowAnonymous]`. The fake session doubles as the `AuthenticationStateProvider` (`SampleAuthenticationStateProvider`, registered with `AddAuthorizationCore` in every mode), so the session buttons sign in and out for the router's guard and its re-check too. `?slownav=1` makes `OnNavigateAsync` take 1.5 s. |
 
 `index.html` also records the painted milestones (Loading, Navigating, layout, page, not-found, error) in `window.__domLog` so the
 checks can prove that a deep link never shows not-found and that only a slow first navigation shows the bare Loading or Navigating.
@@ -87,19 +89,19 @@ node ModRouter.BrowserTests/tools/verify.mjs http://localhost:5199/
 108 assertions. 24 for navigation and rendering: link clicks, `NavigateTo` (relative and rooted, the latter from
 `GetRouteUrl`), named-route navigation with ambient values, browser back/forward recognized as `HistoryRestore`,
 query-only updates in place, not-found inside the layout (including leaving a page that hosts an outlet), navigation
-between two sections that both have child routes and rapid clicks. 33 for slice 3a: every behavior listed above (the
+between two sections that both have child routes and rapid clicks. 33 for guards, loaders and redirects: every behavior listed above (the
 history entry count of a guard redirect, the held old page and the indicator during a slow load, the deferred value and
 the stream filling in, the parent surviving an error and its retry, a superseded slow navigation never rendering). 31 for
-slice 3b: the title after every navigation, the announcement, focus on the heading, not from the search box, after a late
+what happens around a navigation: the title after every navigation, the announcement, focus on the heading, not from the search box, after a late
 heading and on error content, scroll to the top, restore on back and forward and a late fragment target, the route link
 states and hrefs and the breadcrumb, no full page reload across all of it, and two probes of the JavaScript module (an
 immediately satisfied effect releases its listeners; scroll tracking tolerates a missing container). Then 6 with the
 content in a scrolling container (`?scroller=1`): the scroll behavior again against the container, and a clean browser
 console (no unhandled exceptions, no router warning such as "without a prepared navigation", no `fail:`/`crit:` log lines
-other than the two the app provokes on purpose: the flaky loader and the redirect loop). Slice 4e added 10 of the 104:
+other than the two the app provokes on purpose: the flaky loader and the redirect loop). 10 more:
 eight that call the module directly with a bad focus selector, a bad scroll container and a malformed fragment (no throw, the
 element with the literal id is scrolled to, the error alert takes focus, a warning once per selector, listeners released at
-once and at the deadlines, the other effect still runs), and two for the alert of the layout (below). The last 4 sign in with a crafted `returnUrl` that
+once and at the deadlines, the other effect still runs), and two for the alert of the layout (above). The last 4 sign in with a crafted `returnUrl` that
 names another site and check that the app is not left.
 
 For the base-path run set `<base href="/myapp/" />` in `wwwroot/index.html`, serve with
