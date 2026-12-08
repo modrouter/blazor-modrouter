@@ -30,7 +30,7 @@ ModRouter replaces only the `Router`: `@page` components, `@layout`, `NavLink`, 
 compatibility layer lets an existing app switch by renaming four tags. For a small app with no nested pages, guards or shared loading, the
 built-in router is enough. [Why ModRouter](docs/why-modrouter.md) compares the two in full, with the costs.
 
-**New here?** Try the **[sample CRM](https://modrouter.github.io/blazor-modrouter/crm/)**, a guided tour of the router you can click through, then
+**New here?** Try the **[sample CRM](https://modrouter.github.io/blazor-modrouter/crm/)**, a guided tour of the router you can click through (there is also an [iPhone version](https://modrouter.github.io/blazor-modrouter/crm-mobile/)), then
 follow them in code in the [guided lessons](docs/lessons.md). Start with [Getting started](docs/getting-started.md) to put ModRouter in an app,
 read [Concepts](docs/concepts.md) for the picture, or see [Why ModRouter](docs/why-modrouter.md) for how it differs from the built-in router.
 

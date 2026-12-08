@@ -8,6 +8,7 @@ on:
     paths:
       - "ModRouter/**"
       - "samples/Crm/**"
+      - "samples/CrmMobile/**"
       - "docs-site/**"
       - "dotnet-tools.json"
       - ".github/workflows/docs.yml"
@@ -15,6 +16,7 @@ on:
     paths:
       - "ModRouter/**"
       - "samples/Crm/**"
+      - "samples/CrmMobile/**"
       - "docs-site/**"
       - "dotnet-tools.json"
       - ".github/workflows/docs.yml"
@@ -52,6 +54,12 @@ jobs:
           sed -i 's#<base href="/" />#<base href="/blazor-modrouter/crm/" />#' crm-out/wwwroot/index.html
           mkdir -p docs-site/_site/crm
           cp -r crm-out/wwwroot/. docs-site/_site/crm/
+      - name: Publish the CRM for iPhone into the site
+        run: |
+          dotnet publish samples/CrmMobile/ModRouter.CrmMobile.csproj -c Release -o crm-mobile-out
+          sed -i 's#<base href="/" />#<base href="/blazor-modrouter/crm-mobile/" />#' crm-mobile-out/wwwroot/index.html
+          mkdir -p docs-site/_site/crm-mobile
+          cp -r crm-mobile-out/wwwroot/. docs-site/_site/crm-mobile/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs-site/_site

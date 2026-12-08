@@ -3,7 +3,7 @@
 Page changes that move as in a phone app: the old and the new page are both on screen, a change can be turned around while it
 runs, and the visitor can swipe back. Back to the [README](../README.md).
 
-**See it running:** the [fluid transitions sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/FluidTransitions), with a playground for the settings ([all samples](samples.md)).
+**See it running:** the [fluid transitions sample](https://github.com/modrouter/blazor-modrouter/tree/main/samples/Features/FluidTransitions), with a playground for the settings; a whole app built this way, the [CRM for iPhone](https://modrouter.github.io/blazor-modrouter/crm-mobile/) ([all samples](samples.md)).
 
 ## Turn them on
 

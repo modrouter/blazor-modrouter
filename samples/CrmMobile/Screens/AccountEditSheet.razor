@@ -1,0 +1,25 @@
+@if (Account is null)
+{
+    <Screen Title="No Such Account" Sheet="true" Large="false">
+        <Leading><button type="button" class="nav-button" @onclick="Stack.Back">Close</button></Leading>
+    </Screen>
+}
+else
+{
+    <NavigationLock ConfirmExternalNavigation="@Draft.IsDirty" />
+    <Screen Title="Edit Account" Sheet="true" Large="false">
+        <Leading><button type="button" class="nav-button" data-testid="edit-cancel" @onclick="Stack.Back">Cancel</button></Leading>
+        <Trailing><button type="button" class="nav-button strong" data-testid="save" disabled="@(!Draft.IsDirty || string.IsNullOrWhiteSpace(Draft.Name))" @onclick="Save">Save</button></Trailing>
+        <ChildContent>
+            <ul class="list form">
+                <li class="row">
+                    <label for="account-name" class="row-title">Name</label>
+                    <input id="account-name" data-testid="name" autocomplete="off" @bind="Draft.Name" @bind:event="oninput" />
+                </li>
+                <li class="row"><span class="row-title">Industry</span><span class="row-value">@Account.Industry</span></li>
+                <li class="row"><span class="row-title">City</span><span class="row-value">@Account.City</span></li>
+            </ul>
+            <p class="footnote">Change the name, then tap Cancel: the leave guard asks first.</p>
+        </ChildContent>
+    </Screen>
+}

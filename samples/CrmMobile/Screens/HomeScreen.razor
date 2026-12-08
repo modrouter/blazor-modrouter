@@ -1,0 +1,75 @@
+@implements IDisposable
+
+<Screen Title="Home">
+    <Trailing>
+        <button type="button" class="nav-button" aria-label="Refresh" data-testid="refresh" @onclick="Refresh"><Icon Name="refresh" /></button>
+    </Trailing>
+    <ChildContent>
+        <p class="greeting">@(Session.Role == Role.SignedOut ? "Here is the pipeline today." : $"Good morning, {Session.Name.Split(' ')[0]}.")</p>
+
+        <ul class="tiles">
+            <li class="tile blue">
+                <span class="tile-label">Open Pipeline</span>
+                <ModDeferred T="string" Name="pipeline">
+                    <Fallback><span class="skeleton figure" aria-label="Loading"></span></Fallback>
+                    <ChildContent Context="value"><strong>@value</strong></ChildContent>
+                    <Error><button type="button" class="link" @onclick="Refresh">Try Again</button></Error>
+                </ModDeferred>
+            </li>
+            <li class="tile green">
+                <span class="tile-label">Won This Year</span>
+                <ModDeferred T="string" Name="won">
+                    <Fallback><span class="skeleton figure" aria-label="Loading"></span></Fallback>
+                    <ChildContent Context="value"><strong>@value</strong></ChildContent>
+                    <Error><button type="button" class="link" @onclick="Refresh">Try Again</button></Error>
+                </ModDeferred>
+            </li>
+            <li class="tile purple">
+                <span class="tile-label">Forecast</span>
+                <ModDeferred T="string" Name="forecast">
+                    <Fallback><span class="skeleton figure" aria-label="Loading"></span></Fallback>
+                    <ChildContent Context="value"><strong>@value</strong></ChildContent>
+                    <Error><button type="button" class="link" @onclick="Refresh">Try Again</button></Error>
+                </ModDeferred>
+            </li>
+            <li class="tile orange">
+                <span class="tile-label">Accounts</span>
+                <strong>@View?.AccountCount</strong>
+            </li>
+        </ul>
+
+        <div class="section-title">
+            <h2>Top Accounts</h2>
+            <RouteLink Route="accounts" Class="link">See All</RouteLink>
+        </div>
+        <ul class="list with-avatars">
+            @foreach (var account in View?.Top ?? [])
+            {
+                <li>
+                    <RouteLink Route="account" Parameters="@(new { id = account.Id })" Class="row" data-testid="@($"top-{account.Id}")">
+                        <Avatar Name="@account.Name" Square="true" />
+                        <span class="row-text"><span class="row-title">@account.Name</span><span class="row-detail">@account.Industry · @account.City</span></span>
+                        <span class="row-value">@Format.Money(account.Revenue)</span>
+                        <Icon Name="chevron-right" />
+                    </RouteLink>
+                </li>
+            }
+        </ul>
+
+        <div class="section-title"><h2>Live Activity</h2></div>
+        <ul class="list feed" aria-live="polite">
+            <ModStream T="LiveEvent" Name="live">
+                <Fallback><li class="row"><span class="spinner"></span><span class="row-detail">Connecting…</span></li></Fallback>
+                <ItemTemplate Context="item">
+                    <li class="arriving">
+                        <RouteLink Route="account" Parameters="@(new { id = item.AccountId })" Class="row">
+                            <span class="row-text"><span class="row-title">@item.Account</span><span class="row-detail">@item.Text</span></span>
+                            <span class="row-value">@item.Kind</span>
+                            <Icon Name="chevron-right" />
+                        </RouteLink>
+                    </li>
+                </ItemTemplate>
+            </ModStream>
+        </ul>
+    </ChildContent>
+</Screen>

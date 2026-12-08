@@ -785,6 +785,125 @@ async function migrationAfter(page, url, check) {
   check('it runs on ModRouter', (await text('route-readout')).includes('/books/{'), true);
 }
 
+// The iPhone CRM: a stack of screens per tab over one browser history, the edit sheet, and the swipe back.
+async function crmPhone(page, url, check) {
+  const { evaluate, path } = drive(page, url);
+  const active = '[data-mr-outlet="0"] > [data-mr-page="active"]';
+  const on = selector => `document.querySelector('${active} ${selector}')`;
+  const idle = () => waitFor(page, `[...document.querySelectorAll('.mr-transition-host')].every(h => (h.dataset.mrState ?? 'idle') === 'idle') && !document.querySelector('[data-mr-page="leaving"]')`);
+  const heading = () => evaluate(`return ${on('h1')}?.textContent.trim() ?? null;`);
+  const arrive = async name => { await waitFor(page, `${on('h1')}?.textContent.trim() === '${name}'`); await idle(); };
+  const open = async (to, name) => { await page.navigate(url + to); await waitFor(page, `${on('h1')} !== null`, 60000); await arrive(name); await sleep(300); };
+  const tap = async (id, name) => { await evaluate(`(${on(`[data-testid="${id}"]`)} ?? ${sel(id)}).click(); return true;`); if (name) await arrive(name); };
+  const back = () => evaluate(`return ${on('[data-testid="back"]')}?.textContent.trim() ?? null;`);
+  const tab = () => evaluate(`return document.querySelector('.tab[aria-current]').textContent.trim();`);
+  const index = () => evaluate(`return history.state?._index ?? 0;`);
+  const type = (id, text) => evaluate(`const f = ${sel(id)}; f.value = ${JSON.stringify(text)}; f.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
+  const asking = () => evaluate(`return ${sel('action-sheet')} !== null;`);
+  const mouse = (kind, x, y) => page.send('Input.dispatchMouseEvent', { type: kind, x, y, button: 'left', buttons: kind === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  const swipe = async () => {
+    await mouse('mousePressed', 6, 500);
+    for (let i = 1; i <= 10; i++) { await mouse('mouseMoved', 6 + 28 * i, 500); await sleep(25); }
+    await mouse('mouseReleased', 286, 500);
+  };
+
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+  await open('/accounts', 'Accounts');
+  check('the first screen of a tab has no Back', await back(), null);
+
+  await tap('account-5');
+  await waitFor(page, `document.querySelector('[data-mr-page="leaving"]') !== null && document.getAnimations().length > 0`);
+  await sleep(120);
+  const mid = await evaluate(`const x = s => new DOMMatrix(getComputedStyle(document.querySelector('[data-mr-outlet="0"] > [data-mr-page="' + s + '"]')).transform).m41; return [x('active') > 0, x('leaving') < 0];`);
+  check('an account pushes in over the list, which gives way', mid, [true, true]);
+  await arrive('Adventure Works');
+  check('and Back names the screen below', await back(), 'Accounts');
+
+  const depth = await index();
+  await tap('account-contacts');
+  await waitFor(page, `${on('[data-testid="person-7"]')} !== null`);
+  check('a segment replaces the history entry', [await path(), await index()], ['/accounts/5/contacts', depth]);
+
+  await tap('person-7', 'Isabel Moreau');
+  await tap('tab-contacts', 'Contacts');
+  check('another tab starts at its own first screen', [await tab(), await back()], ['Contacts', null]);
+  await tap('tab-accounts', 'Isabel Moreau');
+  check('and a tab comes back to the screen it left', [await path(), await tab()], ['/contacts/7', 'Accounts']);
+  await tap('back', 'Adventure Works');
+  check('Back stays in the tab, not in the one visited between', await path(), '/accounts/5/contacts');
+  await tap('back', 'Accounts');
+
+  await tap('account-1', 'Northwind Traders');
+  await swipe();
+  await arrive('Accounts');
+  check('a swipe from the edge goes back', await path(), '/accounts');
+
+  const before = await index();
+  await evaluate(`${sel('search')}.focus(); return true;`);
+  await page.send('Input.insertText', { text: 'coho' });
+  await waitFor(page, `location.search === '?q=coho'`);
+  await sleep(300);
+  check('searching keeps the focus and adds no history', [await evaluate(`return [document.activeElement.dataset.testid, document.querySelectorAll('${active} .list .row').length];`), await index()], [['search', 1], before]);
+  await type('search', '');
+  await waitFor(page, `location.search === ''`);
+
+  await tap('account-5', 'Adventure Works');
+  await tap('edit', 'Edit Account');
+  check('editing is a sheet over the tabs', await evaluate(`return getComputedStyle(document.querySelector('.tab-bar')).visibility;`), 'hidden');
+  await type('name', 'Changed');
+  await sleep(200);
+  await swipe();
+  await sleep(600);
+  check('a sheet is not swiped away', [await path(), await asking()], ['/accounts/5/edit', false]);
+  await tap('edit-cancel');
+  await waitFor(page, `${sel('action-sheet')} !== null`);
+  await tap('cancel');
+  await sleep(400);
+  check('Keep editing keeps the sheet and the text', [await path(), await asking(), await evaluate(`return ${sel('name')}.value;`)], ['/accounts/5/edit', false, 'Changed']);
+  await tap('edit-cancel');
+  await waitFor(page, `${sel('action-sheet')} !== null`);
+  await tap('confirm');
+  await arrive('Adventure Works');
+  check('Discard closes it', await path(), '/accounts/5');
+
+  await tap('edit', 'Edit Account');
+  await type('name', 'Adventure Works Ltd');
+  await sleep(200);
+  await tap('save', 'Adventure Works Ltd');
+  check('Save closes the sheet onto the new name', [await path(), await asking()], ['/accounts/5', false]);
+  await tap('back', 'Accounts');
+  check('and the list underneath has it', await evaluate(`return ${on('[data-testid="account-5"] .row-title')}.textContent;`), 'Adventure Works Ltd');
+
+  await tap('tab-settings', 'Settings');
+  await tap('sign-out', 'Home');
+  await tap('tab-settings', 'Sign In');
+  await tap('sign-in-cancel', 'Home');
+  await sleep(500);
+  check('cancelling the sign-in sheet goes home, with no redirect loop', [await path(), await tab()], ['/', 'Home']);
+  await tap('tab-settings', 'Sign In');
+  await tap('sign-in-rep', 'Settings');
+  await tap('billing', 'Not Allowed');
+  await tap('back', 'Settings');
+  check('a sales rep is kept out of billing, and Back still works', await path(), '/settings');
+
+  await open('/contacts/3', 'Mei Tanaka');
+  check('opened from a link there is a Back but nothing to swipe to', [await back(), await evaluate(`return ${on('.screen')}.hasAttribute('data-mr-no-swipe');`)], ['Contacts', true]);
+  await tap('back', 'Contacts');
+  check('and Back goes up', await path(), '/contacts');
+  await open('/accounts/2/edit', 'Edit Account');
+  await tap('edit-cancel', 'Contoso Health');
+  check('a sheet opened from a link closes onto its account', await path(), '/accounts/2');
+
+  await page.navigate(url + '/sign-in?returnUrl=' + encodeURIComponent('//example.com/'));
+  await waitFor(page, `${sel('sign-in-rep')} !== null`, 60000);
+  await tap('sign-in-rep', 'Home');
+  check('a returnUrl does not leave the app', await evaluate(`return [location.host, location.pathname];`), [new URL(url).host, '/']);
+
+  await page.navigate(url + '/nowhere');
+  await waitFor(page, `document.querySelector('.stage h1')?.textContent.trim() === 'Not Found'`, 60000);
+  check('an unknown address says so', await path(), '/nowhere');
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -805,6 +924,7 @@ const samples = [
       }
     },
   },
+  { name: 'crm-mobile', project: 'samples/CrmMobile', port: 5402, checks: crmPhone },
   { name: 'webassembly', project: 'samples/Hosting/WebAssembly', port: 5300, checks: hosting },
   { name: 'server', project: 'samples/Hosting/Server', port: 5301, checks: server },
   { name: 'auto', project: 'samples/Hosting/Auto/Server', port: 5302, checks: auto },

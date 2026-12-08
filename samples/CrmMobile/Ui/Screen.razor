@@ -1,0 +1,23 @@
+<div class="screen @(Sheet ? "sheet" : null) @(Large ? "large" : "compact")" data-mr-no-swipe="@(_swipe ? null : "")">
+    <header class="nav-bar">
+        <div class="nav-side">
+            @if (Leading is not null)
+            {
+                @Leading
+            }
+            else if (_back is not null)
+            {
+                <button type="button" class="nav-button back" data-testid="back" @onclick="Stack.Back">
+                    <Icon Name="chevron-left" />
+                    <span>@(_back.Title.Length > 12 ? "Back" : _back.Title)</span>
+                </button>
+            }
+        </div>
+        <div class="nav-title" aria-hidden="true">@Title</div>
+        <div class="nav-side trailing">@Trailing</div>
+    </header>
+
+    <h1 class="@(Large ? "large-title" : "visually-hidden")" tabindex="-1">@Title</h1>
+
+    <div class="screen-body">@ChildContent</div>
+</div>

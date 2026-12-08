@@ -1,0 +1,19 @@
+@implements IDisposable
+
+@if (Current is { } request)
+{
+    <div class="scrim">
+        <div class="action-sheet" role="alertdialog" aria-modal="true" aria-labelledby="sheet-title" aria-describedby="sheet-message" data-testid="action-sheet" @onkeydown="OnKey">
+            <div class="action-group">
+                <div class="action-header">
+                    <h2 id="sheet-title">@request.Title</h2>
+                    <p id="sheet-message">@request.Message</p>
+                </div>
+                <button type="button" class="action @(request.Options.Destructive ? "destructive" : null)" data-testid="confirm" @onclick="() => Answer(true)">@request.Options.ConfirmText</button>
+            </div>
+            <div class="action-group">
+                <button @ref="_cancel" type="button" class="action cancel" data-testid="cancel" @onclick="() => Answer(false)">@request.Options.CancelText</button>
+            </div>
+        </div>
+    </div>
+}

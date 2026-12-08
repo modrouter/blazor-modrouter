@@ -5,15 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Page not found - ModRouter</title>
     <script>
-        // GitHub Pages answers an address inside the CRM (a Blazor app with its own routes) with this page. Send it to the CRM's
-        // index.html with the path in the query string; the CRM's own script puts the path back before Blazor starts.
+        // GitHub Pages answers an address inside either CRM (Blazor apps with their own routes) with this page. Send it to that app's
+        // index.html with the path in the query string; the app's own script puts the path back before Blazor starts.
         (function (l) {
-            var lab = '/blazor-modrouter/crm/';
-            if (l.pathname.indexOf(lab) === 0) {
-                var path = l.pathname.slice(lab.length);
-                var query = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '';
-                l.replace(l.origin + lab + '?/' + path.replace(/&/g, '~and~') + query + l.hash);
-            }
+            ['/blazor-modrouter/crm/', '/blazor-modrouter/crm-mobile/'].forEach(function (app) {
+                if (l.pathname.indexOf(app) === 0) {
+                    var path = l.pathname.slice(app.length);
+                    var query = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '';
+                    l.replace(l.origin + app + '?/' + path.replace(/&/g, '~and~') + query + l.hash);
+                }
+            });
         }(window.location));
     </script>
     <style>
@@ -25,6 +26,7 @@
 <body>
     <h1>Page not found</h1>
     <p>There is no page at this address. Try the <a href="/blazor-modrouter/">ModRouter documentation</a>
-        or the <a href="/blazor-modrouter/crm/">sample CRM</a>.</p>
+        or the <a href="/blazor-modrouter/crm/">sample CRM</a>
+        (or <a href="/blazor-modrouter/crm-mobile/">its iPhone version</a>).</p>
 </body>
 </html>

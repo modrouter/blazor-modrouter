@@ -1,0 +1,25 @@
+<ModRouter DefaultLayout="typeof(PhoneLayout)">
+    <Loading>
+        <div class="launch"><span class="spinner" role="status" aria-label="Loading"></span></div>
+    </Loading>
+    <NotFound>
+        <Screen Title="Not Found">
+            <Empty Title="Nothing here" Message="No screen matches this address." />
+        </Screen>
+    </NotFound>
+    <NotAuthorized>
+        <Screen Title="Not Allowed">
+            <Empty Title="Admins only" Message="Billing is open to admins. Choose Admin in Settings to see it." />
+        </Screen>
+    </NotAuthorized>
+    <Error Context="error">
+        <Screen Title="Couldn't Load">
+            <Empty Title="Something went wrong" Message="@error.Message">
+                @if (error.IsChainLevel)
+                {
+                    <button type="button" class="button tinted" data-testid="retry" @onclick="error.Retry">Try Again</button>
+                }
+            </Empty>
+        </Screen>
+    </Error>
+</ModRouter>

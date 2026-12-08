@@ -1,0 +1,55 @@
+@implements IDisposable
+
+<Screen Title="Settings">
+    <ChildContent>
+        <ul class="list with-avatars">
+            <li class="row">
+                <Avatar Name="@Session.Name" />
+                <span class="row-text"><span class="row-title" data-testid="who">@Session.Name</span><span class="row-detail">@Session.Label</span></span>
+            </li>
+        </ul>
+
+        <h2 class="list-header">Signed In As</h2>
+        <ul class="list">
+            @foreach (var (role, label) in Roles)
+            {
+                <li>
+                    <button type="button" class="row" aria-pressed="@(Session.Role == role ? "true" : "false")" data-testid="@($"role-{role}")" @onclick="() => Session.SignInAs(role)">
+                        <span class="row-title">@label</span>
+                        @if (Session.Role == role)
+                        {
+                            <Icon Name="check" />
+                        }
+                    </button>
+                </li>
+            }
+        </ul>
+
+        <ul class="list">
+            <li>
+                <RouteLink Route="settings-billing" Class="row" data-testid="billing">
+                    <span class="row-title">Billing</span>
+                    <span class="row-value">Admins</span>
+                    <Icon Name="chevron-right" />
+                </RouteLink>
+            </li>
+        </ul>
+
+        <h2 class="list-header">Demo Network</h2>
+        <ul class="list">
+            <li class="row">
+                <label for="slow" class="row-title">Slow Connection</label>
+                <input id="slow" type="checkbox" role="switch" data-testid="slow" checked="@(Network.LatencyMs > 1000)" @onchange="e => Network.LatencyMs = e.Value is true ? 2000 : 250" />
+            </li>
+            <li class="row">
+                <label for="offline" class="row-title">Offline</label>
+                <input id="offline" type="checkbox" role="switch" data-testid="offline" checked="@Network.Offline" @onchange="e => Network.Offline = e.Value is true" />
+            </li>
+        </ul>
+        <p class="footnote">Then open an account, to see how the router waits and what it shows when a loader fails.</p>
+
+        <ul class="list">
+            <li><button type="button" class="row centered destructive" data-testid="sign-out" @onclick="SignOut">Sign Out</button></li>
+        </ul>
+    </ChildContent>
+</Screen>
