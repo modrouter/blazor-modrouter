@@ -59,7 +59,15 @@ Optional: the style of the navigation indicator, the bar shown while a navigatio
 ### What behaves differently
 
 - `[Authorize]` is decided before the page changes, not while it renders, so `Authorizing` content is never shown.
-- Following a link to an address no page has shows the not-found page without reloading the app.
+- Following a link to an address no page has shows the not-found page without reloading the app. The built-in `Router`
+  loads such an address from the server instead. So a link to something on the same site that is not a page of the app, such
+  as a download from an API or a server-rendered page, now needs `target="_top"`, or `download` for a file.
+- On that not-found page the title is ModRouter's, "Not found" unless you set `Title.NotFound` in `AddModRouter`'s options.
+  It replaces the page's own `<PageTitle>`.
+- ModRouter moves focus itself, to the first `h1` after a new navigation, with or without `FocusOnNavigate`. If yours uses
+  another selector, give `Focus.Selector` the same one, or set `Focus.Enabled` to false.
+- `NavigationManager.NotFound()` does nothing: the router does not listen for it. Have the page say so itself, as
+  `BookPage` does for a book that does not exist.
 - The `NotAuthorized` content sits in a wrapper `div` with `display: contents`, which a CSS child selector would notice.
 
 The [compatibility matrix](../../../ModRouter/docs/compatibility.md#compatibility-matrix) lists the rest.
