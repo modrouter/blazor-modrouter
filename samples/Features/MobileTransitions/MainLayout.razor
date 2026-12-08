@@ -1,0 +1,22 @@
+@inherits LayoutComponentBase
+
+<SampleShell Title="Bookshop · Mobile" Folder="samples/Features/MobileTransitions">
+    <TryThis>
+        <ul>
+            <li>Open a shelf, a book and its author: each screen slides in over the last.</li>
+            <li>Back, here or in the browser, slides it away again. The bar stays put.</li>
+        </ul>
+    </TryThis>
+    <ChildContent>
+        <div class="phone">
+            <div class="phone-bar">
+                @if (CanGoBack)
+                {
+                    <button type="button" class="phone-back" data-testid="back" @onclick="Back">‹ Back</button>
+                }
+                <strong>Bookshop</strong>
+            </div>
+            <div class="phone-screen">@Body</div>
+        </div>
+    </ChildContent>
+</SampleShell>

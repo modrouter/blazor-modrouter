@@ -1,0 +1,11 @@
+<h1>Shelves</h1>
+<ul class="phone-rows">
+    @foreach (var shelf in Shelves.All)
+    {
+        <li>
+            <RouteLink Route="shelf" Parameters="@(new { shelf = shelf.Slug })" data-testid="@($"shelf-{shelf.Slug}")">
+                <span>@shelf.Name</span><small>@shelf.BookIds.Length</small>
+            </RouteLink>
+        </li>
+    }
+</ul>

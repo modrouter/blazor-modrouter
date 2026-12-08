@@ -1,0 +1,105 @@
+/* On a wide window the app is a phone-sized column inside the usual sample page. */
+.sample { max-width: 24rem; }
+
+/* On the root, so the pictures of a transition can use it too. */
+:root { --phone-radius: 1.5rem; }
+
+.phone {
+    display: flex;
+    flex-direction: column;
+    height: clamp(22rem, 100dvh - 20rem, 40rem);
+    margin-top: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--sample-line);
+    border-radius: var(--phone-radius);
+    background: var(--sample-panel);
+}
+
+/* The bar and the screen are pictured separately, so the bar can stay still while the screen moves. */
+.phone-bar {
+    view-transition-name: bar;
+    display: grid;
+    grid-template-columns: 5rem 1fr 5rem;
+    align-items: center;
+    min-height: 3rem;
+    /* A transition pictures the bar and the screen on their own, outside the phone: each rounds its own corners. */
+    border-radius: var(--phone-radius) var(--phone-radius) 0 0;
+    border-bottom: 1px solid var(--sample-line);
+    background: var(--sample-panel);
+    text-align: center;
+}
+
+.phone-bar strong { grid-column: 2; grid-row: 1; }
+
+.phone-back {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--mod-accent);
+}
+
+.phone-screen {
+    view-transition-name: screen;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 0 0 var(--phone-radius) var(--phone-radius);
+    padding: 0 1rem 1rem;
+    /* Opaque, so the screen on top hides the one under it. */
+    background: var(--sample-panel);
+}
+
+.phone-screen h1 { font-size: 1.6rem; }
+
+/* The router moves the focus to the heading after a page change; the heading is not something to click. */
+.phone-screen h1:focus { outline: none; }
+
+.phone-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.phone-rows a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--sample-line);
+    text-decoration: none;
+}
+
+.phone-rows a span { flex: 1; }
+
+.phone-rows a::after { content: "›"; color: var(--sample-muted); }
+
+/* The push. While a transition runs, <html> says which one (data-mod-transition) and which way (data-mod-direction). */
+html[data-mod-transition="push"]::view-transition-group(screen) {
+    overflow: clip;
+    border-radius: 0 0 var(--phone-radius) var(--phone-radius);
+    animation: none;
+}
+
+html[data-mod-transition="push"]::view-transition-old(screen),
+html[data-mod-transition="push"]::view-transition-new(screen) {
+    animation-duration: 350ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    animation-fill-mode: both;
+    /* The browser blends the two pictures for a cross-fade; here one covers the other. */
+    mix-blend-mode: normal;
+}
+
+/* Forward: the new screen comes in from the right, over the old one, which gives way and dims. */
+html[data-mod-transition="push"]::view-transition-new(screen) { animation-name: push-in; }
+html[data-mod-transition="push"]::view-transition-old(screen) { animation-name: push-under; }
+
+/* Back: the screen on top is the one leaving. */
+html[data-mod-transition="push"][data-mod-direction="back"]::view-transition-old(screen) { animation-name: pop-out; z-index: 1; }
+html[data-mod-transition="push"][data-mod-direction="back"]::view-transition-new(screen) { animation-name: pop-reveal; }
+
+@keyframes push-in { from { transform: translateX(100%); } }
+@keyframes push-under { to { transform: translateX(-30%); filter: brightness(0.7); } }
+@keyframes pop-out { to { transform: translateX(100%); } }
+@keyframes pop-reveal { from { transform: translateX(-30%); filter: brightness(0.7); } }

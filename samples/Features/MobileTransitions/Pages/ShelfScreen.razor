@@ -1,0 +1,18 @@
+@if (Found is { } shelf)
+{
+    <h1>@shelf.Name</h1>
+    <ul class="phone-rows">
+        @foreach (var id in shelf.BookIds)
+        {
+            <li>
+                <RouteLink Route="book" Parameters="@(new { shelf = shelf.Slug, id })" data-testid="@($"book-{id}")">
+                    <span>@Catalog.FindBook(id)!.Title</span>
+                </RouteLink>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <h1 data-testid="no-shelf">No such shelf</h1>
+}

@@ -371,6 +371,84 @@ async function streaming(page, url, check) {
   await streamingSearch(page, url, check);
 }
 
+// Records every view transition the router starts: what ran on the screen, for how long, and whether it is clipped to it.
+const screenRecorder = `
+  window.__runs = [];
+  const original = Document.prototype.startViewTransition;
+  Document.prototype.startViewTransition = function (update) {
+    let old;
+    // The update runs once the browser has pictured the old page, so the heading on screen now is what it pictured.
+    const transition = original.call(this, () => { old = document.querySelector('.sample-main h1')?.textContent; return update(); });
+    transition.ready.then(() => {
+      const animations = document.getAnimations().filter(a => a.effect?.pseudoElement?.includes('(screen)') && /^p(ush|op)-/.test(a.animationName));
+      window.__runs.push({
+        old,
+        names: animations.map(a => a.animationName).sort(),
+        ms: animations[0]?.effect.getTiming().duration,
+        clip: getComputedStyle(document.documentElement, '::view-transition-group(screen)').overflow,
+      });
+    }, () => window.__runs.push({ names: 'skipped' }));
+    return transition;
+  };`;
+
+function phoneApp(page, url) {
+  const app = drive(page, url);
+  const settled = () => sleep(800);
+  return {
+    ...app,
+    settled,
+    present: id => app.evaluate(`return ${sel(id)} !== null;`),
+    tap: async id => { await app.evaluate(`${sel(id)}.click(); return true;`); await settled(); },
+    ran: () => app.evaluate(`return window.__runs.at(-1)?.names ?? null;`),
+    history: async go => { await app.evaluate(`history.${go}(); return true;`); await settled(); },
+    // The first screen of a page load is not animated, and the router needs a moment before the next one can be.
+    start: async path => { await app.open(path); await settled(); },
+  };
+}
+
+const push = ['push-in', 'push-under'];
+const pop = ['pop-out', 'pop-reveal'];
+
+async function mobileScreens(page, url, check) {
+  const { evaluate, path, text, present, tap, ran, history, start } = phoneApp(page, url);
+
+  await start('/');
+  check('the first screen has no Back', await present('back'), false);
+  await tap('shelf-gothic');
+  check('forward slides the new screen in over the old', [await path(), await ran()], ['/shelves/gothic', push]);
+  check('for 350 ms, inside the screen', await evaluate(`const r = window.__runs.at(-1); return [r.ms, r.clip];`), [350, 'clip']);
+  await tap('book-1');
+  await tap('author-link');
+  check('down to the author', [await path(), await text('author-name'), await present('back')], ['/shelves/gothic/1/author', 'Mary Shelley', true]);
+
+  const index = () => evaluate(`return window.history.state?._index ?? 0;`);
+  const before = await index();
+  await tap('back');
+  check('Back goes back in history and slides the screen out', [await path(), await index(), await ran()], ['/shelves/gothic/1', before - 1, pop]);
+  check('the picture that leaves is the screen you were on', await evaluate(`return window.__runs.at(-1).old;`), 'Mary Shelley');
+  await history('back');
+  check("the browser's own Back does the same", [await path(), await ran()], ['/shelves/gothic', pop]);
+  await history('forward');
+  check('and forward pushes again', [await path(), await ran()], ['/shelves/gothic/1', push]);
+
+  await evaluate(`${sel('author-link')}.click(); return true;`);
+  await waitFor(page, `location.pathname === '/shelves/gothic/1/author'`);
+  await evaluate(`${sel('back')}.click(); return true;`);
+  await sleep(1500);
+  check('Back during the animation lands on the right screen', [await path(), await present('book-title'), await evaluate(`return document.documentElement.hasAttribute('data-mod-direction');`)], ['/shelves/gothic/1', true, false]);
+
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await start('/');
+  await tap('shelf-gothic');
+  check('reduced motion changes at once', [await path(), await evaluate(`return window.__runs.length;`)], ['/shelves/gothic', 0]);
+  await page.send('Emulation.setEmulatedMedia', { features: [] });
+}
+
+async function mobile(page, url, check) {
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: screenRecorder });
+  await mobileScreens(page, url, check);
+}
+
 const samples = [
   {
     name: 'crm', project: 'samples/Crm', port: 5401,
@@ -399,6 +477,7 @@ const samples = [
   { name: 'pages', project: 'samples/Routes/Pages', port: 5305, checks: pageRoutes },
   { name: 'markup', project: 'samples/Routes/Markup', port: 5306, checks: markupRoutes },
   { name: 'streaming', project: 'samples/Features/Streaming/Api', port: 5307, checks: streaming },
+  { name: 'mobile', project: 'samples/Features/MobileTransitions', port: 5308, checks: mobile },
 ];
 
 // Starts a sample and waits for it to answer. The caller stops it, also when this throws.
