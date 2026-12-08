@@ -2,7 +2,7 @@
 	<!-- NuGet metadata shared by the packable ModRouter projects (ModRouter, ModRouter.Server and ModRouter.DevTools): one version for all three, bumped
 	     by hand as docs/versioning.md in ModRouter describes. -->
 	<PropertyGroup>
-		<Version>0.1.0-preview.10</Version>
+		<Version>0.1.0-preview.11</Version>
 		<Authors>Paul Van Gundy</Authors>
 		<Copyright>Copyright (c) Paul Van Gundy</Copyright>
 		<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
