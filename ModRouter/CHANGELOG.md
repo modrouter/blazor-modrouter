@@ -3,6 +3,15 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
+## 0.1.0-preview.11
+
+A documentation release: the library code is the same as in 0.1.0-preview.10, so there is nothing to change in an app.
+
+### Added
+
+- **[CRM for iPhone](https://modrouter.github.io/blazor-modrouter/crm-mobile/)**, a sample that looks and behaves like a native
+  iPhone app, built on live transitions: a stack per tab, swipe-back and sheets. The package README and the docs link to it.
+
 ## 0.1.0-preview.10
 
 Live page transitions with swipe-back. No API breaks, and nothing changes for an app that does not turn them on.
