@@ -34,7 +34,7 @@ public static class Search
                 {
                     await Task.Delay(step, aborted);
 
-                    throw new IOException("The warehouse stopped answering.");
+                    throw new IOException("The warehouse stopped answering (on purpose: the search asked to break part way).");
                 }
             }
         }

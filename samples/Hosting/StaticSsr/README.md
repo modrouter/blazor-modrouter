@@ -9,8 +9,8 @@ runs on the server for each request, so loaders and guards run there, a redirect
 What does not happen, because nothing runs in the browser after a page is sent:
 
 - Route titles, focus and scroll handling: the browser tab keeps the document's `<title>`.
-- Anything that reacts to a click, so signing in is a link to an endpoint that sets a cookie. That replaces the
-  sign-in page and the session; the other pages, the guard and the loader are the WebAssembly sample's.
+- Anything that reacts to a click, so signing in and out are links to endpoints that set and remove a cookie. That
+  replaces the sign-in page and the session; the other pages, the guard and the loader are the WebAssembly sample's.
 
 ## Run it
 

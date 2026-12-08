@@ -60,9 +60,21 @@ public partial class BrowserFrame : IDisposable
         }
     }
 
-    Task Back() => Js.InvokeVoidAsync("crmFrame.back").AsTask();
+    Task Back() => FrameAsync("crmFrame.back");
 
-    Task Forward() => Js.InvokeVoidAsync("crmFrame.forward").AsTask();
+    Task Forward() => FrameAsync("crmFrame.forward");
+
+    async Task FrameAsync(string function)
+    {
+        try
+        {
+            await Js.InvokeVoidAsync(function);
+        }
+        catch (JSException)
+        {
+            // The script did not load: the browser's own buttons still work.
+        }
+    }
 
     Task Reload() => Navigation.ReloadAsync();
 }

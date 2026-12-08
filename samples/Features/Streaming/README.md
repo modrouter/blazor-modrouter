@@ -10,7 +10,7 @@ defers the rest, or hands over a stream of results.
 - One of them fails. The others do not care, and "Try again" brings it.
 - Search results appear as the server finds them, with a fallback before the first, a note while more are coming, a
   running count, and a message when there is nothing.
-- A search that breaks part way keeps what it had.
+- A search that breaks part way keeps what it had. The API console logs the failure twice, as it would a real one.
 - Leaving a page, or searching for something else, stops the query on the server: the count of running queries shows it.
 - "Server speed" slows the queries down so there is time to watch.
 

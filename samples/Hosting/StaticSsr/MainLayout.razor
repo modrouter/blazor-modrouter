@@ -5,6 +5,10 @@
         <RouteLink Route="home">Home</RouteLink>
         <RouteLink Route="books" data-testid="nav-books">Books</RouteLink>
         <RouteLink Route="account">Account</RouteLink>
+        @if (Session.IsSignedIn)
+        {
+            <a href="sign-out" data-enhance-nav="false" data-testid="sign-out">Sign out</a>
+        }
     </Nav>
     <TryThis>
         <ul>

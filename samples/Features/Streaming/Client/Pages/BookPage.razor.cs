@@ -21,7 +21,8 @@ public partial class BookPage
     [Inject]
     INavigationService Navigation { get; set; } = default!;
 
-    BookView View => Data.GetRequired<BookView>();
+    // Get, not GetRequired, as on the search page: while the visitor leaves, a page can be handed the next page's data.
+    BookView? View => Data.Get<BookView>();
 
     // ReloadAsync runs the loader again: the page stays, and the deferred values start over.
     async Task Retry()

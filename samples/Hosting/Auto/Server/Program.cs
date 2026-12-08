@@ -22,6 +22,13 @@ if (builder.Environment.IsDevelopment())
 
 var app = builder.Build();
 
+// Outside Development a failure shows no details, and browsers are told to keep to HTTPS.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(errors => errors.Run(context => context.Response.WriteAsync("Something went wrong.")));
+    app.UseHsts();
+}
+
 // An address with no route is answered by running /not-found, with the status kept at 404.
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseAntiforgery();

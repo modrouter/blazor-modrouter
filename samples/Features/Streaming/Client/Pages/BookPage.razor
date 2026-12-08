@@ -1,4 +1,4 @@
-@if (View.Book is { } book)
+@if (View?.Book is { } book)
 {
     <h1 data-testid="book-title">@book.Title</h1>
     <p>@book.Year. @book.Summary</p>
@@ -38,7 +38,7 @@
         </dd>
     </dl>
 }
-else
+else if (View is not null)
 {
     <h1 data-testid="no-book">No such book</h1>
     <p>There is no book number @Id.</p>

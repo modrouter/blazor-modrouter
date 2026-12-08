@@ -7,16 +7,19 @@ export function goBack() {
   }
 
   // The caller goes up instead, replacing this entry. The router reads that as forward, so mark it as a way back until the
-  // router's transition is over (or, if none starts, for a moment).
+  // router's transition is over, however long the screen above takes to load. A link tapped first goes somewhere else, so it
+  // takes the mark away.
   const root = document.documentElement;
   root.setAttribute('data-up', '');
   const running = () => root.hasAttribute('data-mod-direction');
   const unmark = () => {
     root.removeAttribute('data-up');
     observer.disconnect();
+    document.removeEventListener('click', onLink, true);
   };
+  const onLink = event => { if (event.target.closest?.('a')) unmark(); };
   const observer = new MutationObserver(() => { if (!running()) unmark(); });
   observer.observe(root, { attributeFilter: ['data-mod-direction'] });
-  setTimeout(() => { if (!running()) unmark(); }, 1000);
+  document.addEventListener('click', onLink, true);
   return false;
 }

@@ -12,7 +12,7 @@
 
 @if (Draft.Asking)
 {
-    <div class="sample-try" role="alertdialog" aria-label="Unsaved note" data-testid="discard-prompt">
+    <div class="sample-question" role="alertdialog" aria-label="Unsaved note" data-testid="discard-prompt">
         <p>Your note is not saved.</p>
         <button @ref="_keep" data-testid="keep-editing" @onclick="KeepEditing">Keep editing</button>
         <button data-testid="discard" @onclick="() => Draft.Answer(true)">Discard</button>

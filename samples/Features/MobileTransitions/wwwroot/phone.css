@@ -73,7 +73,8 @@
 
 .phone-rows a span { flex: 1; }
 
-.phone-rows a::after { content: "›"; color: var(--sample-muted); }
+/* The empty alternative keeps a screen reader from reading the arrow; the first line is for browsers without it. */
+.phone-rows a::after { content: "›"; content: "›" / ""; color: var(--sample-muted); }
 
 /* The push. While a transition runs, <html> says which one (data-mod-transition) and which way (data-mod-direction). */
 html[data-mod-transition="push"]::view-transition-group(screen) {
@@ -119,4 +120,11 @@ html[data-mod-transition="push"]:is([data-mod-direction="back"], [data-up])::vie
     }
 
     .phone-bar { padding-top: env(safe-area-inset-top); }
+
+    /* The route inspector's button (development only) moves to the empty end of the bar, off the screen's corner. */
+    body .mod-launcher.mod-launcher {
+        top: calc(env(safe-area-inset-top) + 0.5rem);
+        right: 0.75rem;
+        bottom: auto;
+    }
 }

@@ -34,9 +34,9 @@ public sealed partial class RunningQueries : IDisposable
                     _running = await Api.RunningAsync(stop);
                     StateHasChanged();
                 }
-                catch (HttpRequestException)
+                catch (Exception) when (!stop.IsCancellationRequested)
                 {
-                    // The server is away: keep the last number.
+                    // The server is away, slow or talking nonsense: keep the last number and ask again.
                 }
             }
         }

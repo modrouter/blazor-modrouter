@@ -50,7 +50,8 @@ development; your app does not need it.
 
 ### index.html
 
-Optional: the style of the navigation indicator, the bar shown while a navigation takes a while.
+Optional, and no part of the switch: the default styles of ModRouter's components. The frame these samples share shows a
+navigation indicator, a bar while a navigation takes a while; your app has none unless it adds `<ModNavigationIndicator />`.
 
 ```diff
 +    <link rel="stylesheet" href="_content/ModRouter/mod-router.css" />

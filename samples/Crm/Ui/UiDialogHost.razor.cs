@@ -27,7 +27,16 @@ public partial class UiDialogHost : IDisposable
         if (_openPending)
         {
             _openPending = false;
-            await Js.InvokeVoidAsync("crmDialog.open", _dialog);
+            try
+            {
+                await Js.InvokeVoidAsync("crmDialog.open", _dialog);
+            }
+            catch (JSException)
+            {
+                // No dialog can be shown, so nothing was confirmed.
+                Close(false);
+                StateHasChanged();
+            }
         }
     }
 

@@ -65,6 +65,15 @@ a { color: var(--mod-accent); }
     padding-left: 1.2rem;
 }
 
+/* Something the reader has to answer: not to be mistaken for the help above the page. */
+.sample-question {
+    margin-top: 1rem;
+    padding: 0 1rem 1rem;
+    background: var(--sample-panel);
+    border: 2px solid var(--mod-accent);
+    border-radius: 8px;
+}
+
 .sample-main { min-height: 14rem; }
 
 .sample-readout {

@@ -11,7 +11,9 @@ public sealed class RedirectToSignIn : ComponentBase
     /// <inheritdoc />
     protected override void OnInitialized()
     {
-        var wanted = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        // Rooted and with the base path in it, so it still leads here when the app is served from a folder.
+        var uri = new Uri(Navigation.Uri);
+        var wanted = uri.PathAndQuery + uri.Fragment;
 
         // Replacing the entry keeps Back from returning to the protected page, which would only redirect again.
         Navigation.NavigateTo("sign-in?returnUrl=" + Uri.EscapeDataString(wanted), replace: true);
