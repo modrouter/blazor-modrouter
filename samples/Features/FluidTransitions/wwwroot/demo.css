@@ -1,0 +1,73 @@
+.sample { max-width: 52rem; }
+
+.demo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+.phone {
+    display: flex;
+    flex-direction: column;
+    width: 22rem;
+    max-width: 100%;
+    height: 38rem;
+    overflow: hidden;
+    border: 1px solid var(--sample-line);
+    border-radius: 1.5rem;
+    background: var(--sample-panel);
+    --mr-page-background: var(--sample-panel);
+}
+
+.phone-bar {
+    display: grid;
+    grid-template-columns: 5rem 1fr 5rem;
+    align-items: center;
+    min-height: 3rem;
+    border-bottom: 1px solid var(--sample-line);
+    text-align: center;
+}
+
+.phone-bar strong { grid-column: 2; grid-row: 1; }
+
+.phone-back {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--mod-accent);
+}
+
+.phone-screen { flex: 1; min-height: 0; }
+
+.mr-fill > .mr-transition-host > .mr-page { padding: 0 1rem 1rem; box-sizing: border-box; }
+
+.phone h1 { font-size: 1.5rem; }
+.phone h1:focus { outline: none; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows a { display: block; padding: 0.75rem 0; border-bottom: 1px solid var(--sample-line); text-decoration: none; }
+.rows small { display: block; color: var(--sample-muted); }
+
+.tabs { display: flex; gap: 1rem; }
+.tab-body { min-height: 4rem; }
+.note input { display: block; width: 100%; box-sizing: border-box; }
+.phone textarea { width: 100%; box-sizing: border-box; }
+.strip { display: flex; gap: 1rem; overflow-x: auto; white-space: nowrap; padding: 0.5rem 0; }
+
+.playground { flex: 1; min-width: 16rem; }
+.playground h2 { margin-top: 0; }
+.playground label { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin: 0.35rem 0; }
+.playground input[type="number"] { width: 6rem; }
+.playground input[type="checkbox"] { margin: 0; }
+.playground label:has(input[type="checkbox"]) { justify-content: flex-start; }
+.debug { min-height: 6rem; padding: 0.5rem; border: 1px solid var(--sample-line); font-size: 0.8rem; white-space: pre-wrap; }
+
+@media (max-width: 30rem) {
+    .sample { padding: 0; }
+    .sample-header, .sample-try, .sample-readout { display: none; }
+    .phone { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+}

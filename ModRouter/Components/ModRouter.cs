@@ -61,6 +61,7 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
     RouteError? _configurationError;
     RouteData? _routeData;
     ILogger? _logger;
+    TransitionRuntime? _transitions;
 
     // The outlet warning: when the state on screen first rendered, and the routes already warned about (once each).
     long _stateRenderedAt;
@@ -169,6 +170,7 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
     protected override async Task OnInitializedAsync()
     {
         _lease = Coordinator.Attach();
+        _transitions = Options.Transitions.Enabled ? Services.GetRequiredService<TransitionRuntime>() : null;
         Store.Changed += OnStateChanged;
         _statusSink = Services.GetService<IRouteStatusSink>();
 
@@ -215,6 +217,13 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
         {
             _effectsRanFor = state;
             _stateRenderedAt = Time.GetTimestamp();
+
+            // The first page: load the module and note its history entry, so the next navigation can be animated.
+            if (_transitions is { Navigation: null } transitions)
+            {
+                await transitions.PrepareAsync(state.NavigationId);
+            }
+
             await RunEffectsAsync(state);
 
             // After the scroll and the focus: the picture of the new page should already show them.
@@ -674,6 +683,15 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
             return;
         }
 
+        // Live transitions: the browser notes where the old pages are and which history entry this is, then the outlets render.
+        if (_transitions is { Ready: true } transitions && previous is not null)
+        {
+            _transitionStarting = true;
+            _ = RenderPreparedAsync(transitions);
+
+            return;
+        }
+
         if (ShouldTransition(previous, state))
         {
             _transitionStarting = true;
@@ -683,6 +701,25 @@ public sealed class ModRouter : ComponentBase, IAsyncDisposable
         }
 
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    async Task RenderPreparedAsync(TransitionRuntime transitions)
+    {
+        var prepared = _state!.NavigationId;
+        await transitions.PrepareAsync(prepared);
+
+        await InvokeAsync(async () =>
+        {
+            // A page that committed during the wait is the one about to render, so it is the one to prepare.
+            while (!_disposed && _state is { } state && state.NavigationId != prepared)
+            {
+                prepared = state.NavigationId;
+                await transitions.PrepareAsync(prepared);
+            }
+
+            _transitionStarting = false;
+            StateHasChanged();
+        });
     }
 
     /// <summary>

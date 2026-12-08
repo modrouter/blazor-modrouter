@@ -1,0 +1,45 @@
+<aside class="playground" data-testid="playground">
+    <h2>Playground</h2>
+    <p>Changes apply from the next navigation.</p>
+
+    <label>Preset
+        <select data-testid="preset" @bind="Settings.Name">
+            <option value="ios">ios</option>
+            <option value="slide">slide</option>
+            <option value="fade">fade</option>
+            <option value="slide-up">slide-up</option>
+            <option value="scale-fade">scale-fade</option>
+            <option value="swing">swing (this sample's own)</option>
+            <option value="none">none</option>
+        </select>
+    </label>
+    <label>Engine
+        <select data-testid="engine" @bind="Settings.Engine">
+            <option value="@NavigationAnimationEngine.Curve">curve</option>
+            <option value="@NavigationAnimationEngine.Spring">spring</option>
+        </select>
+    </label>
+    <label>Duration (ms) <input data-testid="duration" type="number" min="0" step="50" value="@Duration" @onchange="e => Duration = Number(e, Duration, 0, 5000)" /></label>
+    <label>Easing
+        <input data-testid="easing" type="text" placeholder="cubic-bezier(.32,.72,0,1)" value="@Settings.Easing"
+               @onchange="e => Settings.Easing = string.IsNullOrWhiteSpace((string?)e.Value) ? null : (string)e.Value" />
+    </label>
+    <label>Parallax <input type="range" min="0" max="1" step="0.05" value="@Format(Settings.Parallax ?? 0.3)" @onchange="e => Settings.Parallax = Number(e, 0.3, 0, 1)" /></label>
+    <label>Dimming <input type="range" min="0" max="0.6" step="0.05" value="@Format(Settings.BackgroundDimming ?? 0.15)" @onchange="e => Settings.BackgroundDimming = Number(e, 0.15, 0, 1)" /></label>
+
+    <h3>Spring</h3>
+    <label>Mass <input type="number" min="0.1" step="0.1" value="@Format(Settings.Spring.Mass)" @onchange="e => Settings.Spring.Mass = Number(e, Settings.Spring.Mass, 0.1, 20)" /></label>
+    <label>Stiffness <input type="number" min="10" step="10" value="@Format(Settings.Spring.Stiffness)" @onchange="e => Settings.Spring.Stiffness = Number(e, Settings.Spring.Stiffness, 10, 2000)" /></label>
+    <label>Damping <input type="number" min="1" step="1" value="@Format(Settings.Spring.Damping)" @onchange="e => Settings.Spring.Damping = Number(e, Settings.Spring.Damping, 1, 200)" /></label>
+
+    <h3>Swipe</h3>
+    <label>Completion threshold <input type="number" min="0.1" max="1" step="0.05" value="@Format(Settings.Swipe.CompletionThreshold)" @onchange="e => Settings.Swipe.CompletionThreshold = Number(e, 0.5, 0.1, 1)" /></label>
+    <label>Projection (ms) <input type="number" min="0" step="20" value="@Format(Settings.Swipe.ProjectionTimeMs)" @onchange="e => Settings.Swipe.ProjectionTimeMs = Number(e, 180, 0, 1000)" /></label>
+    <label>Edge width (px) <input type="number" min="8" step="4" value="@Format(Settings.Swipe.EdgeActivationWidth)" @onchange="e => Settings.Swipe.EdgeActivationWidth = Number(e, 24, 8, 600)" /></label>
+
+    <h3>Page</h3>
+    <label><input type="checkbox" data-testid="rtl" @onchange="e => RightToLeftChanged.InvokeAsync((bool)e.Value!)" /> Right to left</label>
+    <label><input type="checkbox" data-testid="reduced" @bind="Settings.RespectReducedMotion" /> Respect reduced motion</label>
+    <label><input type="checkbox" data-testid="debug" checked="@Settings.Debug" @onchange="e => DebugAsync((bool)e.Value!)" /> Debug overlay</label>
+    <pre class="debug" id="debug" data-testid="debug-output" hidden="@(!Settings.Debug)"></pre>
+</aside>

@@ -11,7 +11,7 @@ namespace ModRouter.Components;
 /// Renders one level of the already-resolved route chain (at its depth) and cascades the next level. Place it in a
 /// route component's markup where its child route should appear. It never matches URLs.
 /// </summary>
-public sealed class ModRouterOutlet : ComponentBase, IDisposable
+public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
 {
     [CascadingParameter]
     RouteOutletContext? Context { get; set; }
@@ -118,6 +118,13 @@ public sealed class ModRouterOutlet : ComponentBase, IDisposable
         if (!context.TryClaim(this))
         {
             throw new InvalidOperationException($"More than one ModRouterOutlet is rendering depth {context.Depth} of the current route chain. A route component may contain only one outlet.");
+        }
+
+        if (IsHosted)
+        {
+            RenderHost(builder, context);
+
+            return;
         }
 
         var level = context.Current;
@@ -330,6 +337,8 @@ public sealed class ModRouterOutlet : ComponentBase, IDisposable
             Registry.Clear(context.Depth, this);
             context.Release(this);
         }
+
+        DisposeTransitions();
     }
 
     /// <summary>

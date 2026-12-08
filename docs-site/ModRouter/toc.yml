@@ -39,6 +39,8 @@
   href: ../../ModRouter/docs/routing.md
 - name: Navigation
   href: ../../ModRouter/docs/navigation.md
+- name: Live transitions
+  href: ../../ModRouter/docs/transitions.md
 - name: Organizing routes
   href: ../../ModRouter/docs/organizing-routes.md
 - name: Route sources

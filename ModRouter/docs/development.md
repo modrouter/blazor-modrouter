@@ -49,13 +49,15 @@ suite started was never stopped.
 dotnet run --project ModRouter.BrowserTests --urls http://localhost:5199
 ```
 
-bUnit cannot reproduce Blazor's navigation hooks, so Node scripts in the app's `tools/` folder (Node 22+ and Chrome) check the running app. Each takes the URL of the running app, and `verify-all.mjs` runs the other three in turn and fails if any does:
+bUnit cannot reproduce Blazor's navigation hooks, so Node scripts in the app's `tools/` folder (Node 22+ and Chrome) check the running app. Each takes the URL of the running app, and `verify-all.mjs` runs them in turn and fails if any does:
 
 ```bash
-node ModRouter.BrowserTests/tools/verify-all.mjs http://localhost:5199/            # all three of the following, one after the other
+node ModRouter.BrowserTests/tools/verify-all.mjs http://localhost:5199/            # all of the following, one after the other
 node ModRouter.BrowserTests/tools/verify.mjs http://localhost:5199/                # navigation, guards, loaders, links, title, focus and scroll
 node ModRouter.BrowserTests/tools/verify-modes.mjs http://localhost:5199/ all     # the pages and markup modes (or: markup | pages)
 node ModRouter.BrowserTests/tools/verify-compat.mjs http://localhost:5199/        # the compatibility layer
+node ModRouter.BrowserTests/tools/verify-transitions.mjs http://localhost:5199/   # per-route view transitions
+node ModRouter.BrowserTests/tools/test-transitions.mjs                            # the arithmetic of live transitions; needs no app
 ```
 
 The continuous integration runs them too, in the `browser` job: it publishes the app trimmed in Release, serves the publish with `tools/serve.mjs` (as a published app is served) and runs `verify-all.mjs` in headless Chrome, so a regression in focus, scroll, view transitions or the trimmed build fails the build. Set `CHROME_PATH` when Chrome is not at its default location.

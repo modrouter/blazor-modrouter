@@ -44,6 +44,19 @@ Each row has one status:
 | The error `role="alert"` of `ModDeferred` and `ModStream`, and a `role="alert"` in the `NotFound` content, do not take focus as the fallback | **accept** | The fallback chooses only router error content, so an alert that belongs to a layout or a page is never picked. `ModDeferred` and `ModStream` render theirs inside the page, and the `NotFound` content is not wrapped because a compatibility-mode `NotFound` brings its own `LayoutView`. The stock Blazor template's `<p role="alert">` with no heading therefore does not move focus. Put a heading on the page or the not-found content, or set `Focus.Selector` to something it matches. |
 | Error content sits inside a `display: contents` wrapper | **accept** | Every error rendering (and the compatibility `AuthorizeRouteView`'s `NotAuthorized` fragment, which the built-in renders bare) is wrapped in `<div data-mod-route-error-host style="display:contents">`. Layout is unaffected; a CSS child combinator on error content (`.panel > p`) sees the wrapper and needs a descendant combinator. Documented on the [navigation](navigation.md) and [compatibility](compatibility.md) pages. |
 
+## Live transitions
+
+| Limitation | Status | Note |
+|---|---|---|
+| Firefox, Safari and a real iPhone are not tested, and no performance profiling was done | **open** | The browser checks run in Chrome only. Reopen with the manual check on [Live transitions](transitions.md#checking-on-an-iphone). |
+| The browser checks of live transitions are in `samples/tools/smoke.mjs`, which CI does not run | **open** | CI runs the unit and component tests and the arithmetic of the script. Reopen when the browser-test app gets a live-transition mode. |
+| A swipe shows the previous page before any guard has run | **accept** | The page is the one the visitor saw before. It is dropped when authentication changes, but a custom guard that has since turned against it cannot stop it being seen for the length of the drag. |
+| A retained page shows the data it had until the navigation commits | **accept** | Loaders run when the router navigates back, not while a finger drags. |
+| A curve turned around part way keeps its position, not its speed | **accept** | Use `NavigationAnimationEngine.Spring` where the speed should carry on. |
+| With a window-scrolled page, the page under a swipe is shown at the current page's scroll position and cut at its height | **accept** | The window has one scroll position. Use `.mr-fill` for screens that keep their own. |
+| A redirect drops `ModNavigationOptions.Transition` and `TransitionDirection` | **accept** | The options belong to the navigation that was asked for. |
+| No animation across a change of layout, or in a named outlet | **accept** | The outlet is new, so there is no old page in it to move. |
+
 ## Guards, loaders and stages
 
 | Limitation | Status | Note |

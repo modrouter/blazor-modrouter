@@ -91,6 +91,7 @@ The full documentation, with a searchable API reference, is at **[https://modrou
 |---|---|
 | [Routing](docs/routing.md) | Templates, constraints, precedence, the compiled table, matching, URL generation, `Explain` and how the router renders a chain |
 | [Navigation](docs/navigation.md) | Guards, loaders (and when to use one instead of loading in the page), redirects and error states; route links, breadcrumbs, the document title, focus, scroll and announcements |
+| [Live transitions](docs/transitions.md) | Pages that move as in a phone app: presets, springs, swipe-back, interruption and what they cost |
 | [Organizing routes](docs/organizing-routes.md) | Best practices for a large app: routes on the pages, a small fluent map per feature area for the structure, naming, and testing the table |
 | [Route sources](docs/route-sources.md) | `@page` discovery and the `Route*` attributes, the `<Routes>` markup facade, the route table holder, canonical templates and trimming |
 | [Typed routes](docs/typed-routes.md) | The source generator that turns `[Route]` and `[RouteName]` into route-name constants and typed `Get...Url` and `NavigateTo...Async` helpers |
