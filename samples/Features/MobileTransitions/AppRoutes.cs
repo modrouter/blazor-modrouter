@@ -1,7 +1,6 @@
 using ModRouter.Core.Definitions;
 using ModRouter.Core.Matching;
 using ModRouter.Samples.MobileTransitions.Pages;
-using ModRouter.Samples.Shared;
 
 namespace ModRouter.Samples.MobileTransitions;
 
@@ -25,5 +24,5 @@ public static class AppRoutes
 
     static string ShelfTitle(RouteParameters values) => Shelves.Find(values.Get<string>("shelf"))?.Name ?? "No such shelf";
 
-    static string BookTitle(RouteParameters values) => Catalog.FindBook(values.Get<int>("id"))?.Title ?? "No such book";
+    static string BookTitle(RouteParameters values) => Shelves.FindBook(values.Get<string>("shelf"), values.Get<int>("id"))?.Title ?? "No such book";
 }

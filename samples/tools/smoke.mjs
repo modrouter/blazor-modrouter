@@ -464,6 +464,7 @@ async function mobilePhone(page, url, check) {
   check('an unknown shelf says so', await text('no-shelf'), 'No such shelf');
   await start('/shelves/gothic/2');
   check('a book from another shelf says so', await text('no-book'), 'No such book on this shelf');
+  check('and the browser tab does not name it', await evaluate(`return document.title;`), 'No such book');
   await tap('back');
   check('and Back still works there', await path(), '/shelves/gothic');
 

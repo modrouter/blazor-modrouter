@@ -14,5 +14,5 @@ public partial class AuthorScreen
     [Parameter]
     public int Id { get; set; }
 
-    Author? Author => Shelves.Find(Shelf)?.BookIds.Contains(Id) == true ? Catalog.FindAuthor(Catalog.FindBook(Id)!.AuthorId) : null;
+    Author? Author => Shelves.FindBook(Shelf, Id) is { } book ? Catalog.FindAuthor(book.AuthorId) : null;
 }

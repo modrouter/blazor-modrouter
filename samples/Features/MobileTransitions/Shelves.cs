@@ -1,3 +1,5 @@
+using ModRouter.Samples.Shared;
+
 namespace ModRouter.Samples.MobileTransitions;
 
 /// <summary>A shelf of the shop: what the first screen lists.</summary>
@@ -16,4 +18,7 @@ public static class Shelves
 
     /// <summary>The shelf with this address, or null.</summary>
     public static Shelf? Find(string slug) => All.FirstOrDefault(shelf => shelf.Slug == slug);
+
+    /// <summary>The book with this number if it is on that shelf, else null. The screens and the titles ask the same question.</summary>
+    public static Book? FindBook(string slug, int id) => Find(slug)?.BookIds.Contains(id) == true ? Catalog.FindBook(id) : null;
 }

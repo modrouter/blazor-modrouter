@@ -14,5 +14,5 @@ public partial class BookScreen
     [Parameter]
     public int Id { get; set; }
 
-    Book? Book => Shelves.Find(Shelf)?.BookIds.Contains(Id) == true ? Catalog.FindBook(Id) : null;
+    Book? Book => Shelves.FindBook(Shelf, Id);
 }
