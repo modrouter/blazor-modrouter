@@ -18,11 +18,26 @@ export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // A blocking sleep for the exit handler, which cannot await.
 const sleepSync = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
+class StartError extends Error {}
+
 /**
  * Launches Chrome. Without `port` Chrome picks a free one (`--remote-debugging-port=0`) and reports it in the profile's
  * DevToolsActivePort file, so two runs never share a port and a stale Chrome is never mistaken for the new one.
+ * A Chrome that exits or never opens its debugging port is started again, up to three times: a CI runner has failed
+ * to start it once and then started it normally.
  */
 export async function launch(port = 0) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await launchOnce(port);
+    } catch (error) {
+      if (!(error instanceof StartError) || attempt === 3) throw error;
+      console.warn(`${error.message}\nStarting Chrome again (attempt ${attempt + 1} of 3).`);
+    }
+  }
+}
+
+async function launchOnce(port) {
   const profile = mkdtempSync(join(tmpdir(), 'modrouter-chrome-'));
   const process_ = spawn(CHROME, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
@@ -30,7 +45,16 @@ export async function launch(port = 0) {
     // On a CI runner Chrome's sandbox is often unavailable (user namespaces are restricted), and the runner is disposable anyway.
     ...(process.env.CI ? ['--no-sandbox'] : []),
     'about:blank',
-  ], { stdio: 'ignore' });
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+
+  // The end of what Chrome said, for the error when it does not start. Read throughout so the pipe never fills, and
+  // unreferenced so a leftover Chrome child holding it cannot keep Node running.
+  let stderr = '';
+  process_.stderr?.on('data', data => { stderr = (stderr + data).slice(-2000); });
+  process_.stderr?.unref?.();
+  // A CHROME_PATH that cannot be run at all; without a listener this would crash the whole run.
+  let spawnError;
+  process_.on('error', error => { spawnError = error; });
 
   let cleaned = false;
   const cleanup = () => {
@@ -54,17 +78,25 @@ export async function launch(port = 0) {
   try {
     let target;
     // Up to 30 s: a cold Chrome on a busy CI runner has taken longer than 10 s to open its debugging port.
-    for (let attempt = 0; attempt < 150 && !target; attempt++) {
+    // CHROME_START_TIMEOUT_MS overrides it.
+    const end = Date.now() + Number(process.env.CHROME_START_TIMEOUT_MS ?? 30000);
+    while (!target && Date.now() < end && !spawnError && process_.exitCode === null && process_.signalCode === null) {
       try {
         if (!port) port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split(/\r?\n/)[0]);
         if (port) {
-          const targets = await (await fetch(`http://localhost:${port}/json`)).json();
+          const targets = await (await fetch(`http://localhost:${port}/json`, { signal: AbortSignal.timeout(2000) })).json();
           target = targets.find(t => t.type === 'page');
         }
       } catch { /* Chrome is not up yet */ }
       if (!target) await sleep(200);
     }
-    if (!target) throw new Error('Chrome did not start (set CHROME_PATH to the Chrome executable)');
+    if (spawnError) throw new Error(`Chrome could not be run (set CHROME_PATH to the Chrome executable): ${spawnError.message}`);
+    if (!target) {
+      const how = process_.exitCode ?? process_.signalCode;
+      throw new StartError('Chrome did not start (set CHROME_PATH to the Chrome executable): ' +
+        (how === null ? 'its debugging port did not open in time' : `it exited with ${how}`) +
+        (stderr ? `\n${stderr.trim()}` : ''));
+    }
 
     const socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
