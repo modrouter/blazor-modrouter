@@ -250,7 +250,7 @@ public sealed class LoaderPipelineTests
         await p.GoAsync("customers/5/orders");
 
         Assert.That(p.Current.FailedLevel, Is.EqualTo(1));
-        Assert.That(p.Current.Error!.Message, Does.Contain("parent"));
+        Assert.That(p.Current.Error!.Exception!.Message, Is.EqualTo("parent"));
     }
 
     [Test]

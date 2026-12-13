@@ -57,6 +57,9 @@ internal sealed class NavigationCoordinator
     bool _recheckPending;
     bool _ignoreAuthenticationEvents;
 
+    /// <summary>The principal changed and the page on screen has not been reloaded for the new one yet.</summary>
+    bool _principalChanged;
+
     /// <summary>
     /// True once the current attachment committed a state. The scoped store outlives a router, so a remounted router
     /// must not treat the previous router's (discarded) state as the one the user is looking at.
@@ -184,6 +187,15 @@ internal sealed class NavigationCoordinator
 
         // A sign-in or sign-out re-runs the authorization guards of the committed chain (nothing without a provider).
         _recheckLifetime = new CancellationTokenSource();
+        // Read before subscribing (a provider may notify on every read), and compared with what an earlier router saw.
+        var identity = AuthenticationChangeSubscription.ReadIdentity(_services);
+
+        if (_store.Identity is { } previous && identity is not null)
+        {
+            _ = ForgetIfChangedAsync(HasChangedAsync(previous, identity));
+        }
+
+        _store.Identity = identity;
         _authenticationSubscription = AuthenticationChangeSubscription.Subscribe(_services, OnAuthenticationStateChanged);
 
         return new Lease(this);
@@ -207,6 +219,12 @@ internal sealed class NavigationCoordinator
 
         return false;
     }
+
+    /// <summary>
+    /// Whether a match shown at an unmanaged URL is exempt from the pipeline: only a route whose own template lies below an
+    /// unmanaged path is. A parameter or catch-all route that merely matches such a URL keeps its guards.
+    /// </summary>
+    bool IsExempt(RouteMatchChain? chain) => chain is null || IsUnmanagedPath(chain.Leaf.Template);
 
     bool IsUnmanagedLocation(string location)
         => _unmanagedPaths.Length > 0
@@ -235,16 +253,65 @@ internal sealed class NavigationCoordinator
 
     // ---- re-check on authentication change -----------------------------------------------------------------------------
 
-    void OnAuthenticationStateChanged()
+    void OnAuthenticationStateChanged(Task<string?> identity)
     {
+        var changed = HasChangedAsync(_store.Identity, identity);
+        _store.Identity = identity;
+
         // A follow-up check's own read can raise the event (a provider that refreshes and notifies on every read). Taken
-        // as a new change, it would arm another follow-up, whose read arms the next, forever.
+        // as a new change, it would arm another follow-up, whose read arms the next, forever. Another principal is news.
         if (_ignoreAuthenticationEvents)
         {
+            _ = RecheckIfChangedAsync(changed);
+
             return;
         }
 
-        AuthorizationRecheck = RecheckAuthorizationAsync(followUp: false);
+        AuthorizationRecheck = ForgetThenRecheckAsync(changed);
+    }
+
+    /// <summary>An identity that cannot be read counts as changed.</summary>
+    static async Task<bool> HasChangedAsync(Task<string?>? previous, Task<string?> current)
+    {
+        var before = previous is null ? null : await previous;
+        var after = await current;
+
+        return before is null || after is null || !string.Equals(before, after, StringComparison.Ordinal);
+    }
+
+    /// <summary>Drops what belongs to the previous principal: cached loader data, and pages the outlets keep.</summary>
+    void ForgetPrincipal()
+    {
+        _principalChanged = true;
+        _services.GetService<LoaderCache>()?.Clear();
+        _store.ChangePrincipal();
+    }
+
+    async Task<bool> ForgetIfChangedAsync(Task<bool> changed)
+    {
+        if (!await changed)
+        {
+            return false;
+        }
+
+        ForgetPrincipal();
+
+        return true;
+    }
+
+    async Task ForgetThenRecheckAsync(Task<bool> changed)
+    {
+        await ForgetIfChangedAsync(changed);
+        await RecheckAuthorizationAsync(followUp: false);
+    }
+
+    async Task RecheckIfChangedAsync(Task<bool> changed)
+    {
+        if (await ForgetIfChangedAsync(changed))
+        {
+            _recheckPending = true;
+            RunDeferredRecheck();
+        }
     }
 
     /// <summary>
@@ -276,8 +343,11 @@ internal sealed class NavigationCoordinator
 
         _recheckPending = false;
 
-        if (_store.Current is not { Chain: { } chain } current || _recheckLifetime is not { } lifetime || IsUnmanagedPath(current.Path))
+        if (_store.Current is not { Chain: { } chain } current || _recheckLifetime is not { } lifetime || (IsUnmanagedPath(current.Path) && IsExempt(chain)))
         {
+            // Nothing on screen holds anyone's data.
+            _principalChanged = false;
+
             return;
         }
 
@@ -315,9 +385,20 @@ internal sealed class NavigationCoordinator
 
             RouterLog.AuthorizationRechecked(_logger, current.Path, after, before);
 
-            if (!string.Equals(before, after, StringComparison.Ordinal))
+            var outcomeChanged = !string.Equals(before, after, StringComparison.Ordinal);
+
+            // A verdict that changed means the user's rights did, whatever the claims say.
+            if (outcomeChanged && !_principalChanged)
             {
-                await ReloadAsync(cancellationToken: lifetime.Token);
+                ForgetPrincipal();
+            }
+
+            var reload = outcomeChanged || (_principalChanged && HoldsUserData(chain));
+            _principalChanged = false;
+
+            if (reload)
+            {
+                await ReloadAsync(all: true, cancellationToken: lifetime.Token);
             }
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
@@ -330,6 +411,11 @@ internal sealed class NavigationCoordinator
             RunDeferredRecheck();
         }
     }
+
+    /// <summary>True when the page holds something fetched or typed by its user: loader data, or a kept component.</summary>
+    static bool HoldsUserData(RouteMatchChain chain)
+        => chain.Matches.Any(level => level.Route.Metadata.Get<RouteLoaderMetadata>() is not null
+            || level.Route.Metadata.Get<RouteKeepAliveMetadata>() is not null);
 
     /// <summary>The outcome the authorization guards produced at commit time: an authorization guard's own error, else allow.</summary>
     static string AuthorizationOutcome(RouteError? error)
@@ -855,6 +941,7 @@ internal sealed class NavigationCoordinator
     {
         var absolute = BaseUriHelper.ToAbsolute(_adapter.BaseUri, target);
         var unmanaged = IsUnmanagedLocation(absolute);
+        var principal = _store.PrincipalVersion;
         var id = Interlocked.Increment(ref _latestId);
         var source = CancellationTokenSource.CreateLinkedTokenSource(external);
         RouteNavigationContext? context = null;
@@ -895,6 +982,7 @@ internal sealed class NavigationCoordinator
                 Services = _services,
                 HistoryEntryState = historyState,
                 FromState = from,
+                FromOtherPrincipal = from is not null && from.PrincipalVersion != principal,
                 RedirectChain = options.RedirectChain ?? [],
                 ReloadLevel = options.ReloadLevel,
                 ReloadAll = options.ReloadAll,
@@ -922,7 +1010,7 @@ internal sealed class NavigationCoordinator
 
                 // An unmanaged URL is only matched and bound so its component renders: no guard, loader, redirect or
                 // custom stage runs for it.
-                if (unmanaged && stage is not (NormalizeStage or RecognizeStage or BindStage))
+                if (unmanaged && stage is not (NormalizeStage or RecognizeStage or BindStage) && IsExempt(context.MatchChain))
                 {
                     continue;
                 }
@@ -981,6 +1069,7 @@ internal sealed class NavigationCoordinator
                 Trigger = trigger,
                 HistoryEntryState = historyState,
                 Error = context.Error,
+                PrincipalVersion = principal,
                 RedirectedFrom = options.RedirectChain ?? [],
                 RedirectOrigin = options.RedirectOrigin,
                 LevelData = context.LevelData,
@@ -1193,7 +1282,7 @@ internal sealed class NavigationCoordinator
         var location = BaseUriHelper.TryGetBaseRelative(_adapter.BaseUri, uri, out var found) ? found : new BaseRelativeLocation("/", string.Empty, null);
         var message = result.Outcome == NavigationOutcome.Cancelled
             ? "The first navigation was canceled, so there is no page to show."
-            : $"The first navigation failed: {result.Exception?.Message ?? "unknown error"}";
+            : "The first navigation failed.";
         var error = new RouteError(RouteErrorKind.NavigationFailed, message, result.Exception);
         BindRetry(error);
         _committedSinceAttach = true;
@@ -1206,6 +1295,7 @@ internal sealed class NavigationCoordinator
             Query = location.Query,
             Fragment = location.Fragment,
             Failure = RouteFailure.NavigationFailed,
+            PrincipalVersion = _store.PrincipalVersion,
             Trigger = NavigationTrigger.InitialLoad,
             HistoryEntryState = _adapter.HistoryEntryState,
             Error = error,

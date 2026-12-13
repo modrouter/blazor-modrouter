@@ -128,7 +128,7 @@ public sealed class AuthorizationRouteTests
         Assert.That(store.Current.Error.GuardType, Is.EqualTo(typeof(AuthorizeAttributeGuard)));
         Assert.That(store.Current.Error.Message, Is.EqualTo(AuthorizeAttributeGuard.DeniedMessage));
         Assert.That(store.Current.Chain!.Matches, Has.Count.EqualTo(2), "the chain is kept: levels above the failed one render");
-        Assert.That(provider.Reads, Is.EqualTo(1), "the child's guard never ran");
+        Assert.That(provider.Reads, Is.EqualTo(2), "the identity read at attach and the parent's guard: the child's never ran");
     }
 
     [Test]
@@ -143,7 +143,7 @@ public sealed class AuthorizationRouteTests
         await coordinator.NavigateInitialAsync();
 
         Assert.That(store.Current!.Error, Is.Null);
-        Assert.That(provider.Reads, Is.EqualTo(2), "parent then child");
+        Assert.That(provider.Reads, Is.EqualTo(3), "the identity read at attach, then parent and child");
 
         provider.User = Users.All.Single(u => u.Name == "UnauthRoleA").User;
         await coordinator.ReloadAsync();

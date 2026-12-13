@@ -30,6 +30,9 @@ internal sealed class LoaderCache(ModRouterOptions options, TimeProvider time)
 
     sealed record Entry(object? Data, long Stamp);
 
+    /// <summary>Goes up on every <see cref="Clear"/>, so that a load started before it cannot put its data back.</summary>
+    internal int Generation { get; private set; }
+
     /// <summary>The number of entries held.</summary>
     internal int Count => _entries.Count;
 
@@ -58,8 +61,13 @@ internal sealed class LoaderCache(ModRouterOptions options, TimeProvider time)
     }
 
     /// <summary>Stores <paramref name="data"/> for <paramref name="key"/>, evicting the oldest entries over the cap.</summary>
-    public void Set(Key key, object? data)
+    public void Set(Key key, object? data, int? generation = null)
     {
+        if (generation is { } started && started != Generation)
+        {
+            return;
+        }
+
         _entries.Remove(key);
 
         while (_entries.Count >= options.LoaderCache.MaxEntries && _entries.Count > 0)
@@ -72,5 +80,9 @@ internal sealed class LoaderCache(ModRouterOptions options, TimeProvider time)
     }
 
     /// <summary>Forgets everything.</summary>
-    public void Clear() => _entries.Clear();
+    public void Clear()
+    {
+        _entries.Clear();
+        Generation++;
+    }
 }

@@ -54,7 +54,7 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
                 catch (Exception exception)
                 {
                     Diagnostics.RouterLog.LoaderFailed(logger, exception, context.NavigationId, depth);
-                    context.Error = new RouteError(RouteErrorKind.LoadFailed, $"Loading failed: {exception.Message}", exception, depth);
+                    context.Error = new RouteError(RouteErrorKind.LoadFailed, "Loading failed.", exception, depth);
                     failure.Cancel();
                     DiscardFrom(loads, data, reused, depth + 1);
 
@@ -113,6 +113,7 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
         var lifetime = new CancellationTokenSource();
         var cache = rules is null ? null : context.Services.GetService<LoaderCache>();
         var key = new LoaderCache.Key(level.Route, level.InheritedParameters, context.Location.Query);
+        var generation = cache?.Generation;
 
         // An explicit reload (or a revalidation) asks for fresh data; every other navigation may use what is cached.
         if (cache is not null && !context.Reloads(depth))
@@ -133,7 +134,7 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
         if (!context.IsPreload
             && LoaderStatePersistence.TryRestore(context.Services, level.Route, depth, context.Location.Path, context.Location.Query) is { } restored)
         {
-            cache?.Set(key, restored.Data);
+            cache?.Set(key, restored.Data, generation);
 
             return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, restored, lifetime, context.DataCause);
         }
@@ -154,7 +155,7 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
 
             if (result.IsPlain)
             {
-                cache?.Set(key, result.Data);
+                cache?.Set(key, result.Data, generation);
             }
 
             return new RouteLevelData(level.Route, level.InheritedParameters, context.Location.Query, result, lifetime, context.DataCause);
@@ -168,7 +169,8 @@ internal sealed class LoaderStage(ILogger logger) : INavigationStage
     }
 
     static RouteLevelData? Previous(RouteNavigationContext context, int depth, RouteContext level)
-        => context.FromState is { } from
+        => !context.FromOtherPrincipal
+            && context.FromState is { } from
             && depth < from.LevelData.Count
             && from.LevelData[depth] is { } existing
             && ReferenceEquals(existing.Route, level.Route)

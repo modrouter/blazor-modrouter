@@ -244,20 +244,20 @@ public sealed class AuthorizationRecheckTests
         await StartAsync("http://localhost/attributes", provider: provider);
         await SettleRechecksAsync();
 
-        Assert.That(provider.Reads, Is.EqualTo(2), "the navigation's guard read, then one follow-up for the event that read raised");
+        Assert.That(provider.Reads, Is.EqualTo(3), "the identity read at attach, the navigation's guard read, then one follow-up for the event that read raised");
         Assert.That(_commits, Has.Count.EqualTo(1));
 
         provider.Raise();
         await SettleRechecksAsync();
 
-        Assert.That(provider.Reads, Is.EqualTo(4), "an external event: its check, then one follow-up for the event the check's read raised");
+        Assert.That(provider.Reads, Is.EqualTo(5), "an external event: its check, then one follow-up for the event the check's read raised");
         Assert.That(Reloads, Is.Zero);
 
         provider.User = Users.WithRoles("B");
         provider.Raise();
         await SettleRechecksAsync();
 
-        Assert.That(provider.Reads, Is.EqualTo(7), "the check, the reload's guard, one follow-up");
+        Assert.That(provider.Reads, Is.EqualTo(8), "the check, the reload's guard, one follow-up");
         Assert.That(Reloads, Is.EqualTo(1));
         Assert.That(_store.Current!.Error!.Kind, Is.EqualTo(RouteErrorKind.NotAuthorized));
     }

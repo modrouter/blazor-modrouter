@@ -139,7 +139,7 @@ By default a change of route values alone (`/items/1` to `/items/2`) keeps the c
 The page being left stays mounted until its transition ends, so it is disposed later than without transitions. It cannot be
 clicked or focused meanwhile (`inert`). With swipe-back on, up to `Transitions.RetainedPages` (3) earlier pages stay mounted and
 hidden, with their state; `IKeepAliveRoute` tells a page when it is left and returned to. They are thrown away when the user
-signs in or out.
+signs in or out, as are the pages of `KeepAlive` routes.
 
 ## Swipe back
 

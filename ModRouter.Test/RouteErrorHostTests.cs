@@ -177,7 +177,7 @@ public sealed class RouteErrorHostTests
         var cut = Mount(map => map.Route("/", typeof(HomeProbe), name: "home").Guard<AuthGuard>());
 
         var alert = One(cut, "#layout [role=alert]");
-        Assert.That(alert.TextContent, Does.Contain("auth down"));
+        Assert.That(alert.TextContent, Does.Contain("The guard AuthGuard failed."));
         AssertInErrorHost(alert);
     }
 

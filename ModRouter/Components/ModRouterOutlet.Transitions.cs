@@ -50,6 +50,9 @@ public sealed partial class ModRouterOutlet
 
         public Role Role { get; set; }
 
+        /// <summary>Who the page was last shown to (<c>RouteStateStore.PrincipalVersion</c>).</summary>
+        public int Principal { get; set; }
+
         public RouteOutletContext Context { get; set; } = default!;
 
         public RouteContext? Level { get; set; }
@@ -240,7 +243,8 @@ public sealed partial class ModRouterOutlet
         var supplied = level is null || failed ? [] : Binder.Bind(level);
         var values = level is null ? string.Empty : $"{level.Route.Template}?{KeptKey(level)}";
         var separate = level is not null && (Options.Transitions.AnimateParameterChanges || level.Route.Metadata.Get<RouteKeepAliveMetadata>() is not null);
-        var identity = (level?.Route.Component, level is null ? null : ReuseKey(level, context.State, supplied), failed, separate ? values : null);
+        // Another principal never gets the instance of the previous one.
+        var identity = (level?.Route.Component, level is null ? null : ReuseKey(level, context.State, supplied), failed, $"{context.State.PrincipalVersion}|{(separate ? values : null)}");
 
         if (_current is { } shown && shown.Identity.Equals(identity))
         {
@@ -266,6 +270,13 @@ public sealed partial class ModRouterOutlet
 
         var old = _current;
 
+        // A page of the previous principal is removed at once rather than animated away.
+        if (old is not null && old.Principal != Store.PrincipalVersion)
+        {
+            _pages.Remove(old);
+            old = null;
+        }
+
         if (next is null)
         {
             next = new Page(++_pageIds);
@@ -286,6 +297,8 @@ public sealed partial class ModRouterOutlet
 
         if (old is null)
         {
+            _plan = null;
+
             return;
         }
 
@@ -326,6 +339,7 @@ public sealed partial class ModRouterOutlet
             ? Binder.Resets(level.Route.Component, supplied, [.. page.Supplied.Select(p => p.Key)])
             : [];
         page.Role = Role.Active;
+        page.Principal = context.State.PrincipalVersion;
         page.Context = context;
         page.Level = level;
         page.Supplied = supplied;
@@ -369,13 +383,13 @@ public sealed partial class ModRouterOutlet
         if (SwipeBack)
         {
             keep.UnionWith(hidden
-                .Where(p => p.HistoryIndex >= 0 && p.HistoryIndex < _historyIndex && p.Level is not null && !p.Identity.Failed)
+                .Where(p => p.Principal == Store.PrincipalVersion && p.HistoryIndex >= 0 && p.HistoryIndex < _historyIndex && p.Level is not null && !p.Identity.Failed)
                 .OrderByDescending(p => p.HistoryIndex)
                 .ThenByDescending(p => p.LastShown)
                 .Take(Options.Transitions.RetainedPages));
         }
 
-        foreach (var route in hidden.Where(p => p.Level?.Route.Metadata.Get<RouteKeepAliveMetadata>() is not null).GroupBy(p => p.Level!.Route))
+        foreach (var route in hidden.Where(p => p.Principal == Store.PrincipalVersion && p.Level?.Route.Metadata.Get<RouteKeepAliveMetadata>() is not null).GroupBy(p => p.Level!.Route))
         {
             keep.UnionWith(route.OrderByDescending(p => p.LastShown).Take(route.Key.Metadata.Get<RouteKeepAliveMetadata>()!.Max));
         }
@@ -424,7 +438,7 @@ public sealed partial class ModRouterOutlet
         if (swipeBack)
         {
             // A page kept for a swipe was rendered for the user as they were then: drop it when that changes.
-            _authentication ??= AuthenticationChangeSubscription.Subscribe(Services, () => _ = InvokeAsync(DropHidden));
+            _authentication ??= AuthenticationChangeSubscription.Subscribe(Services, identity => _ = InvokeAsync(DropHidden));
         }
 
         object? run = null;

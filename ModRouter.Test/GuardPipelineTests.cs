@@ -265,7 +265,7 @@ public sealed class GuardPipelineTests
         Assert.That(p.Current.Error!.Kind, Is.EqualTo(RouteErrorKind.GuardFailed));
         Assert.That(p.Current.FailedLevel, Is.EqualTo(2));
         Assert.That(p.Current.Error.Exception, Is.TypeOf<InvalidOperationException>());
-        Assert.That(p.Current.Error.Message, Does.Contain("auth service down"));
+        Assert.That(p.Current.Error.Exception!.Message, Is.EqualTo("auth service down"));
     }
 
     [Test]

@@ -203,7 +203,7 @@ try {
 
   await step('open the flaky page', () => click('link-flaky'), 900);
   check('a loader failure committed with an error view at the child level', [(await state()).path, await text('#state-error'), await text('#state-failed-level')], ['/flaky/1', 'LoadFailed', '1']);
-  check('the error view renders inside the parent', (await text('#flaky #route-error'))?.startsWith('LoadFailed: Loading failed: The service is warming up'), true);
+  check('the error view renders inside the parent', (await text('#flaky #route-error'))?.startsWith('LoadFailed: Loading failed.'), true);
   const flakyParent = await counters('#flaky h2 small');
   const flakyHistory = await historyLength();
   await step('retry the failed loader', () => click('btn-retry'), 900);

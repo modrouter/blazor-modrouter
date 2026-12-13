@@ -128,6 +128,9 @@ public sealed class RouteState
     /// <summary>Why this state shows an error instead of (or at a level of) the page; null for a normal state or plain not-found.</summary>
     public RouteError? Error { get; init; }
 
+    /// <summary>The <see cref="RouteStateStore.PrincipalVersion"/> this state's data and pages were prepared under.</summary>
+    internal int PrincipalVersion { get; init; }
+
     /// <summary>The chain level that failed (<see cref="RouteError.Level"/>); null without a chain-level error.</summary>
     public int? FailedLevel => Error?.Level;
 
@@ -203,6 +206,21 @@ public sealed class RouteState
 /// </summary>
 public sealed class RouteStateStore(ILogger<RouteStateStore>? logger = null)
 {
+    /// <summary>The identity last read from the authentication provider; it outlives a router, as the cached data does.</summary>
+    internal Task<string?>? Identity { get; set; }
+
+    /// <summary>Goes up each time the signed-in principal changes: data and pages of a lower number belong to someone else.</summary>
+    internal int PrincipalVersion { get; private set; }
+
+    /// <summary>Raised after <see cref="PrincipalVersion"/> went up, so that outlets drop the pages they hold hidden.</summary>
+    internal event Action? PrincipalChanged;
+
+    internal void ChangePrincipal()
+    {
+        PrincipalVersion++;
+        PrincipalChanged?.Invoke();
+    }
+
     // Guarded: a logging provider that throws must not stop the other subscribers or the commit.
     readonly ILogger? _logger = logger is null ? null : Diagnostics.RouterLog.Guard(logger);
     bool _isNavigating;

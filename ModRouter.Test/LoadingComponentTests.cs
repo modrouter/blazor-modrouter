@@ -82,7 +82,7 @@ public sealed class LoadingComponentTests
 
         source.SetException(new InvalidOperationException("slow service down"));
 
-        await EventuallyAsync(() => One(cut, "[role=alert]").TextContent, Is.EqualTo("slow service down"));
+        await EventuallyAsync(() => One(cut, "[role=alert]").TextContent, Is.EqualTo("This content could not be loaded."));
     }
 
     [Test]
@@ -215,7 +215,7 @@ public sealed class LoadingComponentTests
 
         harness.Channel.Writer.Complete(new InvalidOperationException("feed broke"));
 
-        await EventuallyAsync(() => One(cut, "[role=alert]").TextContent, Is.EqualTo("feed broke"));
+        await EventuallyAsync(() => One(cut, "[role=alert]").TextContent, Is.EqualTo("This content could not be loaded."));
     }
 
     static IEnumerable<int> Range(int count) => Enumerable.Range(0, count);
