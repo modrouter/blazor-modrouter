@@ -16,7 +16,7 @@ else
             @Error(_value.Error!)
             break;
         case DeferredStatus.Faulted:
-            <div role="alert" data-mod-deferred-error>@_value.Error!.Message</div>
+            <div role="alert" data-mod-deferred-error>This content could not be loaded.</div>
             break;
         case DeferredStatus.Pending:
             @Fallback

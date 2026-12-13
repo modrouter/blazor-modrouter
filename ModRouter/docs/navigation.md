@@ -267,7 +267,7 @@ routes.Route("/customers/{id:int}", typeof(CustomerPage), name: "customer")
 ### What is cached
 
 - One value per route level, its inherited route parameters and the query. `/customers/1`, `/customers/2` and `/customers/1?tab=a` are three entries.
-- It lives as long as the router's scope: a circuit, or the browser. One user never sees another's.
+- It lives as long as the router's scope: a circuit, or the browser, and it is emptied when the signed-in user changes (see [Authorization](authorization.md#another-user-in-the-same-tab)). One user never sees another's.
 - `LoaderCache.MaxEntries` (default 50) caps the scope. The oldest entry goes first.
 - Only plain critical data is cached. A result that also returns deferred values or streams is not.
 - The data object is shared, so treat it as read-only.
@@ -331,6 +331,7 @@ The component stays rendered in a wrapper that is `display: none` and `inert` wh
 
 - In the `ModRouterOutlet` that renders the page, for as long as that outlet lives.
 - Leaving the section whose layout holds the outlet drops its kept pages. Put `KeepAlive` on routes whose outlet stays: the router's own layout, or a parent route common to the pages you move between.
+- A sign-out, sign-in or account switch drops every kept page ([Authorization](authorization.md#another-user-in-the-same-tab)).
 - A kept page with child routes keeps its nested outlet's content too. Coming back to a different child changes only the child.
 
 ### Work in a hidden page

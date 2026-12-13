@@ -107,6 +107,9 @@ public sealed class RouteNavigationContext
     /// <summary>The previously committed state (the one the user is looking at), or null before the first commit.</summary>
     public RouteState? FromState { get; init; }
 
+    /// <summary>True when <see cref="FromState"/> was prepared for another principal: none of its data may be reused.</summary>
+    internal bool FromOtherPrincipal { get; init; }
+
     /// <summary>The absolute URIs that already redirected to this navigation, oldest first.</summary>
     public IReadOnlyList<string> RedirectChain { get; init; } = [];
 

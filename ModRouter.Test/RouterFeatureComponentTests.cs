@@ -126,7 +126,7 @@ public sealed class RouterFeatureComponentTests
         _loaders.Set("customer", _ => failing ? throw new InvalidOperationException("db down") : ValueTask.FromResult(RouteLoadResult.Create("ok")));
         await GoAsync("customers/5");
 
-        Assert.That(cut.Find("#customers [role=alert]").TextContent, Does.Contain("db down"));
+        Assert.That(cut.Find("#customers [role=alert]").TextContent, Does.Contain("Loading failed."));
 
         failing = false;
         await Store.Current!.Error!.Retry();
@@ -249,7 +249,7 @@ public sealed class RouterFeatureComponentTests
 
         var cut = Mount(map => map.Route("/", typeof(HomeProbe), name: "home").Guard<AuthGuard>());
 
-        Assert.That(cut.Find("#layout [role=alert]").TextContent, Does.Contain("auth down"));
+        Assert.That(cut.Find("#layout [role=alert]").TextContent, Does.Contain("The guard AuthGuard failed."));
         Assert.That(Store.Current!.Error!.Kind, Is.EqualTo(RouteErrorKind.GuardFailed));
         Assert.That(cut.FindAll("#home"), Is.Empty);
     }

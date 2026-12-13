@@ -3,6 +3,25 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
+## Unreleased
+
+Security fixes. Upgrade if users sign out or switch accounts without a page reload, or if a parameter or catch-all route can
+match a URL under `/authentication/`.
+
+### Fixed
+
+- **Another user's data after a sign-out or user switch.** A change of principal now empties the loader cache, reloads the
+  loaders of the page on screen, and removes the pages kept by `KeepAlive` or for swipe-back.
+- **Guards skipped under `/authentication/`.** Only a route whose own template lies below an `UnmanagedPaths` entry is exempt
+  from guards and loaders. A route such as `/{tenant}/admin` or `/{*slug}` that matches such a URL runs them.
+- **Vulnerable dependency.** On `net10.0` the package now asks for `Microsoft.AspNetCore.Components` 10.0.16, past the
+  advisory against `Microsoft.Extensions.Validation` 10.0.10 ([GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53)).
+
+### Changed
+
+- **Exception text is no longer shown to users.** `RouteError.Message` and the default error views of `ModDeferred` and
+  `ModStream` hold a generic message. The exception is still in `RouteError.Exception`, in the `Error` fragments and in the log.
+
 ## 0.1.0-preview.11
 
 A documentation release: the library code is the same as in 0.1.0-preview.10, so there is nothing to change in an app.

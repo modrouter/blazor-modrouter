@@ -55,7 +55,8 @@ public sealed class ModRouterOptions
 
     /// <summary>
     /// Base-relative paths the router does not manage: a URL equal to one of them or below it (case-insensitive, whole
-    /// segments) is matched and rendered like any route, but runs no guards, loaders, redirects or custom stages, and while
+    /// segments) is matched and rendered like any route. A route whose own template lies below such a path runs no guards,
+    /// loaders, redirects or custom stages (a parameter or catch-all route that only matches the URL runs them), and while
     /// it is on screen the router holds no location-changing handler. That is what a sign-in callback page needs (such as
     /// the <c>/authentication/{action}</c> page of <c>Microsoft.Authentication.WebAssembly.Msal</c>): it rewrites the history
     /// itself, and Blazor reloads the page on such a change whenever any location-changing handler is registered. The

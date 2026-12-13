@@ -77,7 +77,7 @@ With an `AuthenticationStateProvider` registered, the router subscribes to `Auth
 
 On an event, the router re-runs only the `IAuthorizationRouteGuard`s of the committed chain, parent first. `AuthorizeAttributeGuard` is one. An application guard that reads the authentication state should implement the marker too.
 
-It reloads the current URL (trigger `Reload`, loaders by their policy) only when a level's outcome changed:
+It reloads the current URL (trigger `Reload`, every loader runs again) when a level's outcome changed, or when another principal is signed in and the page has a loader or is kept alive:
 
 - a sign-out on a protected page commits `NotAuthorized`. The fragment renders, and a `RedirectToLogin` in it navigates once;
 - a sign-in on a not-authorized page shows the page with its data;
@@ -88,6 +88,19 @@ Other rules:
 - An event during a navigation is deferred until it commits or ends.
 - Checks are serialized, with at most one follow-up.
 - An ordinary guard's denial never causes a reload.
+
+### Another user in the same tab
+
+A sign-out, sign-in or account switch without a page reload must not show one user's data to the next. On a change of
+principal the router empties the loader cache, never reuses the previous level data, and removes the pages kept by
+`KeepAlive` or for swipe-back, with their components and DOM. A kept page on screen is replaced by a new instance.
+
+The principal is the authentication type and claims of the user. Claims that only time a token (`exp`, `iat`, `nbf`,
+`auth_time`, `nonce`, `jti`, `at_hash`, `c_hash`, `uti`, `aio`, `rh`) are ignored, so a token refresh is not a change. A
+provider that puts another changing value in the claims makes each refresh reload the page.
+
+What the router does not hold is the application's to clear: a service that caches data, or a component that is not kept
+alive and stays on screen across the change.
 
 ### Missing services
 
@@ -145,7 +158,9 @@ builder.Services.AddModRouter(routes => routes
 
 For a URL equal to a listed path or below it (case-insensitive, whole segments, so `/auth` does not cover `/authentication`):
 
-- The route still matches and its component renders, but the pipeline runs **only** normalize, recognize and bind. Guards
+- A route is exempt only when its own template lies below a listed path, as `/authentication/{action}` does. A parameter or
+  catch-all route that matches such a URL (`/{tenant}/admin`, `/{*slug}`) runs its guards and loaders as anywhere else.
+- The exempt route still matches and its component renders, but the pipeline runs **only** normalize, recognize and bind. Guards
   (including `[Authorize]`), loaders, redirects, leave guards and custom stages do not run for it, and the authorization re-check
   skips it.
 - While it is on screen the router holds **no location-changing handler**, so Blazor takes its no-handler `popstate` path and

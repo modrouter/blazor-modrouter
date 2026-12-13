@@ -42,6 +42,14 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
     [Inject]
     RouteComponentRegistry Registry { get; set; } = default!;
 
+    [Inject]
+    RouteStateStore Store { get; set; } = default!;
+
+    bool _watchingPrincipal;
+
+    /// <summary>Set once a page was kept: the render tree keeps that shape, so dropping the pages does not remount the current one.</summary>
+    bool _keeps;
+
     /// <summary>
     /// The component type, reuse key and supplied parameter names rendered last: Blazor keeps the instance when the next
     /// render puts the same type with the same key at the same place, and such a reused instance needs the parameters the
@@ -59,9 +67,12 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
     long _keptClock;
 
     /// <summary>One page kept alive: what is needed to render it again, hidden, exactly as it was when it was last the current one.</summary>
-    sealed class KeptEntry(int id, RouteDefinition route, string parameterKey)
+    sealed class KeptEntry(int id, RouteDefinition route, string parameterKey, int principal)
     {
         public int Id { get; } = id;
+
+        /// <summary>Who the page was rendered for (<c>RouteStateStore.PrincipalVersion</c>).</summary>
+        public int Principal { get; } = principal;
 
         public RouteDefinition Route { get; } = route;
 
@@ -83,6 +94,23 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
 
         public object? Instance { get; set; }
     }
+
+    /// <summary>Watches for a change of principal, which retires the pages this outlet holds.</summary>
+    protected override void OnInitialized()
+    {
+        if (Name is null)
+        {
+            Store.PrincipalChanged += OnPrincipalChanged;
+            _watchingPrincipal = true;
+        }
+    }
+
+    void OnPrincipalChanged()
+        => _ = InvokeAsync(() =>
+        {
+            Prune();
+            StateHasChanged();
+        });
 
     /// <summary>Checks that the outlet sits inside an <see cref="ModRouter"/>.</summary>
     /// <exception cref="InvalidOperationException">There is no router above the outlet.</exception>
@@ -130,7 +158,7 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
         var level = context.Current;
         var keep = level is not null && !context.IsFailedLevel ? level.Route.Metadata.Get<RouteKeepAliveMetadata>() : null;
 
-        if (keep is null && _kept.Count == 0)
+        if (keep is null && !_keeps)
         {
             RenderOrdinary(builder, context, level);
 
@@ -167,10 +195,12 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
     void RenderKept(RenderTreeBuilder builder, RouteOutletContext context, RouteContext? level, RouteKeepAliveMetadata? keep)
     {
         _rendered = null;
+        _keeps = true;
+        KeptEntry? shown = null;
 
         if (keep is not null)
         {
-            ShowKept(context, level!, keep);
+            shown = ShowKept(context, level!, keep);
         }
         else
         {
@@ -179,6 +209,10 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
                 HideKept(entry);
             }
         }
+
+        // Pages rendered for someone else are gone, component and DOM. The one on screen stays until a state prepared for
+        // the new principal replaces it: a new instance now would be handed the old data.
+        _kept.RemoveAll(entry => entry.Principal != Store.PrincipalVersion && !ReferenceEquals(entry, shown));
 
         foreach (var entry in _kept)
         {
@@ -243,14 +277,15 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
     }
 
     /// <summary>Makes the page of <paramref name="level"/> the shown one (creating its entry on first sight), hides the others and trims the hidden ones.</summary>
-    void ShowKept(RouteOutletContext context, RouteContext level, RouteKeepAliveMetadata keep)
+    KeptEntry ShowKept(RouteOutletContext context, RouteContext level, RouteKeepAliveMetadata keep)
     {
         var key = KeptKey(level);
-        var entry = _kept.Find(e => ReferenceEquals(e.Route, level.Route) && e.ParameterKey == key);
+        var principal = context.State.PrincipalVersion;
+        var entry = _kept.Find(e => ReferenceEquals(e.Route, level.Route) && e.ParameterKey == key && e.Principal == principal);
 
         if (entry is null)
         {
-            entry = new KeptEntry(++_keptIds, level.Route, key);
+            entry = new KeptEntry(++_keptIds, level.Route, key, principal);
             _kept.Add(entry);
         }
 
@@ -279,6 +314,8 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
         }
 
         Trim();
+
+        return entry;
     }
 
     void HideKept(KeptEntry entry)
@@ -332,6 +369,11 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
     /// <summary>Gives up this outlet's claim on its depth so that its replacement can take it.</summary>
     public void Dispose()
     {
+        if (_watchingPrincipal)
+        {
+            Store.PrincipalChanged -= OnPrincipalChanged;
+        }
+
         if (Name is null && Context is { } context)
         {
             Registry.Clear(context.Depth, this);

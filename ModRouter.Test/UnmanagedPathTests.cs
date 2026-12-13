@@ -131,4 +131,16 @@ public sealed class UnmanagedPathTests
     public void An_empty_or_root_unmanaged_path_fails_at_startup([Values("", " ", "/")] string path)
         => Assert.Throws<ArgumentException>(() => new Microsoft.Extensions.DependencyInjection.ServiceCollection()
             .AddModRouter(configure: options => options.UnmanagedPaths.Add(path)));
+
+    [TestCase("{tenant}/admin", "authentication/admin")]
+    [TestCase("{*slug}", "authentication/secret/page")]
+    public async Task A_route_that_only_matches_an_unmanaged_url_through_a_parameter_keeps_its_guards(string template, string uri)
+    {
+        var table = Pipeline.Table(map => map.Route("/" + template, typeof(OtherPage), name: "protected").Guard<AuthGuard>());
+        using var p = Pipeline.Create(table, uri: Base + uri);
+
+        await p.Coordinator.NavigateInitialAsync();
+
+        Assert.That(p.Guards.Calls, Is.Not.Empty);
+    }
 }

@@ -52,7 +52,7 @@ internal sealed class GuardStage(RouteTableHolder holder, ILogger logger) : INav
                 }
                 catch (Exception exception)
                 {
-                    return Fail(context, depth, metadata, $"The guard {metadata.GuardType.Name} threw: {exception.Message}", exception);
+                    return Fail(context, depth, metadata, $"The guard {metadata.GuardType.Name} failed.", exception);
                 }
 
                 switch (result.Outcome)
