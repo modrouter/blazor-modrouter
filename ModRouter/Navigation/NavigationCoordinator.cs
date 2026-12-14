@@ -316,11 +316,11 @@ internal sealed class NavigationCoordinator
 
     /// <summary>
     /// Runs only the <see cref="IAuthorizationRouteGuard"/>s of the committed chain again, parent first, and reloads the
-    /// current URL (the full pipeline, trigger <see cref="NavigationTrigger.Reload"/>) when a level's outcome differs
-    /// from what the committed state shows; a token refresh that changes nothing reloads nothing. Deferred while a
+    /// current URL (the full pipeline, trigger <see cref="NavigationTrigger.Reload"/>) when another principal is signed
+    /// in, or when a level's outcome differs from what the committed state shows; a token refresh changes neither. Deferred while a
     /// navigation is in flight (its own guards see the new state; a reload now would supersede it and reload the old
     /// URL) until that navigation commits or ends, including one the user starts while the guards run, and never run twice at once: events that arrive during a check run
-    /// one follow-up after it. A check runs only for an authentication event and a reload only for a changed outcome,
+    /// one follow-up after it. A check runs only for an authentication event and a reload only for a changed principal or outcome,
     /// and events raised while a follow-up's guards run are taken as that follow-up's own read (a provider that notifies
     /// on every read), so each external event costs at most one follow-up and nothing loops.
     /// </summary>
@@ -393,7 +393,7 @@ internal sealed class NavigationCoordinator
                 ForgetPrincipal();
             }
 
-            var reload = outcomeChanged || (_principalChanged && HoldsUserData(chain));
+            var reload = outcomeChanged || _principalChanged;
             _principalChanged = false;
 
             if (reload)
@@ -411,11 +411,6 @@ internal sealed class NavigationCoordinator
             RunDeferredRecheck();
         }
     }
-
-    /// <summary>True when the page holds something fetched or typed by its user: loader data, or a kept component.</summary>
-    static bool HoldsUserData(RouteMatchChain chain)
-        => chain.Matches.Any(level => level.Route.Metadata.Get<RouteLoaderMetadata>() is not null
-            || level.Route.Metadata.Get<RouteKeepAliveMetadata>() is not null);
 
     /// <summary>The outcome the authorization guards produced at commit time: an authorization guard's own error, else allow.</summary>
     static string AuthorizationOutcome(RouteError? error)

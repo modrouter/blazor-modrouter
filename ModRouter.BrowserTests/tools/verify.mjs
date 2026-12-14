@@ -159,13 +159,9 @@ try {
   check('the parent stayed mounted and did not re-receive parameters', await counters('#account h2 small'), accountBefore);
   check('the admin page itself did not render', await exists('#admin'), false);
 
-  await step('sign in as admin, then check again', async () => {
-    await click('btn-admin');
-    await sleep(300);
-    await click('btn-retry-na');
-  });
-  check('retry ran the guard again and the admin page rendered in place', [await exists('#account #admin'), await text('#state-error'), (await state()).trigger], [true, '', 'Reload']);
-  check('the parent was still not recreated', (await counters('#account h2 small')).instance, accountBefore.instance);
+  await step('sign in as admin', () => click('btn-admin'));
+  check('another user signing in reloaded the page, and the admin page rendered', [await exists('#account #admin'), await text('#state-error'), (await state()).trigger], [true, '', 'Reload']);
+  check('the parent was recreated for the new user', (await counters('#account h2 small')).instance !== accountBefore.instance, true);
   await click('btn-signout');
 
   await step('go home', async () => {

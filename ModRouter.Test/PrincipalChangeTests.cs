@@ -7,6 +7,7 @@ using ModRouter.Core.Loading;
 using ModRouter.Navigation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using static ModRouter.Test.ComponentTestKit;
@@ -159,9 +160,21 @@ public sealed class PrincipalChangeTests
     }
 }
 
-/// <summary>The same promise for the pages an outlet keeps: the next user gets new instances, and none of the old DOM.</summary>
+/// <summary>A layout with a named outlet beside the page.</summary>
+public sealed class SideLayoutProbe : LayoutComponentBase
+{
+    protected override void BuildRenderTree(RenderTreeBuilder builder)
+    {
+        builder.AddContent(0, Body);
+        builder.OpenComponent<ModRouterOutlet>(1);
+        builder.AddComponentParameter(2, nameof(ModRouterOutlet.Name), "side");
+        builder.CloseComponent();
+    }
+}
+
+/// <summary>The same promise for the pages on screen and the pages an outlet keeps: the next user gets new instances, and none of the old DOM.</summary>
 [TestFixture]
-public sealed class PrincipalChangeKeptPageTests
+public sealed class PrincipalChangePageTests
 {
     BunitContext _ctx = default!;
     FakeNavigationAdapter _adapter = default!;
@@ -179,22 +192,24 @@ public sealed class PrincipalChangeKeptPageTests
     [TearDown]
     public async Task TearDown() => await _ctx.DisposeAsync();
 
-    IRenderedComponent<Components.ModRouter> Mount(bool transitions)
+    IRenderedComponent<Components.ModRouter> Mount(bool transitions, string uri = "counter/1", Type? layout = null)
     {
         _ctx.Services.AddTestAuthorization(_provider);
         _ctx.Services.AddModRouter(
             map => map
                 .Route("/", typeof(HomeProbe), name: "home")
-                .Route("/counter/{id:int}", typeof(KeepProbe), name: "counter").KeepAlive(2),
+                .Route("/counter/{id:int}", typeof(KeepProbe), name: "counter").KeepAlive(2)
+                .Route("/plain/{id:int}", typeof(KeepProbe), name: "plain")
+                .Route("/slotted/{id:int}", typeof(HomeProbe), name: "slotted").Slot("side", typeof(KeepProbe)),
             options =>
             {
                 options.Transitions.Enabled = transitions;
                 options.Transitions.EnableSwipeBack = false;
             });
-        _adapter = new FakeNavigationAdapter("http://localhost/", "http://localhost/counter/1") { ExecuteNavigateTo = true };
+        _adapter = new FakeNavigationAdapter("http://localhost/", "http://localhost/" + uri) { ExecuteNavigateTo = true };
         _ctx.Services.AddSingleton<INavigationPlatformAdapter>(_adapter);
 
-        return _ctx.Render<Components.ModRouter>(p => p.Add(r => r.DefaultLayout, typeof(MainLayoutProbe)));
+        return _ctx.Render<Components.ModRouter>(p => p.Add(r => r.DefaultLayout, layout ?? typeof(MainLayoutProbe)));
     }
 
     async Task GoAsync(string uri)
@@ -203,12 +218,14 @@ public sealed class PrincipalChangeKeptPageTests
         await _adapter.SettledAsync();
     }
 
-    async Task SwitchUserAsync()
+    Task SwitchUserAsync() => ChangeUserAsync(Users.Authenticated(new Claim(ClaimTypes.Name, "bob")));
+
+    async Task ChangeUserAsync(ClaimsPrincipal user)
     {
         var coordinator = _ctx.Services.GetRequiredService<NavigationCoordinator>();
         await _ctx.Renderer.Dispatcher.InvokeAsync(async () =>
         {
-            _provider.User = Users.Authenticated(new Claim(ClaimTypes.Name, "bob"));
+            _provider.User = user;
             _provider.Notify();
             await coordinator.AuthorizationRecheck;
         });
@@ -248,5 +265,62 @@ public sealed class PrincipalChangeKeptPageTests
         await SwitchUserAsync();
 
         await EventuallyAsync(() => Counts(cut), Is.EqualTo(new[] { "1:0" }));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_page_with_no_loader_that_is_not_kept_starts_over_when_the_user_changes(bool transitions)
+    {
+        var cut = Mount(transitions, "plain/1");
+        await EventuallyAsync(() => Counts(cut), Has.Count.EqualTo(1));
+        Increment(cut);
+        await EventuallyAsync(() => Counts(cut), Is.EqualTo(new[] { "1:1" }));
+
+        await SwitchUserAsync();
+
+        await EventuallyAsync(() => Counts(cut), Is.EqualTo(new[] { "1:0" }));
+    }
+
+    [Test]
+    public async Task A_named_slot_starts_over_when_the_user_changes()
+    {
+        var cut = Mount(transitions: false, "slotted/1", typeof(SideLayoutProbe));
+        await EventuallyAsync(() => Counts(cut), Has.Count.EqualTo(1));
+        Increment(cut);
+        await EventuallyAsync(() => Counts(cut), Is.EqualTo(new[] { "1:1" }));
+
+        await SwitchUserAsync();
+
+        await EventuallyAsync(() => Counts(cut), Is.EqualTo(new[] { "1:0" }));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_token_refresh_keeps_the_page(bool transitions)
+    {
+        var cut = Mount(transitions, "plain/1");
+        await EventuallyAsync(() => Counts(cut), Has.Count.EqualTo(1));
+        Increment(cut);
+        await EventuallyAsync(() => Counts(cut), Is.EqualTo(new[] { "1:1" }));
+
+        await ChangeUserAsync(Users.Authenticated(new Claim(ClaimTypes.Name, "alice"), new Claim("exp", "2000")));
+
+        Assert.That(Counts(cut), Is.EqualTo(new[] { "1:1" }));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Back_and_forward_after_a_user_change_keep_the_page(bool historyTraversal)
+    {
+        var cut = Mount(transitions: false, "plain/1");
+        await EventuallyAsync(() => Counts(cut), Has.Count.EqualTo(1));
+        await SwitchUserAsync();
+        await EventuallyAsync(() => Counts(cut), Is.EqualTo(new[] { "1:0" }));
+        Increment(cut);
+
+        await _adapter.NavigateAsync("plain/2", intercepted: !historyTraversal, historyTraversal: historyTraversal);
+        await _adapter.SettledAsync();
+
+        await EventuallyAsync(() => Counts(cut), Is.EqualTo(new[] { "2:1" }));
     }
 }
