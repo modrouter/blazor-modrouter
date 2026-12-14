@@ -14,6 +14,8 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using static ModRouter.Test.ComponentTestKit;
+
 namespace ModRouter.Test;
 
 /// <summary>
@@ -280,6 +282,25 @@ public sealed class AuthorizationRecheckTests
         Assert.That(SessionAdminGuard.Runs, Is.EqualTo(3), "once by the re-check, once by the reload's guard stage");
         Assert.That(OrdinaryGuard.Runs, Is.EqualTo(2), "the ordinary guard runs in the reload only, never in the re-check");
         Assert.That(CountingLoader.Runs, Is.EqualTo(1), "the reload stops at the guard; no loader runs");
+    }
+
+    [Test]
+    public async Task A_revalidation_is_refused_while_the_authorization_guards_are_being_checked_again()
+    {
+        await StartAsync("http://localhost/secure");
+        var gate = SessionAdminGuard.Gate = new TaskCompletionSource();
+        _session.Admin = false;
+        _provider.Notify();
+        await EventuallyAsync(() => SessionAdminGuard.Runs, Is.EqualTo(2));
+
+        var result = await _coordinator.RevalidateAsync(background: false);
+
+        Assert.That(result.Status, Is.EqualTo(NavigationStatus.Cancelled));
+        Assert.That(CountingLoader.Runs, Is.EqualTo(1), "the loader did not run without its guard's new verdict");
+
+        SessionAdminGuard.Gate = null;
+        gate.SetResult();
+        await SettleRechecksAsync();
     }
 
     [Test]

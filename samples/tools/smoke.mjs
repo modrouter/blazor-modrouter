@@ -894,10 +894,20 @@ async function crmPhone(page, url, check) {
   await tap('edit-cancel', 'Contoso Health');
   check('a sheet opened from a link closes onto its account', await path(), '/accounts/2');
 
-  await page.navigate(url + '/sign-in?returnUrl=' + encodeURIComponent('//example.com/'));
+  // The sample strips the app's base from a returnUrl, so what is left has to be checked too.
+  const { host } = new URL(url);
+  for (const outside of ['//example.invalid/', '/\\example.invalid/', '/https://example.invalid/', '/javascript:window.pwned=1', '/ javascript:window.pwned=1']) {
+    await page.navigate(url + '/sign-in?returnUrl=' + encodeURIComponent(outside));
+    await waitFor(page, `${sel('sign-in-rep')} !== null`, 60000);
+    await evaluate(`${sel('sign-in-rep')}.click(); return true;`);
+    await waitFor(page, `location.pathname !== '/sign-in' || location.host !== '${host}' || window.pwned === 1`);
+    await sleep(500);
+    check(`a returnUrl of ${JSON.stringify(outside)} does not leave the app`, await evaluate(`return [location.host, window.pwned ?? 0];`), [host, 0]);
+  }
+  await page.navigate(url + '/sign-in?returnUrl=' + encodeURIComponent('/accounts/5'));
   await waitFor(page, `${sel('sign-in-rep')} !== null`, 60000);
-  await tap('sign-in-rep', 'Home');
-  check('a returnUrl does not leave the app', await evaluate(`return [location.host, location.pathname];`), [new URL(url).host, '/']);
+  await tap('sign-in-rep', 'Adventure Works');
+  check('a returnUrl inside the app is followed', await path(), '/accounts/5');
 
   await page.navigate(url + '/nowhere');
   await waitFor(page, `document.querySelector('.stage h1')?.textContent.trim() === 'Not Found'`, 60000);

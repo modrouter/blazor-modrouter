@@ -42,8 +42,12 @@ public partial class SignInSheet
             return string.Empty;
         }
 
-        var basePath = new Uri(Navigation.BaseUri).AbsolutePath;
+        var baseUri = new Uri(Navigation.BaseUri);
+        var basePath = baseUri.AbsolutePath;
+        var relative = returnUrl.StartsWith(basePath, StringComparison.Ordinal) ? returnUrl[basePath.Length..] : returnUrl.TrimStart('/');
 
-        return returnUrl.StartsWith(basePath, StringComparison.Ordinal) ? returnUrl[basePath.Length..] : returnUrl.TrimStart('/');
+        // What is left once the prefix is gone can be an address of its own ("https://..." or "javascript:..."), so it is
+        // resolved and checked again, and the address that was checked is the one followed.
+        return Uri.TryCreate(baseUri, relative, out var target) && baseUri.IsBaseOf(target) ? target.AbsoluteUri : string.Empty;
     }
 }

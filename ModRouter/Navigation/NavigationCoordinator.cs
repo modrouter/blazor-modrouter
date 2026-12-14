@@ -60,6 +60,9 @@ internal sealed class NavigationCoordinator
     /// <summary>The principal changed and the page on screen has not been reloaded for the new one yet.</summary>
     bool _principalChanged;
 
+    /// <summary>Completes once every identity that is being compared has been, and a changed principal forgotten.</summary>
+    Task _principalCheck = Task.CompletedTask;
+
     /// <summary>
     /// True once the current attachment committed a state. The scoped store outlives a router, so a remounted router
     /// must not treat the previous router's (discarded) state as the one the user is looking at.
@@ -98,8 +101,11 @@ internal sealed class NavigationCoordinator
     /// </summary>
     internal Func<string, CancellationToken, Task>? OnNavigate { get; set; }
 
-    /// <summary>A prepared navigation and, when it is traced, its trace (ended by its commit or release).</summary>
-    sealed record Pending(long Id, string Uri, RouteState State, NavigationTrace? Trace);
+    /// <summary>
+    /// A prepared navigation and, when it is traced, its trace (ended by its commit or release).
+    /// <paramref name="PrincipalReloaded"/> is set once a reload was tried for it because the principal changed.
+    /// </summary>
+    sealed record Pending(long Id, string Uri, RouteState State, NavigationTrace? Trace, bool PrincipalReloaded = false);
 
     /// <summary>The detail of a navigation the router's disposal (or detach) canceled before it committed.</summary>
     const string DisposedDetail = "the router was disposed";
@@ -192,7 +198,7 @@ internal sealed class NavigationCoordinator
 
         if (_store.Identity is { } previous && identity is not null)
         {
-            _ = ForgetIfChangedAsync(HasChangedAsync(previous, identity));
+            _ = TrackPrincipalCheckAsync(HasChangedAsync(previous, identity));
         }
 
         _store.Identity = identity;
@@ -299,15 +305,28 @@ internal sealed class NavigationCoordinator
         return true;
     }
 
+    /// <summary><see cref="ForgetIfChangedAsync"/>, remembered until it completes so that a navigation can wait for it.</summary>
+    Task<bool> TrackPrincipalCheckAsync(Task<bool> changed)
+    {
+        var check = ForgetIfChangedAsync(changed);
+
+        if (!check.IsCompleted)
+        {
+            _principalCheck = _principalCheck.IsCompleted ? check : Task.WhenAll(_principalCheck, check);
+        }
+
+        return check;
+    }
+
     async Task ForgetThenRecheckAsync(Task<bool> changed)
     {
-        await ForgetIfChangedAsync(changed);
+        await TrackPrincipalCheckAsync(changed);
         await RecheckAuthorizationAsync(followUp: false);
     }
 
     async Task RecheckIfChangedAsync(Task<bool> changed)
     {
-        if (await ForgetIfChangedAsync(changed))
+        if (await TrackPrincipalCheckAsync(changed))
         {
             _recheckPending = true;
             RunDeferredRecheck();
@@ -581,7 +600,10 @@ internal sealed class NavigationCoordinator
     public async Task<NavigationResult> RevalidateAsync(bool background, CancellationToken cancellationToken = default, IReadOnlyCollection<int>? levels = null)
     {
         // Only a plain page is refreshed: an error state has nothing to revalidate, and a navigation in flight is never disturbed.
-        if (!_attached || _store.Current is not { Chain: not null, Error: null } current || NavigationInFlight)
+        // Nor does a loader run while it is open who is signed in, or whether that user may still see the page: the guards
+        // that protect it are not run here.
+        if (!_attached || _store.Current is not { Chain: not null, Error: null } current || NavigationInFlight
+            || !_principalCheck.IsCompleted || _rechecking || _recheckPending || current.PrincipalVersion != _store.PrincipalVersion)
         {
             return new NavigationResult(NavigationStatus.Cancelled);
         }
@@ -825,6 +847,13 @@ internal sealed class NavigationCoordinator
             return;
         }
 
+        if (IsForPreviousPrincipal(changed))
+        {
+            _ = ReloadForPrincipalAsync(changed);
+
+            return;
+        }
+
         Commit(changed);
     }
 
@@ -886,12 +915,51 @@ internal sealed class NavigationCoordinator
             return;
         }
 
+        if (IsForPreviousPrincipal(arrived))
+        {
+            _ = ReloadForPrincipalAsync(arrived);
+
+            return;
+        }
+
         _arrived = null;
         _arrivedReady = false;
 
         if (!Commit(arrived))
         {
             RouterLog.NavigationSuperseded(_logger, arrived.Id);
+        }
+    }
+
+    static bool HasData(IReadOnlyList<RouteLevelData?> levels) => levels.Any(data => data is not null);
+
+    /// <summary>True when the signed-in user changed after <paramref name="pending"/>'s data was loaded and no reload was tried yet.</summary>
+    bool IsForPreviousPrincipal(Pending pending)
+        => !pending.PrincipalReloaded && pending.State.PrincipalVersion != _store.PrincipalVersion && HasData(pending.State.LevelData);
+
+    /// <summary>
+    /// The location has changed to a page whose data was loaded for the previous principal: it is not shown. A reload
+    /// takes its place and commits as that navigation. When the reload is refused (a guard or stage of the application
+    /// cancels it), the prepared state commits after all, so that the page matches the location.
+    /// </summary>
+    async Task ReloadForPrincipalAsync(Pending pending)
+    {
+        var held = pending with { PrincipalReloaded = true };
+        _arrived = held;
+        _arrivedReady = false;
+        _store.SetNavigating(true);
+
+        try
+        {
+            await ReloadAsync(all: true);
+        }
+        finally
+        {
+            if (ReferenceEquals(_arrived, held))
+            {
+                _arrivedReady = true;
+                CommitArrivedIfReady();
+            }
         }
     }
 
@@ -967,79 +1035,117 @@ internal sealed class NavigationCoordinator
             // Until this router commits, what the store holds is an earlier router's state and is never reused.
             var from = trigger == NavigationTrigger.InitialLoad || !_committedSinceAttach ? null : _store.Current;
 
-            context = new RouteNavigationContext
-            {
-                NavigationId = id,
-                From = from?.AbsoluteUri,
-                To = absolute,
-                Trigger = trigger,
-                CancellationToken = source.Token,
-                Services = _services,
-                HistoryEntryState = historyState,
-                FromState = from,
-                FromOtherPrincipal = from is not null && from.PrincipalVersion != principal,
-                RedirectChain = options.RedirectChain ?? [],
-                ReloadLevel = options.ReloadLevel,
-                ReloadAll = options.ReloadAll,
-                ReloadLevels = options.ReloadLevels,
-                DataCause = options.DataCause,
-            };
+            var again = false;
 
-            foreach (var stage in _stages)
+            while (true)
             {
+                context = new RouteNavigationContext
+                {
+                    NavigationId = id,
+                    From = from?.AbsoluteUri,
+                    To = absolute,
+                    Trigger = trigger,
+                    CancellationToken = source.Token,
+                    Services = _services,
+                    HistoryEntryState = historyState,
+                    FromState = from,
+                    FromOtherPrincipal = from is not null && from.PrincipalVersion != principal,
+                    RedirectChain = options.RedirectChain ?? [],
+                    ReloadLevel = options.ReloadLevel,
+                    ReloadAll = options.ReloadAll,
+                    ReloadLevels = options.ReloadLevels,
+                    DataCause = options.DataCause,
+                };
+
+                foreach (var stage in _stages)
+                {
+                    if (again && stage is LeaveGuardStage)
+                    {
+                        continue;
+                    }
+
+                    if (source.IsCancellationRequested)
+                    {
+                        return Interrupted(id, context, trace);
+                    }
+
+                    if ((context.Failure != RouteFailure.None || context.Error is not null) && !stage.RunsOnFailure)
+                    {
+                        continue;
+                    }
+
+                    // A revalidation reads the page that is already shown: it loads, it never asks, redirects or guards again.
+                    if (options.LoadersOnly && stage is not (NormalizeStage or RecognizeStage or BindStage or LoaderStage))
+                    {
+                        continue;
+                    }
+
+                    // An unmanaged URL is only matched and bound so its component renders: no guard, loader, redirect or
+                    // custom stage runs for it.
+                    if (unmanaged && stage is not (NormalizeStage or RecognizeStage or BindStage) && IsExempt(context.MatchChain))
+                    {
+                        continue;
+                    }
+
+                    var result = trace is null ? await stage.RunAsync(context) : await RunTracedAsync(stage, context, trace);
+
+                    // A stage that ignored its token may come back after a newer navigation won: its verdict (above all
+                    // a redirect) belongs to a navigation that no longer exists and must not be acted on.
+                    if (source.IsCancellationRequested)
+                    {
+                        return Interrupted(id, context, trace);
+                    }
+
+                    if (result.IsCancel)
+                    {
+                        RouterLog.NavigationCanceledByStage(_logger, id, stage.GetType().Name);
+                        DiscardNewData(context);
+                        trace?.End(NavigationRecordOutcome.Canceled, $"canceled by {StageName(stage)}");
+                        Settle(id, new NavigationResult(NavigationStatus.Cancelled));
+
+                        return new PrepareResult(id, NavigationOutcome.Cancelled);
+                    }
+
+                    if (result.IsRedirect)
+                    {
+                        DiscardNewData(context);
+
+                        return new PrepareResult(id, Redirect(context, result, absolute, options, trace));
+                    }
+                }
+
                 if (source.IsCancellationRequested)
                 {
                     return Interrupted(id, context, trace);
                 }
 
-                if ((context.Failure != RouteFailure.None || context.Error is not null) && !stage.RunsOnFailure)
+                // Loaded and reused data is shown only to the principal it was prepared for.
+                if (!HasData(context.LevelData))
                 {
-                    continue;
+                    break;
                 }
 
-                // A revalidation reads the page that is already shown: it loads, it never asks, redirects or guards again.
-                if (options.LoadersOnly && stage is not (NormalizeStage or RecognizeStage or BindStage or LoaderStage))
+                await _principalCheck.WaitAsync(source.Token);
+
+                if (_store.PrincipalVersion == principal)
                 {
-                    continue;
+                    break;
                 }
 
-                // An unmanaged URL is only matched and bound so its component renders: no guard, loader, redirect or
-                // custom stage runs for it.
-                if (unmanaged && stage is not (NormalizeStage or RecognizeStage or BindStage) && IsExempt(context.MatchChain))
+                DiscardNewData(context);
+
+                // A revalidation runs no guard, so it cannot be run again for the new principal; the re-check reloads the page.
+                if (options.LoadersOnly)
                 {
-                    continue;
+                    trace?.End(NavigationRecordOutcome.Superseded, "the signed-in user changed");
+                    Settle(id, new NavigationResult(NavigationStatus.Superseded));
+
+                    return new PrepareResult(id, NavigationOutcome.Superseded);
                 }
 
-                var result = trace is null ? await stage.RunAsync(context) : await RunTracedAsync(stage, context, trace);
-
-                // A stage that ignored its token may come back after a newer navigation won: its verdict (above all
-                // a redirect) belongs to a navigation that no longer exists and must not be acted on.
-                if (source.IsCancellationRequested)
-                {
-                    return Interrupted(id, context, trace);
-                }
-
-                if (result.IsCancel)
-                {
-                    RouterLog.NavigationCanceledByStage(_logger, id, stage.GetType().Name);
-                    DiscardNewData(context);
-                    trace?.End(NavigationRecordOutcome.Canceled, $"canceled by {StageName(stage)}");
-                    Settle(id, new NavigationResult(NavigationStatus.Cancelled));
-
-                    return new PrepareResult(id, NavigationOutcome.Cancelled);
-                }
-
-                if (result.IsRedirect)
-                {
-                    DiscardNewData(context);
-
-                    return new PrepareResult(id, Redirect(context, result, absolute, options, trace));
-                }
-            }
-
-            if (source.IsCancellationRequested)
-            {
-                return Interrupted(id, context, trace);
+                // Again from the start for the new principal. The user already chose to leave the page.
+                principal = _store.PrincipalVersion;
+                again = true;
             }
 
             // The page on screen stays when a revalidation cannot produce a better one.
