@@ -57,8 +57,8 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
     /// </summary>
     (Type Component, object? Key, string[] Supplied)? _rendered;
 
-    /// <summary>What a named outlet rendered last: the declaring level and its component, so a reused instance gets resets.</summary>
-    (Type Component, string[] Supplied)? _slotRendered;
+    /// <summary>What a named outlet rendered last: its component and who it was for, so a reused instance gets resets.</summary>
+    (Type Component, int Principal, string[] Supplied)? _slotRendered;
 
     /// <summary>The pages this outlet keeps alive (<c>RouteMap.KeepAlive</c>): the shown one and the hidden ones, in creation order.</summary>
     readonly List<KeptEntry> _kept = [];
@@ -420,12 +420,15 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
             var supplied = Binder.Bind(level, slot.Component);
             IReadOnlyList<KeyValuePair<string, object?>> resets = [];
 
-            if (_slotRendered is { } previous && previous.Component == slot.Component)
+            // Keyed by the principal, so another one gets a new instance, never the previous one's state.
+            var principal = context.State.PrincipalVersion;
+
+            if (_slotRendered is { } previous && previous.Component == slot.Component && previous.Principal == principal)
             {
                 resets = Binder.Resets(slot.Component, supplied, previous.Supplied);
             }
 
-            _slotRendered = (slot.Component, [.. supplied.Select(p => p.Key)]);
+            _slotRendered = (slot.Component, principal, [.. supplied.Select(p => p.Key)]);
 
             content.OpenComponent(0, slot.Component);
 
@@ -439,6 +442,7 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
                 content.AddComponentParameter(1, reset.Key, reset.Value);
             }
 
+            content.SetKey(principal);
             content.CloseComponent();
         }));
         builder.CloseComponent();
@@ -479,12 +483,13 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
         var state = outlet.State;
         var component = level.Route.Component;
 
-        // The reuse key is built from the supplied values only; the resets of a reused instance never change it.
+        // The reuse key is built from the supplied values only; the resets of a reused instance never change it. The
+        // principal is part of it under every reuse policy: another one never gets the instance of the previous one.
         var supplied = Binder.Bind(level);
-        var key = ReuseKey(level, state, supplied);
+        var key = (state.PrincipalVersion, ReuseKey(level, state, supplied));
         IReadOnlyList<KeyValuePair<string, object?>> resets = [];
 
-        if (_rendered is { } previous && previous.Component == component && Equals(previous.Key, key))
+        if (_rendered is { } previous && previous.Component == component && key.Equals(previous.Key))
         {
             // Only what the instance really received can be stale: a parameter no URL supplied keeps its initializer.
             resets = Binder.Resets(component, supplied, previous.Supplied);
@@ -504,10 +509,7 @@ public sealed partial class ModRouterOutlet : ComponentBase, IDisposable
             builder.AddComponentParameter(1, reset.Key, reset.Value);
         }
 
-        if (key is not null)
-        {
-            builder.SetKey(key);
-        }
+        builder.SetKey(key);
 
         // The instance on screen, for the leave-guard stage (a page that implements IRouteNavigationLock is asked).
         builder.AddComponentReferenceCapture(2, instance => Registry.Set(outlet.Depth, this, instance));

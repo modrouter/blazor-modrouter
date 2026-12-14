@@ -97,7 +97,7 @@ try {
   await go('notice'); await sleep(500);
   check('compat: an [AllowAnonymous] page in the authorized folder renders for an anonymous user', [await exists('#notice'), (await state()).error], [true, '']);
   await click('btn-admin'); await sleep(600);
-  check('compat: a sign-in on a page without an authorization outcome change reloads nothing', [await exists('#notice'), (await state()).trigger], [true, 'Link']);
+  check('compat: a sign-in on a page without an authorization outcome change reloads it for the new user', [await exists('#notice'), (await state()).trigger], [true, 'Reload']);
   check('compat: clean console after the auth checks', consoleProblems(), []);
 
   // A slow OnNavigateAsync (1.5 s): the first pass shows Navigating bare; later ones keep the old page and show the indicator.

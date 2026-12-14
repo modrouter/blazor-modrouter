@@ -3,6 +3,21 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
+## Unreleased
+
+### Fixed
+
+- **Page state after a sign-out or user switch.** A route or named slot component with no loader that was not kept alive
+  stayed on screen with its state, for example data it had loaded in `OnInitializedAsync`, when the signed-in user
+  changed without a page reload.
+- **Pages recreated on back and forward after a user change.** Once the user had changed, a back, forward or reloaded
+  navigation could be taken for another user's, which recreated kept and reused pages and ran their loaders again.
+
+### Changed
+
+- Every change of principal now reloads the current URL and creates new route and slot components, also on a page with
+  nothing to load. Input typed into the page before an in-app sign-in or sign-out is gone. Layouts keep their instance.
+
 ## 0.1.0-preview.12
 
 Security fixes. Upgrade if users sign out or switch accounts without a page reload, or if a parameter or catch-all route can

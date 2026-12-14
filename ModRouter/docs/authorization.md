@@ -77,7 +77,7 @@ With an `AuthenticationStateProvider` registered, the router subscribes to `Auth
 
 On an event, the router re-runs only the `IAuthorizationRouteGuard`s of the committed chain, parent first. `AuthorizeAttributeGuard` is one. An application guard that reads the authentication state should implement the marker too.
 
-It reloads the current URL (trigger `Reload`, every loader runs again) when a level's outcome changed, or when another principal is signed in and the page has a loader or is kept alive:
+It reloads the current URL (trigger `Reload`, every loader runs again) when a level's outcome changed or another principal is signed in:
 
 - a sign-out on a protected page commits `NotAuthorized`. The fragment renders, and a `RedirectToLogin` in it navigates once;
 - a sign-in on a not-authorized page shows the page with its data;
@@ -87,13 +87,17 @@ Other rules:
 
 - An event during a navigation is deferred until it commits or ends.
 - Checks are serialized, with at most one follow-up.
-- An ordinary guard's denial never causes a reload.
+- An ordinary guard's denial never causes a reload by itself. A reload for another user runs ordinary guards again too.
 
 ### Another user in the same tab
 
 A sign-out, sign-in or account switch without a page reload must not show one user's data to the next. On a change of
-principal the router empties the loader cache, never reuses the previous level data, and removes the pages kept by
-`KeepAlive` or for swipe-back, with their components and DOM. A kept page on screen is replaced by a new instance.
+principal the router empties the loader cache, never reuses the previous level data, and creates new instances of the
+route components and named slot components on screen, whatever their reuse policy. The pages kept by `KeepAlive` or for
+swipe-back are removed, with their components and DOM.
+
+So what the user typed into the page is gone after an in-app sign-in or sign-out, also on a public page. A layout is not
+a route component and keeps its instance: one that holds data of a user has to watch `AuthenticationStateChanged` itself.
 
 The principal is the authentication type and claims of the user. Claims that only time a token (`exp`, `iat`, `nbf`,
 `auth_time`, `nonce`, `jti`, `at_hash`, `c_hash`, `uti`, `aio`, `rh`) are ignored, so a token refresh is not a change. A
