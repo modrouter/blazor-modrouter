@@ -33,7 +33,7 @@ public interface INavigationService
     /// without a URL change, and replaces the data on screen when they succeed: refresh a page after a mutation. The old
     /// content stays while they run, and stays if one fails (<see cref="NavigationStatus.Failed"/>). Does nothing, and
     /// returns <see cref="NavigationStatus.Cancelled"/>, while a navigation is in flight, no router is mounted or the
-    /// current state is not a plain page.
+    /// current state is not a plain page, or while a sign-in or sign-out is still being processed.
     /// </summary>
     Task<NavigationResult> RevalidateAsync(CancellationToken cancellationToken = default);
 

@@ -285,7 +285,7 @@ routes.Route("/customers/{id:int}", typeof(CustomerPage), name: "customer")
 
 - It runs no guard and does not change the URL, cache or not.
 - The data is replaced when the loaders succeed. The old content stays while they run, and stays if one fails (`NavigationStatus.Failed`).
-- It does nothing (`Cancelled`) while a navigation is in flight or when the state is not a plain page.
+- It does nothing (`Cancelled`) while a navigation is in flight or when the state is not a plain page. The same while a sign-in or sign-out is being processed: it runs no guard, so it waits for the [authorization re-check](authorization.md#another-user-in-the-same-tab) to finish.
 - `ClearLoaderCache()` drops every cached value, for data of *other* pages.
 
 **`RevalidateAsync(routeName)`** reruns only the loaders of the levels on screen whose route has that name.

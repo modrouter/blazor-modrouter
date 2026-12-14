@@ -96,6 +96,10 @@ principal the router empties the loader cache, never reuses the previous level d
 route components and named slot components on screen, whatever their reuse policy. The pages kept by `KeepAlive` or for
 swipe-back are removed, with their components and DOM.
 
+A navigation that was loading when the user changed does not show what it loaded: it runs again for the new user, guards
+included, without asking a leave guard a second time. `RevalidateAsync` does nothing (`Cancelled`) until the change has
+been processed. A custom stage or guard can therefore run twice for one navigation.
+
 So what the user typed into the page is gone after an in-app sign-in or sign-out, also on a public page. A layout is not
 a route component and keeps its instance: one that holds data of a user has to watch `AuthenticationStateChanged` itself.
 

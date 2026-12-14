@@ -46,8 +46,30 @@ public sealed class PrincipalChangeTests
         }
     }
 
+    /// <summary>Holds the navigation while its gate is set.</summary>
+    sealed class SlowLoader : IRouteLoader
+    {
+        public static int Runs { get; set; }
+
+        public static TaskCompletionSource? Gate { get; set; }
+
+        public async ValueTask<RouteLoadResult> LoadAsync(RouteLoadContext context)
+        {
+            Runs++;
+
+            if (Gate is { } gate)
+            {
+                await gate.Task.WaitAsync(context.CancellationToken);
+            }
+
+            return RouteLoadResult.Create("member");
+        }
+    }
+
     static void Routes(RouteMap map) => map
         .Route("/", typeof(HomePage), name: "home")
+        .Route("/team", typeof(OtherPage), name: "team", children: team => team
+            .Route("{id:int}", typeof(OtherPage), name: "member").Loader<SlowLoader>()).Loader<WhoLoader>()
         .Route("/account", typeof(OtherPage), name: "account").Loader<WhoLoader>()
         .Route("/cached", typeof(OtherPage), name: "cached").Loader<WhoLoader>().CacheFor(TimeSpan.FromHours(1));
 
@@ -63,6 +85,8 @@ public sealed class PrincipalChangeTests
     {
         WhoLoader.Runs = 0;
         WhoLoader.Gate = null;
+        SlowLoader.Runs = 0;
+        SlowLoader.Gate = null;
         _provider = new FakeAuthenticationStateProvider(User("alice"));
     }
 
@@ -70,11 +94,19 @@ public sealed class PrincipalChangeTests
     public void TearDown()
     {
         WhoLoader.Gate?.TrySetResult();
+        SlowLoader.Gate?.TrySetResult();
         _lease?.Dispose();
         _services?.Dispose();
     }
 
-    async Task StartAsync(string uri)
+    /// <summary>An application stage that refuses every reload.</summary>
+    sealed class NoReloadStage : INavigationStage
+    {
+        public ValueTask<StageResult> RunAsync(RouteNavigationContext context)
+            => ValueTask.FromResult(context.Trigger == NavigationTrigger.Reload ? StageResult.Cancel : StageResult.Continue);
+    }
+
+    async Task StartAsync(string uri, INavigationStage? stage = null)
     {
         var services = new ServiceCollection();
         services.AddTestAuthorization(_provider);
@@ -85,7 +117,7 @@ public sealed class PrincipalChangeTests
         Routes(map);
         _adapter = new FakeNavigationAdapter("http://localhost/", uri) { ExecuteNavigateTo = true };
         _store = new RouteStateStore();
-        _coordinator = new NavigationCoordinator(_adapter, _store, RouteTestKit.Frozen(RouteCompiler.Compile(map.Build())), new RouteComponentBinder(), _services, new ModRouterOptions(), [], NullLoggerFactory.Instance);
+        _coordinator = new NavigationCoordinator(_adapter, _store, RouteTestKit.Frozen(RouteCompiler.Compile(map.Build())), new RouteComponentBinder(), _services, new ModRouterOptions(), stage is null ? [] : [stage], NullLoggerFactory.Instance);
         _lease = _coordinator.Attach();
         await _coordinator.NavigateInitialAsync();
     }
@@ -157,6 +189,169 @@ public sealed class PrincipalChangeTests
         await GoAsync("cached");
 
         Assert.That(Data, Is.EqualTo("bob"));
+    }
+
+    /// <summary>The first level's data of every state committed from now on.</summary>
+    List<object?> Committed()
+    {
+        var shown = new List<object?>();
+        _store.Changed += state => shown.Add(state.LevelData.Count > 0 ? state.LevelData[0]?.Data : null);
+
+        return shown;
+    }
+
+    async Task SettleAsync()
+    {
+        await _adapter.SettledAsync();
+        await _coordinator.AuthorizationRecheck;
+        await _adapter.SettledAsync();
+    }
+
+    [Test]
+    public async Task A_navigation_that_overlaps_a_user_change_reuses_nothing_of_the_previous_user()
+    {
+        await StartAsync("http://localhost/team/1");
+        var gate = SlowLoader.Gate = new TaskCompletionSource();
+        var navigation = _adapter.NavigateAsync("team/2", intercepted: true);
+        await EventuallyAsync(() => SlowLoader.Runs, Is.EqualTo(2));
+        var shown = Committed();
+
+        await ChangeUserAsync(User("bob"));
+        gate.TrySetResult();
+        await navigation;
+        await SettleAsync();
+
+        Assert.That(shown, Is.Not.Empty.And.All.EqualTo("bob"));
+        Assert.That(_store.Current!.Path, Is.EqualTo("/team/2"));
+    }
+
+    [Test]
+    public async Task A_navigation_waits_for_an_identity_that_is_still_being_read_before_it_shows_data()
+    {
+        await StartAsync("http://localhost/team/1");
+        var gate = SlowLoader.Gate = new TaskCompletionSource();
+        var navigation = _adapter.NavigateAsync("team/2", intercepted: true);
+        await EventuallyAsync(() => SlowLoader.Runs, Is.EqualTo(2));
+        var shown = Committed();
+
+        var identity = new TaskCompletionSource<AuthenticationState>();
+        _provider.User = User("bob");
+        _provider.Pending = identity.Task;
+        _provider.Notify();
+        gate.TrySetResult();
+        await Task.Delay(50);
+
+        Assert.That(shown, Is.Empty, "nothing commits while it is unknown whose data it is");
+
+        _provider.Pending = null;
+        identity.SetResult(new AuthenticationState(User("bob")));
+        await navigation;
+        await SettleAsync();
+
+        Assert.That(shown, Is.Not.Empty.And.All.EqualTo("bob"));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_prepared_navigation_the_user_change_overtakes_commits_nothing_of_the_previous_user(bool onNavigate)
+    {
+        await StartAsync("http://localhost/team/1");
+        var hold = new TaskCompletionSource();
+        List<object?> shown = [];
+
+        async Task SwitchAsync()
+        {
+            shown = Committed();
+            _provider.User = User("bob");
+            _provider.Notify();
+            await _coordinator.AuthorizationRecheck;
+        }
+
+        if (onNavigate)
+        {
+            // The location has changed and OnNavigateAsync is running.
+            _coordinator.OnNavigate = (_, token) => hold.Task.WaitAsync(token);
+            await _adapter.NavigateAsync("team/2", intercepted: true);
+            await SwitchAsync();
+            _coordinator.OnNavigate = null;
+            hold.SetResult();
+        }
+        else
+        {
+            // Prepared and allowed, with the location not changed yet.
+            using var after = _adapter.RegisterLocationChanging(async _ =>
+            {
+                if (_provider.User.Identity!.Name == "alice")
+                {
+                    await SwitchAsync();
+                }
+
+                return LocationChangingDecision.Allow;
+            });
+            await _adapter.NavigateAsync("team/2", intercepted: true);
+        }
+
+        await EventuallyAsync(() => _store.Current!.Path, Is.EqualTo("/team/2"));
+        await SettleAsync();
+
+        Assert.That(shown, Is.Not.Empty.And.All.EqualTo("bob"));
+        Assert.That(_store.IsNavigating, Is.False);
+    }
+
+    [Test]
+    public async Task A_held_navigation_still_commits_when_the_reload_for_the_new_user_is_refused()
+    {
+        await StartAsync("http://localhost/team/1", new NoReloadStage());
+        var hold = new TaskCompletionSource();
+        _coordinator.OnNavigate = (_, token) => hold.Task.WaitAsync(token);
+        await _adapter.NavigateAsync("team/2", intercepted: true);
+
+        _provider.User = User("bob");
+        _provider.Notify();
+        _coordinator.OnNavigate = null;
+        hold.SetResult();
+        await SettleAsync();
+
+        Assert.That(_store.Current!.Path, Is.EqualTo("/team/2"), "the page matches the location");
+        Assert.That(_store.IsNavigating, Is.False);
+    }
+
+    [Test]
+    public async Task A_revalidation_the_user_change_overtakes_commits_nothing()
+    {
+        await StartAsync("http://localhost/account");
+        var gate = WhoLoader.Gate = new TaskCompletionSource();
+        var revalidation = _coordinator.RevalidateAsync(background: false);
+        await EventuallyAsync(() => WhoLoader.Runs, Is.EqualTo(2));
+        var shown = Committed();
+
+        WhoLoader.Gate = null;
+        await ChangeUserAsync(User("bob"));
+        gate.TrySetResult();
+        var result = await revalidation;
+        await SettleAsync();
+
+        Assert.That(result.Status, Is.Not.EqualTo(NavigationStatus.Succeeded));
+        Assert.That(shown, Is.Not.Empty.And.All.EqualTo("bob"));
+    }
+
+    [Test]
+    public async Task A_revalidation_is_refused_while_a_new_identity_is_being_read()
+    {
+        await StartAsync("http://localhost/account");
+        var identity = new TaskCompletionSource<AuthenticationState>();
+        _provider.User = User("bob");
+        _provider.Pending = identity.Task;
+        _provider.Notify();
+
+        var revalidation = _coordinator.RevalidateAsync(background: false);
+        var runs = WhoLoader.Runs;
+        _provider.Pending = null;
+        identity.SetResult(new AuthenticationState(User("bob")));
+        await SettleAsync();
+
+        Assert.That((await revalidation).Status, Is.EqualTo(NavigationStatus.Cancelled));
+        Assert.That(runs, Is.EqualTo(1), "no loader ran for the refused revalidation");
     }
 }
 

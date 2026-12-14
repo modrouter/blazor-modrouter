@@ -12,11 +12,18 @@ versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs
   changed without a page reload.
 - **Pages recreated on back and forward after a user change.** Once the user had changed, a back, forward or reloaded
   navigation could be taken for another user's, which recreated kept and reused pages and ran their loaders again.
+- **A navigation that overlaps a user change.** It could show data loaded for the previous user until the reload that
+  followed. It now discards what it loaded and runs again for the new user.
+- **Revalidation during a sign-in or sign-out.** `RevalidateAsync` could run loaders and show their data before the
+  authorization guards had been checked for the new user.
+- **CrmMobile sample: open redirect.** A `returnUrl` such as `/https://example.com` left the app after sign-in.
 
 ### Changed
 
 - Every change of principal now reloads the current URL and creates new route and slot components, also on a page with
   nothing to load. Input typed into the page before an in-app sign-in or sign-out is gone. Layouts keep their instance.
+- `RevalidateAsync` returns `Cancelled` while a sign-in or sign-out is being processed, and guards and custom stages can
+  run twice for a navigation during which the user changed.
 
 ## 0.1.0-preview.12
 
