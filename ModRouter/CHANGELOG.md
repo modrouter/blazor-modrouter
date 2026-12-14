@@ -3,7 +3,9 @@
 All notable changes to ModRouter and ModRouter.Server (named ModRouter.AspNetCore up to 0.1.0-preview.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 versions follow [Semantic Versioning](https://semver.org); see [Versioning](docs/versioning.md) for what counts as a breaking change.
 
-## Unreleased
+## 0.1.0-preview.13
+
+Security fixes. Upgrade if users sign out or switch accounts without a page reload.
 
 ### Fixed
 
